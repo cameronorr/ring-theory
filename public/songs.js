@@ -3,7 +3,7 @@
 "use strict";
 /* ================= Songs engine: sheet music, learning tracks, alignment, scoring ================= */
 /*SONG-ENGINE-START*/
-const SONG_PARSE_V=2;
+const SONG_PARSE_V=3;
 const PART_LABELS=['tenor','lead','bari','bass'];
 const PART_NAME={tenor:'Tenor',lead:'Lead',bari:'Baritone',bass:'Bass'};
 
@@ -60,13 +60,14 @@ function parseMusicXML(text){
   if(!parts.length)throw new Error('noparts');
   const nM=Math.max(...parts.map(p=>xcs(p,'measure').length));
   const M=[...Array(nM)].map((_,k)=>({num:'',len:0,nominal:0,beats:4,bt:4,fwd:false,bwd:0,ending:null,segno:null,coda:null,tocoda:null,ds:null,dc:false,fine:false,tempos:[]}));
-  const streams=new Map();
+  const streams=new Map(),partBars=[],overfull=new Set(),staffOns=new Map();
   parts.forEach((part,pi)=>{
+    partBars.push({name:(pinfo[part.a.id]||{}).name||'Part '+(pi+1),n:xcs(part,'measure').length,pitched:false});
     const pid=part.a.id||('P'+pi),info=pinfo[pid]||{name:'Part '+(pi+1),ix:pi};
     let div=1,beats=4,bt=4,trans=0,curEnding=null;const struct=pi===0;
     xcs(part,'measure').forEach((me,k)=>{
       const MS=M[k];if(!MS.num)MS.num=me.a.number||String(k+1);
-      let pos=0,maxPos=0,lastOn=0;
+      let pos=0,maxPos=0,lastOn=0;const fill={};
       if(struct&&curEnding)MS.ending=curEnding;
       const sound=(s,at)=>{
         if(!s)return;const a=s.a;
@@ -101,6 +102,7 @@ function parseMusicXML(text){
             const on=isChord?lastOn:pos;if(!isChord){lastOn=pos;pos+=dur;}maxPos=Math.max(maxPos,pos);
             if(cue)break;
             const voice=xt(el,'voice')||'1',staff=xt(el,'staff')||'1',key=pid+'|'+staff+'|'+voice;
+            if(!isChord)fill[voice]=(fill[voice]||0)+dur;
             let s=streams.get(key);if(!s){s={key,pid,pname:info.name,pix:info.ix,staff:+staff||1,voice,ev:[]};streams.set(key,s);}
             const p=xc(el,'pitch');let m=null;
             if(p){const st=xt(p,'step').toUpperCase();if(st in STEP_PC)m=(xnum(p,'octave',4)+1)*12+STEP_PC[st]+xnum(p,'alter',0)+trans;}
@@ -108,18 +110,40 @@ function parseMusicXML(text){
             const nt=xc(el,'notations'),ferm=!!(nt&&xc(nt,'fermata'));
             let ly='';const lys=xcs(el,'lyric');const L=lys.find(l=>!l.a.number||l.a.number==='1')||lys[0];
             if(L){ly=xcs(L,'text').map(t=>xt(t)).join('');const sy=xt(L,'syllabic');if(ly&&(sy==='begin'||sy==='middle'))ly+='-';}
-            s.ev.push({k,q0:on/div,q1:(on+dur)/div,m,ly,ts:ties.includes('start'),te:ties.includes('stop'),ferm,ch:isChord});
+            s.ev.push({k,q0:on/div,q1:(on+dur)/div,m,ly,ts:ties.includes('start'),te:ties.includes('stop'),ferm,ch:isChord,hid:m==null&&el.a['print-object']==='no'});
+            if(m!=null){partBars[pi].pitched=true;const sk=pid+'|'+staff;if(!staffOns.has(sk))staffOns.set(sk,{pix:info.ix,staff:+staff||1,bars:[]});const so=staffOns.get(sk);(so.bars[k]||(so.bars[k]=new Set())).add(Math.round(on/div*4)/4);}
             break;}
         }
       }
       MS.len=Math.max(MS.len,maxPos/div);MS.nominal=beats*4/bt;MS.beats=beats;MS.bt=bt;
+      const nom=beats*4/bt*div;if(Object.values(fill).some(f=>f>nom*1.001+1))overfull.add(k);
     });
   });
   M.forEach(m=>{if(!(m.len>0))m.len=m.nominal||4;});
   const lines=assignLines([...streams.values()],M);
   if(!lines.length)throw new Error('nonotes');
+  const issues=[];
+  // bar numbers: converters sometimes number every bar the same
+  const nums=new Set(M.map(m=>m.num));
+  if(M.length>=4&&nums.size<=M.length/2){const st=M[0].len<M[0].nominal-1e-6?0:1;M.forEach((m,k)=>m.num=String(st+k));issues.push({lv:'info',code:'nums',text:`The bars weren’t numbered properly, so they’re numbered ${st}–${st+M.length-1} here.`});}
+  // every staff should have the same bars
+  const sung=partBars.filter(p=>p.pitched),counts=[...new Set(sung.map(p=>p.n))];
+  if(counts.length>1){const mx=Math.max(...counts),mn=Math.min(...counts);issues.push({lv:'bad',code:'bars',text:`The staves don’t have the same number of bars (${mx} in one, ${mn} in another), so the parts drift out of step from the first extra bar on. The converter probably added or dropped bars.`});}
+  else{
+    const st=[...staffOns.values()].sort((a,b)=>a.pix-b.pix||a.staff-b.staff);
+    if(st.length>=2){let agree=0,tot=0;const A=st[0].bars;
+      for(let j=1;j<st.length;j++){const B=st[j].bars;for(let k=0;k<M.length;k++){const a=A[k],b=B[k];if(!a||!b)continue;tot++;let inter=0;a.forEach(x=>{if(b.has(x))inter++;});if(inter/(a.size+b.size-inter)>=.5)agree++;}}
+      if(tot>=8&&agree/tot<.4)issues.push({lv:'bad',code:'step',text:`The staves’ rhythms only line up in ${Math.round(agree/tot*100)}% of bars, so the parts look out of step with each other.`});}
+  }
+  if(overfull.size>=Math.max(2,M.length*.03))issues.push({lv:'warn',code:'over',text:`${overfull.size} bar${overfull.size>1?'s have':' has'} more beats than the time signature allows, so some rhythms were probably misread.`});
+  if(lines.length!==4||lines.some(l=>!l.label))issues.push({lv:'warn',code:'parts',text:`I couldn’t tell which line is tenor, lead, bari or bass (I found ${lines.length} line${lines.length>1?'s':''}), so you’ll pick yours on the song page.`});
+  const hasTempo=M.some(m=>m.tempos.length),bt0=M[0].bt,b0=M[0].beats,defQ=bt0===2?140:bt0===8&&b0%3===0?90:80;
+  if(!hasTempo)issues.push({lv:'info',code:'tempo',text:`There’s no tempo marking, so the synth plays ${bt0===2?defQ/2+' half notes':defQ+' beats'} a minute. Learning tracks set their own tempo.`});
   const order=unfoldOrder(M);
-  return buildScore({title,arranger,M,order,lines});
+  const sc=buildScore({title,arranger,M,order,lines,defQ});
+  const rank={bad:0,warn:1,info:2};
+  sc.issues=issues.sort((a,b)=>rank[a.lv]-rank[b.lv]);
+  return sc;
 }
 
 /* Split staves into singing lines (e.g. tenor/lead on one staff, bari/bass on the other) */
@@ -135,6 +159,11 @@ function assignLines(streams,M){
   for(const st of list){
     st.voices.forEach(v=>{const ms=v.ev.filter(e=>e.m!=null).map(e=>e.m);v.mean=ms.reduce((a,b)=>a+b,0)/ms.length;});
     const V=st.voices.sort((a,b)=>b.mean-a.mean);
+    // more than two voices on a staff (common in converted files): split by pitch at each moment instead
+    if(V.length>2&&list.length>=2&&list.length<=4){
+      const nL=list.length===2?2:1;
+      if(nL===2){splitByPitch(st,2).forEach((ev,li)=>{if(ev.length)out.push({ev,pname:st.pname,nameLabels:labelOfName(st.pname),li,nL:2,single:false});});continue;}
+    }
     // chord groups per voice
     const groups=V.map(v=>{const g=[];for(const e of v.ev){if(e.m==null){g.push({rest:true,k:e.k,q0:e.q0,q1:e.q1,n:[]});continue;}const last=g[g.length-1];if(e.ch&&last&&!last.rest&&last.k===e.k&&Math.abs(last.q0-e.q0)<1e-9)last.n.push(e);else g.push({k:e.k,q0:e.q0,q1:e.q1,n:[e]});}g.forEach(x=>x.n.sort((a,b)=>b.m-a.m));return g;});
     const maxChord=Math.max(1,...groups.flat().map(g=>g.n.length));
@@ -168,6 +197,26 @@ function assignLines(streams,M){
   return out.map((o,i)=>({label:labels[i],name:labels[i]?PART_NAME[labels[i]]:(o.pname+(o.nL>1?' '+(o.li+1):'')),ev:o.ev}));
 }
 
+/* Two parts on one staff with messy voice numbers: at each onset the higher sounding note is the upper part.
+   A note sounding alone is shared (unison), unless another voice shows a rest then, in which case it goes to
+   the line it continues most smoothly. */
+function splitByPitch(st,nL){
+  const ev=[],rests=[];
+  st.voices.forEach((v,vi)=>v.ev.forEach(e=>{if(e.m!=null)ev.push(Object.assign({vi},e));else if(!e.hid)rests.push(Object.assign({vi},e));}));
+  ev.sort((a,b)=>a.k-b.k||a.q0-b.q0||b.m-a.m);
+  const L=[...Array(nL)].map(()=>[]),last=[...Array(nL)].fill(null);
+  const put=(li,e)=>{const p=L[li][L[li].length-1];if(p&&p.k===e.k&&p.q1>e.q0+1e-9&&p.q0<e.q0-1e-9)L[li][L[li].length-1]=Object.assign({},p,{q1:e.q0,ts:false});if(p&&p.k===e.k&&Math.abs(p.q0-e.q0)<1e-9)return;L[li].push(e);last[li]=e.m;};
+  for(const e of ev){
+    const sounding=ev.filter(x=>x.k===e.k&&x.q0<=e.q0+1e-9&&x.q1>e.q0+1e-9).sort((a,b)=>b.m-a.m);
+    if(sounding.length>=2){const r=sounding.findIndex(x=>x===e),li=Math.round(r*(nL-1)/(sounding.length-1));put(li,e);continue;}
+    const restNow=rests.some(r=>r.vi!==e.vi&&r.k===e.k&&r.q0<=e.q0+1e-9&&r.q1>e.q0+1e-9);
+    if(!restNow){for(let li=0;li<nL;li++)put(li,e);continue;}
+    let best=0,bd=Infinity;for(let li=0;li<nL;li++){const d=last[li]==null?6:Math.abs(last[li]-e.m);if(d<bd){bd=d;best=li;}}
+    put(best,e);
+  }
+  return L;
+}
+
 /* Performance order of bars: repeats, 1st/2nd endings, D.S./D.C., To Coda, Fine */
 function unfoldOrder(M){
   const n=M.length,order=[],passes={},jumped=new Set();
@@ -194,7 +243,7 @@ function unfoldOrder(M){
   return order.length?order:M.map((_,k)=>k);
 }
 
-function buildScore({title,arranger,M,order,lines}){
+function buildScore({title,arranger,M,order,lines,defQ=80}){
   const off={},meas=[];let q=0;
   order.forEach((k,u)=>{meas.push({k,num:M[k].num,q0:q,q1:q+M[k].len,beats:M[k].beats,bt:M[k].bt});q+=M[k].len;});
   const totalQ=q;
@@ -221,11 +270,11 @@ function buildScore({title,arranger,M,order,lines}){
   if(by('lead')&&by('bass')&&med(by('lead'))-med(by('bass'))>18){['tenor','lead'].forEach(lb=>{const l=by(lb);if(l)l.notes.forEach(n=>n.m-=12);});}
   // tempo: prefer <sound tempo>, fall back to metronome marks
   const T=dedupeTempos(tempos);
-  const tmap=buildTmap(T,mergeIntervals(ferm),totalQ);
+  const tmap=buildTmap(T,mergeIntervals(ferm),totalQ,defQ);
   const s=q=>q2s(tmap,q);
   meas.forEach(m=>{m.s0=s(m.q0);m.s1=s(m.q1);});
   L.forEach(l=>{l.notes.forEach(n=>{n.s0=s(n.q0);n.s1=s(n.q1);});const ms=l.notes.map(n=>n.m);l.lo=Math.min(...ms);l.hi=Math.max(...ms);});
-  return {v:SONG_PARSE_V,title,arranger,meas,lines:L,tmap,dur:s(totalQ),tempo0:T.length?T[0][1]:80};
+  return {v:SONG_PARSE_V,title,arranger,meas,lines:L,tmap,dur:s(totalQ),tempo0:T.length?T[0][1]:defQ};
 }
 function dedupeTempos(t){
   const byQ=new Map();
@@ -484,16 +533,17 @@ function phrasesOf(notes,gap=.35){
 
 /* ---- line the sheet music up with a learning track (subsequence DTW on pitch) ---- */
 const foldSemi=d=>{d=((d%12)+12)%12;return d>6?12-d:d;};
-function alignScoreTrack(score,lineIx,ct,trackPart){
+/* ownIx: the score line the track features (its predominant part), or -1 for part-missing and full-mix tracks */
+function alignScoreTrack(score,lineIx,ct,ownIx=-1,opt={}){
   const tDur=ct.c.length*ct.hop,sDur=score.dur;
-  let fr=.1;const est=(sDur/fr)*(tDur/fr);if(est>5e6)fr*=Math.sqrt(est/5e6);
+  let fr=Math.max(.1,opt.fr||.1);const est=(sDur/fr)*(tDur/fr);if(est>5e6)fr*=Math.sqrt(est/5e6);
   const N=Math.max(2,Math.ceil(sDur/fr)),Mf=Math.max(2,Math.ceil(tDur/fr));
-  const mineIx=trackPart?score.lines.findIndex(l=>l.label===trackPart):-1;
-  const ref=mineIx>=0?mineIx:lineIx;
-  const P=new Float32Array(N*4).fill(NaN);
+  const mineIx=ownIx>=0&&ownIx<score.lines.length?ownIx:-1;
+  const ref=mineIx>=0?mineIx:Math.max(0,lineIx),NS=Math.max(2,Math.min(8,score.lines.length));
+  const P=new Float32Array(N*NS).fill(NaN);
   score.lines.forEach((l,li)=>{
-    const slot=li===ref?0:1+Math.min(2,li<ref?li:li-1);
-    for(const nt of l.notes){const a=Math.floor(nt.s0/fr),b=Math.min(N-1,Math.ceil(nt.s1/fr)-1);for(let i=Math.max(0,a);i<=b;i++){const k=i*4+slot;if(slot===0||isNaN(P[k]))P[k]=nt.m;else{for(let s=1;s<4;s++)if(isNaN(P[i*4+s])){P[i*4+s]=nt.m;break;}}}}
+    const slot=li===ref?0:1+Math.min(NS-2,li<ref?li:li-1);
+    for(const nt of l.notes){const a=Math.floor(nt.s0/fr),b=Math.min(N-1,Math.ceil(nt.s1/fr)-1);for(let i=Math.max(0,a);i<=b;i++){const k=i*NS+slot;if(slot===0||isNaN(P[k]))P[k]=nt.m;else{for(let s=1;s<NS;s++)if(isNaN(P[i*NS+s])){P[i*NS+s]=nt.m;break;}}}}
   });
   const per=Math.max(1,Math.round(fr/ct.hop)),tv=new Float32Array(Mf).fill(NaN);
   for(let j=0;j<Mf;j++){const v=[];for(let k=j*per;k<Math.min(ct.c.length,(j+1)*per);k++)if(ct.c[k])v.push(ct.c[k]);if(v.length*2>=per)tv[j]=v.sort((a,b)=>a-b)[v.length>>1]/100;}
@@ -501,7 +551,7 @@ function alignScoreTrack(score,lineIx,ct,trackPart){
   let SC=null,TC=null;
   if(ct.chroma&&ct.chop){
     SC=new Float32Array(N*12);TC=new Float32Array(Mf*12);
-    for(let i=0;i<N;i++){let nm=0;for(let s=0;s<4;s++){const p=P[i*4+s];if(isNaN(p))continue;const pc=((Math.round(p)%12)+12)%12;SC[i*12+pc]+=1;SC[i*12+(pc+7)%12]+=.35;SC[i*12+(pc+4)%12]+=.2;}
+    for(let i=0;i<N;i++){let nm=0;for(let s=0;s<NS;s++){const p=P[i*NS+s];if(isNaN(p))continue;const pc=((Math.round(p)%12)+12)%12;SC[i*12+pc]+=1;SC[i*12+(pc+7)%12]+=.35;SC[i*12+(pc+4)%12]+=.2;}
       for(let k=0;k<12;k++)nm+=SC[i*12+k]**2;nm=Math.sqrt(nm);if(nm>0)for(let k=0;k<12;k++)SC[i*12+k]/=nm;}
     const nC=ct.chroma.length/12;
     for(let j=0;j<Mf;j++){const a=Math.floor(j*fr/ct.chop),b=Math.max(a+1,Math.floor((j+1)*fr/ct.chop));let nm=0;for(let k=a;k<Math.min(b,nC);k++)for(let p=0;p<12;p++)TC[j*12+p]+=ct.chroma[k*12+p];for(let p=0;p<12;p++)nm+=TC[j*12+p]**2;nm=Math.sqrt(nm);if(nm>0)for(let p=0;p<12;p++)TC[j*12+p]/=nm;}
@@ -513,7 +563,7 @@ function alignScoreTrack(score,lineIx,ct,trackPart){
   };
   const pcost=(i,j)=>{
     const t=tv[j];if(isNaN(t))return .35;
-    const my=P[i*4];let da=9;for(let s=1;s<4;s++){const p=P[i*4+s];if(!isNaN(p))da=Math.min(da,foldSemi(t-p));}
+    const my=P[i*NS];let da=9;for(let s=1;s<NS;s++){const p=P[i*NS+s];if(!isNaN(p))da=Math.min(da,foldSemi(t-p));}
     if(isNaN(my)&&da===9)return .35;
     const dm=isNaN(my)?9:foldSemi(t-my);
     // a predominant track should match its own part; any other track may follow whichever voice is loudest
@@ -535,8 +585,8 @@ function alignScoreTrack(score,lineIx,ct,trackPart){
   let i=N-1,j=jEnd,qs=0,qn=0,ex=0,en=0,mm=0;
   while(i>=0){
     if(jHi[i]<0)jHi[i]=j;jLo[i]=j;
-    if(!isNaN(P[i*4])&&!isNaN(tv[j])){qs+=cost(i,j);qn++;if(foldSemi(tv[j]-P[i*4])<=.5)mm++;}
-    if(!isNaN(tv[j])){let d=9;for(let s=0;s<4;s++){const p=P[i*4+s];if(!isNaN(p))d=Math.min(d,foldSemi(tv[j]-p));}if(d<9){en++;if(d<=.5)ex++;}}
+    if(!isNaN(P[i*NS])&&!isNaN(tv[j])){qs+=cost(i,j);qn++;if(foldSemi(tv[j]-P[i*NS])<=.5)mm++;}
+    if(!isNaN(tv[j])){let d=9;for(let s=0;s<NS;s++){const p=P[i*NS+s];if(!isNaN(p))d=Math.min(d,foldSemi(tv[j]-p));}if(d<9){en++;if(d<=.5)ex++;}}
     if(i===0)break;
     const b=B[i*Mf+j];if(b===0){i--;j--;}else if(b===1)i--;else j--;
     if(j<0){j=0;}
@@ -545,10 +595,14 @@ function alignScoreTrack(score,lineIx,ct,trackPart){
   const warp=new Float32Array(N),R=3;
   for(let k=0;k<N;k++){let s=0,c=0;for(let m=Math.max(0,k-R);m<=Math.min(N-1,k+R);m++){s+=raw[m];c++;}warp[k]=s/c;}
   for(let k=1;k<N;k++)if(warp[k]<warp[k-1])warp[k]=warp[k-1];
-  const myFrames=P.reduce((a,v,k)=>a+(k%4===0&&!isNaN(v)?1:0),0);
+  const myFrames=P.reduce((a,v,k)=>a+(k%NS===0&&!isNaN(v)?1:0),0);
   const match=en?ex/en:0;
   const own=qn?mm/qn:0;
-  return {fr,warp,cost:qn?qs/qn:1,match,own,coverage:myFrames?qn/myFrames:0,ok:mineIx>=0?qn>=20&&own>=.6:en>=20&&match>=.62};
+  // singing in the track that the chart never reaches (e.g. it starts the chart half a minute in) means they don't match
+  const j0=j;let vin=0,vout=0;for(let k=0;k<Mf;k++)if(!isNaN(tv[k])){if(k<j0-2||k>jEnd+2)vout++;else vin++;}
+  const skip=vin+vout?vout/(vin+vout):0;
+  const fit=mineIx>=0?qn>=20&&own>=.6:en>=20&&match>=.62;
+  return {fr,warp,cost:qn?qs/qn:1,match,own,skip,coverage:myFrames?qn/myFrames:0,ok:fit&&skip<=.15};
 }
 function warpTime(al,s){const k=s/al.fr-.5,n=al.warp.length;if(k<=0)return al.warp[0]+(s-.5*al.fr);if(k>=n-1)return al.warp[n-1]+(s-(n-.5)*al.fr);const a=Math.floor(k),f=k-a;return al.warp[a]*(1-f)+al.warp[a+1]*f;}
 /* score notes and bars placed on the track's clock; with the part's own predominant track, each onset
@@ -580,17 +634,23 @@ function snapOnsets(notes,ct){
     prevT=nt.t0;
   });
 }
-function scoreOnTrack(score,lineIx,al,ct,trackPart){
+function scoreOnTrack(score,lineIx,al,ct,ownIx=-1){
   const line=score.lines[lineIx];
   const notes=line.notes.map(n=>({t0:warpTime(al,n.s0),t1:warpTime(al,n.s1),m:n.m,ly:n.ly,sec:n.u,rest:0}));
   line.notes.forEach((n,i)=>{const nx=line.notes[i+1];if(nx)notes[i].rest=nx.s0-n.s1;});
-  const snapped=!!(ct&&trackPart&&line.label===trackPart);
+  const snapped=!!(ct&&ownIx===lineIx);
   if(snapped)snapOnsets(notes,ct);
   for(let i=0;i<notes.length-1;i++){const a=notes[i],b=notes[i+1];if(a.rest<.05||a.t1>b.t0)a.t1=Math.max(a.t0+.05,b.t0);}
   notes.forEach(n=>delete n.rest);
   const secs=score.meas.map((m,u)=>({t0:warpTime(al,m.s0),t1:warpTime(al,m.s1),label:'Bar '+m.num,num:m.num}));
   const others=score.lines.map((l,li)=>li===lineIx?null:l.notes.map(n=>({t0:warpTime(al,n.s0),t1:warpTime(al,n.s1),m:n.m}))).filter(Boolean);
   return {notes,secs,others,snapped};
+}
+/* which line of the chart best matches a predominant track (for charts whose parts aren't labelled) */
+function suggestLines(score,ct){
+  const mx=Math.max(...score.lines.map(l=>l.notes.length)),out=[];
+  score.lines.forEach((l,i)=>{if(l.notes.length<mx*.15)return;const al=alignScoreTrack(score,i,ct,i,{fr:.2});out.push({i,own:+al.own.toFixed(3),ok:al.ok});});
+  return out.sort((a,b)=>b.own-a.own);
 }
 function scoreOnSynth(score,lineIx){
   const line=score.lines[lineIx];
@@ -723,18 +783,40 @@ const filePut=o=>sgReq('files','readwrite',s=>s.put(o));
 const fileDel=id=>id?sgReq('files','readwrite',s=>s.delete(id)):Promise.resolve();
 
 /* ---------- which part, which track, which notes ---------- */
+/* song.part is the barbershop part you sing; song.line (optional) is which line of the chart is yours */
+function myLabel(song){return PART_NAME[song.part]?song.part:(PART_NAME[S.part]?S.part:'lead');}
 function myLine(song){
   const sc=song.xml&&song.xml.score;if(!sc)return -1;
-  if(song.part&&String(song.part).startsWith('line:'))return Math.min(sc.lines.length-1,+song.part.slice(5)||0);
-  let i=sc.lines.findIndex(l=>l.label===song.part);if(i<0)i=sc.lines.findIndex(l=>l.label===S.part);if(i<0)i=sc.lines.findIndex(l=>l.label==='lead');
-  return Math.max(0,i);
+  if(Number.isInteger(song.line)&&song.line>=0&&song.line<sc.lines.length)return song.line;
+  const lb=myLabel(song),i=sc.lines.findIndex(l=>l.label===lb);if(i>=0)return i;
+  const sg=song.xml.suggest;if(sg&&sg.part===lb&&sg.list&&sg.list[0]&&sg.list[0].own>=.5)return sg.list[0].i;
+  return -1;
 }
-function myLabel(song){
-  const sc=song.xml&&song.xml.score;
-  if(sc){const l=sc.lines[myLine(song)];return l?l.label:null;}
-  return song.part&&PART_NAME[song.part]?song.part:(PART_NAME[S.part]?S.part:'lead');
+function lineHow(song){
+  const sc=song.xml&&song.xml.score,li=myLine(song);if(li<0)return 'none';
+  if(Number.isInteger(song.line))return 'picked';
+  return sc.lines[li].label===myLabel(song)?'label':'matched';
 }
-function partWord(song){const lb=myLabel(song);if(lb)return PART_NAME[lb];const sc=song.xml&&song.xml.score;return sc?sc.lines[myLine(song)].name:'your part';}
+function partWord(song){return PART_NAME[myLabel(song)];}
+function featuredLine(song,tr){
+  const sc=song.xml&&song.xml.score;if(!sc||!tr||tr.kind!=='pred'||!tr.part)return -1;
+  const i=sc.lines.findIndex(l=>l.label===tr.part);if(i>=0)return i;
+  return tr.part===myLabel(song)?myLine(song):-1;
+}
+const scoreIssues=(song,lv)=>((song.xml&&song.xml.score&&song.xml.score.issues)||[]).filter(x=>!lv||lv.includes(x.lv));
+function migrateSong(song,reparsed){
+  if(song.part&&String(song.part).startsWith('line:')){const n=+song.part.slice(5);song.part=PART_NAME[S.part]?S.part:'lead';song.line=reparsed?null:(Number.isInteger(n)?n:null);}
+  if(reparsed)song.line=null;
+}
+async function ensureSuggest(song,say){
+  const sc=song.xml&&song.xml.score;if(!sc)return;const lb=myLabel(song);
+  if(sc.lines.some(l=>l.label===lb))return;
+  const ref=refTrack(song);if(!ref||!ref.ct)return;
+  const sg=song.xml.suggest;if(sg&&sg.part===lb&&sg.trackId===ref.id&&sg.v===SONG_PARSE_V)return;
+  say&&say('Finding your line in the sheet music',.98);await new Promise(r=>setTimeout(r,30));
+  song.xml.suggest={part:lb,trackId:ref.id,v:SONG_PARSE_V,list:suggestLines(sc,ref.ct)};
+  await songPut(song);
+}
 function refTrack(song){const lb=myLabel(song);return lb?song.tracks.find(t=>t.kind==='pred'&&t.part===lb)||null:null;}
 function defaultSrc(song){
   const r=refTrack(song);if(r)return r.id;
@@ -747,14 +829,19 @@ const sameLen=(a,b,tol=1.2)=>a&&b&&(a===b||a.dur==null||b.dur==null||Math.abs(a.
 function planOf(song,src){
   const sc=song.xml&&song.xml.score,ref=refTrack(song),pw=partWord(song);
   if(!src)return {mode:'none',why:'Add MusicXML sheet music or a learning track to start singing.'};
-  if(src==='synth')return sc?{mode:'synth',target:'score'}:{mode:'none',why:'The synth needs MusicXML sheet music.'};
+  const needLine={mode:'none',needLine:true,why:`Pick which line in the sheet music you sing as ${pw}.`};
+  if(src==='synth')return sc?(myLine(song)<0?needLine:{mode:'synth',target:'score'}):{mode:'none',why:'The synth needs MusicXML sheet music.'};
   const tr=song.tracks.find(t=>t.id===src);if(!tr)return {mode:'none',why:'Pick a learning track to sing with.'};
+  if(sc&&myLine(song)<0)return needLine;
   if(sc){const timing=ref&&ref!==tr&&sameLen(ref,tr,.5)?ref:tr;return {mode:'track',tr,target:'score',timing};}
   if(ref&&sameLen(ref,tr))return {mode:'track',tr,target:'ref',ref};
   return {mode:'track',tr,target:null,why:ref?`This track is a different length from your ${pw} predominant track, so I can’t line its notes up. Sing with the predominant track instead.`:`To hear where you go off, add the ${pw} predominant track or MusicXML sheet music. Then this track can play while you sing.`};
 }
 function planText(song,plan){
-  const mine=(song.prefs||{}).mine||'loud';
+  const mine=(song.prefs||{}).mine||'loud',warn=plan.target==='score'&&scoreIssues(song,['bad']).length?' This MusicXML has problems (see Sheet music), so bar feedback may be off.':'';
+  return planText0(song,plan,mine)+warn;
+}
+function planText0(song,plan,mine){
   if(plan.mode==='synth')return `The app plays all the parts from the sheet music, with yours ${mine==='off'?'left out so you can test yourself':mine==='loud'?'out front':'blended in'}. Feedback is bar by bar.`;
   if(plan.target==='score')return `Your notes come from the sheet music, lined up with ${plan.timing&&plan.timing!==plan.tr?'your predominant track':'this track'}. Feedback is bar by bar.`;
   if(plan.target==='ref')return plan.ref===plan.tr?'Your notes come from this track. Feedback is phrase by phrase.':'This track plays while your notes come from your predominant track. Feedback is phrase by phrase.';
@@ -803,9 +890,8 @@ async function importInto(song,{sheet,tracks},say){
       catch(e){throw sgErr(e.message==='timewise'?'This MusicXML uses the rare “timewise” layout. Export it again from your notation app as standard MusicXML.':e.message==='nozip'?'This browser can’t open zipped .mxl files. Export uncompressed MusicXML (.musicxml) instead.':'I couldn’t read the notes in that file. Check that it’s MusicXML (.musicxml, .xml or .mxl).');}
       const old=song.xml&&song.xml.fileId,id=sgUid();
       await filePut({id,name:sheet.name,type:'application/vnd.recordare.musicxml',data:buf});
-      song.xml={fileId:id,name:sheet.name,score};song.tracks.forEach(t=>t.align=null);await fileDel(old);
-      if(!song.title&&score.title)song.title=score.title;
-      if(!song.part||!score.lines.some(l=>l.label===song.part)){const want=song.part||S.part;const i=score.lines.findIndex(l=>l.label===want);song.part=i>=0?want:(score.lines.find(l=>l.label==='lead')?'lead':'line:0');}
+      song.xml={fileId:id,name:sheet.name,score,suggest:null};song.line=null;song.tracks.forEach(t=>t.align=null);await fileDel(old);
+      if(!song.title&&score.title&&!/^music21|^untitled/i.test(score.title))song.title=score.title;
     }else throw sgErr('That file isn’t a PDF or MusicXML. Add a PDF to read along, or MusicXML for note-by-note feedback.');
   }
   for(let i=0;i<tracks.length;i++){
@@ -819,6 +905,7 @@ async function importInto(song,{sheet,tracks},say){
   await songPut(song);
   const ref=refTrack(song);
   if(ref&&!ref.ct){try{await ensureContour(song,ref,say);}catch(e){}}
+  try{await ensureSuggest(song,say);}catch(e){console.error(e);}
   persistStorage();
 }
 function busySheet(title){
@@ -833,7 +920,17 @@ function renderSongs(){
   const tok=++SG.tok;
   if(SG.open){
     viewEl.innerHTML='<p class="view-sub" style="margin-top:16px">Opening song…</p>';
-    songGet(SG.open).then(s=>{if(tok!==SG.tok||TAB!=='songs')return;if(!s){SG.open=null;renderSongs();return;}SG.cur=s;renderSongPage(s);}).catch(sgFail);
+    songGet(SG.open).then(async s=>{
+      if(tok!==SG.tok||TAB!=='songs')return;if(!s){SG.open=null;renderSongs();return;}
+      let reparsed=false;
+      if(s.xml&&(!s.xml.score||s.xml.score.v!==SONG_PARSE_V)){
+        viewEl.innerHTML='<p class="view-sub" style="margin-top:16px">Updating the sheet music…</p>';
+        try{const f=await fileGet(s.xml.fileId);if(f){s.xml.score=await readScoreFile(s.xml.name,f.data);s.xml.suggest=null;s.tracks.forEach(t=>t.align=null);reparsed=true;}}catch(e){console.error(e);}
+      }
+      const before=JSON.stringify([s.part,s.line]);migrateSong(s,reparsed);
+      if(reparsed||before!==JSON.stringify([s.part,s.line])){try{await ensureSuggest(s);}catch(e){}await songPut(s);}
+      if(tok!==SG.tok||TAB!=='songs')return;
+      SG.cur=s;renderSongPage(s);}).catch(sgFail);
     return;
   }
   viewEl.innerHTML='<h2 class="view-title">Songs</h2><p class="view-sub">Loading your songs…</p>';
@@ -893,7 +990,7 @@ function addSongSheet(){
       if(!sheet&&!tracks.length){$('#sgErr').textContent='Choose the sheet music, a learning track, or both.';return;}
       const song={id:sgUid(),title:title.value.trim(),created:Date.now(),updated:Date.now(),part:PART_NAME[S.part]?S.part:'lead',xml:null,pdf:null,tracks:[],runs:[],prefs:{},best:null};
       const st=busySheet('Adding your song');
-      try{await importInto(song,{sheet,tracks},st.set);closeSheet();SG.open=song.id;TAB='songs';renderView();window.scrollTo({top:0});AE.sparkle&&AE.sparkle();}
+      try{await importInto(song,{sheet,tracks},st.set);closeSheet();SG.open=song.id;TAB='songs';renderView();window.scrollTo({top:0});if(!afterImportCheck(song))AE.sparkle&&AE.sparkle();}
       catch(e){console.error(e);await songDel(song.id).catch(()=>{});for(const t of song.tracks)await fileDel(t.fileId).catch(()=>{});if(song.pdf)await fileDel(song.pdf.fileId).catch(()=>{});if(song.xml)await fileDel(song.xml.fileId).catch(()=>{});
         openSheet(`<h2>That didn’t work</h2><p>${sgEsc(sgMsg(e))}</p><button class="btn btn-primary btn-block" type="button" id="sgRetry">Try again</button><button class="btn btn-ghost btn-block" type="button" data-close>Close</button>`,b=>{$('#sgRetry',b).onclick=addSongSheet;});}
     };
@@ -929,19 +1026,21 @@ function renderSongPage(s){
   const sc=s.xml&&s.xml.score,li=myLine(s),pref=s.prefs||(s.prefs={});
   const src=srcOf(s),plan=planOf(s,src),synth=plan.mode==='synth';
   const speeds=synth?[60,75,90,100,110]:[60,75,90,100];let speed=pref.speed||100;if(!speeds.includes(speed))speed=100;
-  const partOpts=sc?sc.lines.map((l,i)=>[l.label||('line:'+i),l.name]):Object.entries(PART_NAME);
-  const curPart=sc?(sc.lines[li].label||('line:'+li)):myLabel(s);
+  const partOpts=Object.entries(PART_NAME),curPart=myLabel(s),how=lineHow(s);
+  const lineBtn=sc?`<div class="sg-row"><span class="sg-k">Your line in the chart</span><button class="sg-linebtn ${li<0?'need':''}" type="button" id="sgLine">${li<0?'Pick your line':sgEsc(sc.lines[li].name)+(how==='matched'?' · matched to your track':how==='picked'&&sc.lines[li].label!==curPart?' · your pick':'')}${ico('chev')}</button></div>`:'';
+  const bad=scoreIssues(s,['bad','warn']);
   const runs=(s.runs||[]),last=runs.filter(r=>r.full).slice(-1)[0]||runs.slice(-1)[0];
   const sub=[sc&&sc.arranger?'Arr. '+sc.arranger:null,sc?`${sc.lines.length} parts · ${new Set(sc.meas.map(m=>m.k)).size} bars`:null].filter(Boolean).join(' · ');
   let h=`<button class="sg-back" type="button" id="sgBack">${ico('chev')}All songs</button>
     <h2 class="view-title sg-title"><button type="button" id="sgRename" aria-label="Rename song">${sgEsc(s.title)}</button></h2>${sub?`<p class="view-sub">${sgEsc(sub)}</p>`:'<p class="view-sub"></p>'}
     <section class="sg-card sg-sing" aria-label="Sing along">
       <div class="sg-row"><span class="sg-k">Your part</span><div class="seg-ctl" id="sgPart">${partOpts.map(([k,n])=>`<button type="button" data-part="${sgEsc(k)}" aria-pressed="${k===curPart}">${sgEsc(n)}</button>`).join('')}</div></div>
+      ${lineBtn}
       <div class="sg-row"><span class="sg-k">Sing with</span><select class="sg-select" id="sgSrc">${s.tracks.map(t=>`<option value="${sgEsc(t.id)}" ${t.id===src?'selected':''}>${sgEsc(trackLabel(s,t))}</option>`).join('')}${sc?`<option value="synth" ${src==='synth'?'selected':''}>Synth from the sheet music</option>`:''}${!s.tracks.length&&!sc?'<option>Nothing to sing with yet</option>':''}</select></div>
       ${synth?`<div class="sg-row"><span class="sg-k">Your part in the mix</span><div class="seg-ctl" id="sgMine">${[['loud','Out front'],['normal','Blended'],['off','Left out']].map(([k,n])=>`<button type="button" data-mine="${k}" aria-pressed="${(pref.mine||'loud')===k}">${n}</button>`).join('')}</div></div>`:''}
       <div class="sg-row"><span class="sg-k">Speed</span><div class="seg-ctl" id="sgSpeed">${speeds.map(v=>`<button type="button" data-speed="${v}" aria-pressed="${v===speed}">${v}%</button>`).join('')}</div></div>
       <p class="sg-plan">${sgEsc(planText(s,plan))}</p>
-      <button class="btn btn-primary btn-block" type="button" id="sgGo" ${plan.mode==='none'||!plan.target?'disabled':''}>${ico('play')}Sing the whole song</button>
+      ${plan.needLine?`<button class="btn btn-primary btn-block" type="button" id="sgGo">${ico('note')}Pick your line</button>`:`<button class="btn btn-primary btn-block" type="button" id="sgGo" ${plan.mode==='none'||!plan.target?'disabled':''}>${ico('play')}Sing the whole song</button>`}
     </section>`;
   if(last){
     const labels=secLabels(s,last),phr=last.tgt==='ref',okLoop=last.tgt===plan.target&&(last.line==null||last.line===li);
@@ -954,8 +1053,9 @@ function renderSongPage(s){
     </section>`;
   }
   h+=`<section class="sg-card"><p class="eyebrow">Sheet music</p>
-      ${s.pdf?`<div class="sg-file"><span class="sg-fico">PDF</span><div style="min-width:0"><b>${sgEsc(s.pdf.name)}</b><span>For reading along</span></div><button class="btn btn-small btn-ghost" type="button" id="sgPdf">Open</button></div>`:''}
-      ${sc?`<div class="sg-file"><span class="sg-fico xml">XML</span><div style="min-width:0"><b>${sgEsc(s.xml.name)}</b><span>${sc.lines.map(l=>sgEsc(l.name)).join(', ')}</span></div></div>`:''}
+      ${s.pdf?`<div class="sg-file"><span class="sg-fico">PDF</span><div style="min-width:0"><b>${sgEsc(s.pdf.name)}</b><span>For reading along</span></div><span class="sg-fbtns"><button class="btn btn-small btn-ghost" type="button" id="sgPdf">Open</button><button class="icon-btn" type="button" data-rm="pdf" aria-label="Remove the PDF">${ico('trash')}</button></span></div>`:''}
+      ${sc?`<div class="sg-file"><span class="sg-fico xml">XML</span><div style="min-width:0"><b>${sgEsc(s.xml.name)}</b><span>${sc.lines.map(l=>sgEsc(l.name)).join(', ')}</span></div><span class="sg-fbtns"><button class="icon-btn" type="button" data-rm="xml" aria-label="Remove the MusicXML">${ico('trash')}</button></span></div>
+        ${bad.length?`<button class="sg-warnbtn ${bad.some(x=>x.lv==='bad')?'bad':''}" type="button" id="sgIssues"><b>${bad.some(x=>x.lv==='bad')?'This file has problems':'Check this file'}</b><span>${sgEsc(bad[0].text.split('. ')[0])}. Tap for details.</span></button>`:''}`:''}
       ${!sc?`<p class="sg-note">Add MusicXML for bar-by-bar feedback and a synth that plays any part. <button class="linkish" type="button" id="sgHelp2">How do I get it?</button></p>`:''}
       <button class="btn btn-small btn-ghost" type="button" id="sgAddSheet">${ico('plus')}${s.pdf||sc?'Add or replace':'Add sheet music'}</button>
     </section>
@@ -967,11 +1067,14 @@ function renderSongPage(s){
   viewEl.innerHTML=h;
   $('#sgBack').onclick=()=>{songPreviewStop();SG.open=null;renderSongs();window.scrollTo({top:0});};
   $('#sgRename').onclick=()=>renameSheet(s);
-  $$('[data-part]',viewEl).forEach(b=>b.onclick=async()=>{s.part=b.dataset.part;s.prefs.src=null;await songPut(s);renderSongPage(s);});
+  $$('[data-part]',viewEl).forEach(b=>b.onclick=async()=>{s.part=b.dataset.part;s.line=null;s.prefs.src=null;await songPut(s);renderSongPage(s);if(sc&&!sc.lines.some(l=>l.label===s.part)&&refTrack(s)){try{const r=refTrack(s);if(!r.ct)return;await ensureSuggest(s);if(SG.cur===s&&TAB==='songs')renderSongPage(s);}catch(e){}}});
+  const lb=$('#sgLine');if(lb)lb.onclick=()=>linePicker(s);
+  const ib=$('#sgIssues');if(ib)ib.onclick=()=>issuesSheet(s);
+  $$('[data-rm]',viewEl).forEach(b=>b.onclick=()=>removeSheet(s,b.dataset.rm));
   $('#sgSrc').onchange=async e=>{s.prefs.src=e.target.value;await songPut(s);renderSongPage(s);};
   $$('[data-mine]',viewEl).forEach(b=>b.onclick=async()=>{s.prefs.mine=b.dataset.mine;await songPut(s);renderSongPage(s);});
   $$('[data-speed]',viewEl).forEach(b=>b.onclick=async()=>{s.prefs.speed=+b.dataset.speed;await songPut(s);renderSongPage(s);});
-  $('#sgGo').onclick=()=>{songPreviewStop();startSongRun(s.id);};
+  $('#sgGo').onclick=()=>{if(plan.needLine){linePicker(s);return;}songPreviewStop();startSongRun(s.id);};
   $$('[data-loop]',viewEl).forEach(b=>b.onclick=()=>{songPreviewStop();const [a,c]=b.dataset.loop.split(',').map(Number);startSongRun(s.id,{loop:[a,c]});});
   const pb=$('#sgPdf');if(pb)pb.onclick=()=>{songPreviewStop();openPdfViewer(s);};
   const h2=$('#sgHelp2');if(h2)h2.onclick=helpSheet;
@@ -981,9 +1084,61 @@ function renderSongPage(s){
   $$('[data-edit]',viewEl).forEach(b=>b.onclick=()=>trackSheet(s,s.tracks.find(t=>t.id===b.dataset.edit)));
   $('#sgDelete').onclick=()=>deleteSheet(s);
 }
+function afterImportCheck(s){
+  if(!(s.xml&&scoreIssues(s,['bad','warn']).length))return false;
+  setTimeout(()=>issuesSheet(s,true),250);return true;
+}
+function issuesSheet(s,fresh){
+  const iss=scoreIssues(s),bad=iss.some(x=>x.lv==='bad'),hasOther=s.pdf||s.tracks.some(t=>t.kind==='pred');
+  openSheet(`<h2>${bad?'This MusicXML has problems':fresh?'A few things about this MusicXML':'About this MusicXML'}</h2>
+    ${bad?'<p>It looks like the conversion went wrong somewhere, so bar-by-bar feedback won’t be reliable with this file.</p>':''}
+    <ul class="sg-issues">${iss.map(x=>`<li class="${x.lv}">${sgEsc(x.text)}</li>`).join('')}</ul>
+    ${bad&&hasOther?'<p class="sg-note">Without it, you can still sing with your PDF and learning tracks: your notes come from your predominant track, phrase by phrase.</p>':''}
+    <button class="btn ${bad?'btn-primary':'btn-ghost'} btn-block" type="button" id="isRemove">${ico('trash')}Remove the MusicXML</button>
+    <button class="btn ${bad?'btn-ghost':'btn-primary'} btn-block" type="button" data-close>Keep it</button>`,b=>{$('#isRemove',b).onclick=()=>removeSheet(s,'xml',true);});
+}
+function removeSheet(s,kind,now){
+  const go=async()=>{
+    if(kind==='xml'&&s.xml){await fileDel(s.xml.fileId).catch(()=>{});s.xml=null;s.line=null;s.tracks.forEach(t=>t.align=null);if(s.prefs&&s.prefs.src==='synth')s.prefs.src=null;}
+    if(kind==='pdf'&&s.pdf){await fileDel(s.pdf.fileId).catch(()=>{});s.pdf=null;}
+    await songPut(s);closeSheet();renderSongs();
+  };
+  if(now)return go();
+  openSheet(`<h2>Remove the ${kind==='xml'?'MusicXML':'PDF'}?</h2><p>${kind==='xml'?'Your learning tracks and results stay. Without MusicXML, feedback comes from your predominant track, phrase by phrase.':'Your other files and results stay.'}</p><button class="btn btn-bad btn-block" type="button" id="rmYes">Remove it</button><button class="btn btn-ghost btn-block" type="button" data-close>Keep it</button>`,b=>{$('#rmYes',b).onclick=go;});
+}
+/* which line of the chart is yours */
+function sparkSVG(l){
+  const ns=l.notes,s0=ns[0].s0,span=30,lo=l.lo-1,hi=l.hi+1,W=220,H=40;
+  let d='';for(const n of ns){if(n.s0-s0>span)break;const x0=(n.s0-s0)/span*W,x1=Math.min(W,(n.s1-s0)/span*W),y=H-2-(n.m-lo)/(hi-lo)*(H-4);d+=`M${x0.toFixed(1)} ${y.toFixed(1)}H${Math.max(x0+1.5,x1-1).toFixed(1)}`;}
+  return `<svg class="ln-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+function previewLine(sc,i){
+  const c=AE.ensure();if(!c)return;AE.stopAll();
+  const l=sc.lines[i],s0=l.notes[0].s0,t0=c.currentTime+.06;
+  for(const n of l.notes){if(n.s0-s0>9)break;AE.voice(mtof(n.m),t0+(n.s0-s0),Math.max(.08,n.s1-n.s0-.04),.2);}
+}
+function linePicker(s){
+  const sc=s.xml&&s.xml.score;if(!sc)return;
+  const lb=myLabel(s),ref=refTrack(s),sg=s.xml.suggest&&s.xml.suggest.part===lb?s.xml.suggest.list:null,cur=myLine(s);
+  const best=sg&&sg[0]&&sg[0].own>=.5?sg[0].i:-1;
+  openSheet(`<h2>Which line is yours?</h2>
+    <p>Pick the line you sing as ${PART_NAME[lb]}. Tap ${ico('play')} to hear the start of a line.</p>
+    <div class="ln-list">${sc.lines.map((l,i)=>`<div class="ln-card"><button class="ln-pick" type="button" data-line="${i}" aria-pressed="${i===cur}">
+      <span class="ln-top"><b>${sgEsc(l.name)}</b>${i===best?`<em class="ln-badge">Matches your ${PART_NAME[lb].toLowerCase()} track</em>`:l.label===lb?`<em class="ln-badge soft">Labelled ${PART_NAME[lb]}</em>`:''}</span>
+      ${sparkSVG(l)}<span class="ln-meta">${noteName(l.lo)}–${noteName(l.hi)} · ${l.notes.length} notes</span></button>
+      <button class="icon-btn ln-play" type="button" data-play="${i}" aria-label="Hear ${sgEsc(l.name)}">${ico('play')}</button></div>`).join('')}</div>
+    <p class="sg-note" id="lnStatus">${ref&&!sg&&!sc.lines.some(l=>l.label===lb)?'Checking your predominant track for the closest match…':''}</p>
+    <button class="btn btn-ghost btn-block" type="button" data-close>Close</button>`,b=>{
+    $$('[data-line]',b).forEach(x=>x.onclick=async()=>{AE.stopAll();const i=+x.dataset.line;s.line=sc.lines[i].label===lb?null:i;await songPut(s);closeSheet();renderSongs();});
+    $$('[data-play]',b).forEach(x=>x.onclick=()=>previewLine(sc,+x.dataset.play));
+  });
+  if(ref&&!sg&&!sc.lines.some(l=>l.label===lb)){
+    (async()=>{try{await ensureContour(s,ref,(t,p)=>{const e=$('#lnStatus');if(e)e.textContent=`Listening to your predominant track · ${Math.round((p||0)*100)}%`;});await ensureSuggest(s);if($('#lnStatus'))linePicker(s);}catch(e){const st=$('#lnStatus');if(st)st.textContent='';}})();
+  }
+}
 async function addFiles(s,files){
   const st=busySheet('Adding files');
-  try{await importInto(s,files,st.set);closeSheet();renderSongs();}
+  try{await importInto(s,files,st.set);closeSheet();renderSongs();if(files.sheet)afterImportCheck(s);}
   catch(e){console.error(e);openSheet(`<h2>That didn’t work</h2><p>${sgEsc(sgMsg(e))}</p><button class="btn btn-primary btn-block" type="button" data-close>Close</button>`);renderSongs();}
 }
 function renameSheet(s){
@@ -1149,8 +1304,8 @@ async function startSongRun(id,opt={}){
   let T,dur;
   if(plan.mode==='synth'){T=scoreOnSynth(sc,li);dur=sc.dur+.6;T.snapped=true;}
   else if(plan.target==='score'){
-    const tm=plan.timing,tp=tm.kind==='pred'?tm.part:null,key=`${song.xml.fileId}|${SONG_PARSE_V}|${li}|${tp||''}|${tm.ct.chan}`;
-    if(!tm.align||tm.align.key!==key){status('Lining up the sheet music with the track',1);await new Promise(r=>setTimeout(r,40));if(sp.dead)return;tm.align=Object.assign(alignScoreTrack(sc,li,tm.ct,tp),{key});await songPut(song);}
+    const tm=plan.timing,own=featuredLine(song,tm),key=`${song.xml.fileId}|${SONG_PARSE_V}|${li}|${own}|${tm.ct.chan}`;
+    if(!tm.align||tm.align.key!==key){status('Lining up the sheet music with the track',1);await new Promise(r=>setTimeout(r,40));if(sp.dead)return;tm.align=Object.assign(alignScoreTrack(sc,li,tm.ct,own),{key});await songPut(song);}
     if(!tm.align.ok&&!opt.force){
       const ref=refTrack(song),btns=[];
       btns.push(['synth','Sing with the synth instead','btn-primary']);
@@ -1160,7 +1315,7 @@ async function startSongRun(id,opt={}){
       if(v==='back')return closeStage();
       if(v==='synth'){song.prefs=song.prefs||{};song.prefs.src='synth';await songPut(song);return startSongRun(id,{loop:opt.loop});}
     }
-    T=scoreOnTrack(sc,li,tm.align,tm.ct,tp);dur=plan.tr.dur;
+    T=scoreOnTrack(sc,li,tm.align,tm.ct,own);dur=plan.tr.dur;
   }else{
     const notes=contourNotes(plan.ref.ct);T={notes,secs:phrasesOf(notes),others:null,ref:plan.ref.ct,snapped:true};dur=plan.tr.dur;
   }
