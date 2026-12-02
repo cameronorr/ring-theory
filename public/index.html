@@ -436,6 +436,10 @@ input[type=range].tune-range{-webkit-appearance:none;appearance:none;width:100%;
 .q-kind.k-voice{background:var(--good-soft);color:var(--good)}
 .vx{display:grid;gap:14px;animation:qin .3s ease}
 .vx-step{margin:-6px 0 0;color:var(--ink-2);font-weight:800}
+.miclevel{display:flex;align-items:center;gap:8px;margin-top:-4px;color:var(--ink-2)}
+.miclevel .ico{width:18px;height:18px;flex:none}
+.miclevel-bar{flex:1;height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.miclevel-bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--good),var(--brass-bright));transition:width .06s linear}
 .vx-hint{margin:0;text-align:center;min-height:2.8em;font-weight:700;line-height:1.4}
 .vx-read{margin:8px 0 0;text-align:center;color:var(--ink-2);font-weight:800;min-height:1.3em;font-variant-numeric:tabular-nums}
 .vx-actions{display:grid;gap:10px}
@@ -1268,7 +1272,7 @@ const AE={ctx:null,bus:null,sfx:null,active:new Set(),
 const KEY='ring-theory-v1';
 const todayStr=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');};
 const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5);};
-function fresh(){return{v:1,xp:0,goal:150,day:{date:todayStr(),xp:0},streak:{count:0,best:0,last:null},lessons:{},tested:{},stats:{answered:0,correct:0,ear:0,num:0,tuneBest:null,bestCombo:0,lessonsDone:0,perfect:0,boss:0,practice:0,seconds:0},ach:{},sfx:true,updated:0,track:'theory',part:'lead',voice:{},seen:{},range:null,rangeHist:[],welcomed:false};}
+function fresh(){return{v:1,xp:0,goal:150,day:{date:todayStr(),xp:0},streak:{count:0,best:0,last:null},lessons:{},tested:{},stats:{answered:0,correct:0,ear:0,num:0,tuneBest:null,bestCombo:0,lessonsDone:0,perfect:0,boss:0,practice:0,seconds:0},ach:{},sfx:true,micSens:'high',updated:0,track:'theory',part:'lead',voice:{},seen:{},range:null,rangeHist:[],welcomed:false};}
 function migrate(o){const f=fresh();o=o||{};return Object.assign(f,o,{stats:Object.assign(f.stats,o.stats||{}),streak:Object.assign(f.streak,o.streak||{}),day:Object.assign(f.day,o.day||{}),lessons:o.lessons||{},tested:o.tested||{},ach:o.ach||{}});}
 function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw)return migrate(JSON.parse(raw));}catch(e){}return fresh();}
 let S=loadLocal();
@@ -1651,6 +1655,7 @@ function renderTrophies(){
   <h3 class="section-title">Settings</h3>
   <div class="settings">
     <div class="setting"><div><b>Sound effects</b><p>Chimes for right answers, combos and level-ups. Lesson audio always plays.</p></div><button class="switch" type="button" role="switch" id="sfxSw" aria-checked="${S.sfx}" aria-label="Sound effects"></button></div>
+    <div class="setting"><div><b>Microphone sensitivity</b><p>Raise it if the voice exercises don’t hear you from arm’s length.</p></div><div class="seg-ctl" id="micCtl">${Object.entries(MIC_SENS).map(([k,v])=>`<button type="button" data-mic="${k}" aria-pressed="${(S.micSens||'high')===k}">${v.label}</button>`).join('')}</div></div>
     <div class="setting"><div><b>Daily goal</b><p>XP per day to fill the pitch pipe.</p></div><div class="seg-ctl" id="goalCtl">${[[50,'Casual'],[150,'Regular'],[300,'Serious'],[500,'Intense']].map(([v,l])=>`<button type="button" data-goal="${v}" aria-pressed="${S.goal===v}">${l} · ${v}</button>`).join('')}</div></div>
     <div class="setting" id="acctSetting"><div style="min-width:0"><b>Account</b>${CLOUD.user?'<p>Signed in as <span class="acct-email" id="acctEmail"></span></p>':''}<p id="syncStatus">${SYNC_TEXT[CLOUD.status]}</p></div><div class="setting-actions">${CLOUD.user?'<button class="btn btn-small btn-ghost" type="button" id="signOutBtn">Sign out</button>':`<button class="btn btn-small btn-primary" type="button" id="signInBtn" ${CLOUD.client?'':'disabled'}>Sign in</button>`}</div></div>
     <div class="setting"><div><b>Start over</b><p>Erase all XP, lessons, streaks and achievements.</p></div><button class="btn btn-small btn-ghost" type="button" id="resetBtn">Reset</button></div>
@@ -1662,6 +1667,7 @@ function renderTrophies(){
   const so=$('#signOutBtn');if(so)so.onclick=()=>openSheet(`<h2>Sign out?</h2><p>Your progress stays on your account. This device goes back to a fresh guest profile.</p><div class="row"><button class="btn btn-primary" type="button" id="sgo">Sign out</button><button class="btn btn-ghost" type="button" data-close>Cancel</button></div>`,b=>{$('#sgo',b).onclick=()=>{closeSheet();signOut();};});
   const da=$('#delAcctBtn');if(da)da.onclick=()=>openSheet(`<h2>Delete your account?</h2><p>This permanently deletes your account and all saved progress on every device. It can’t be undone.</p><div class="row"><button class="btn btn-bad" type="button" id="sgo">Delete</button><button class="btn btn-ghost" type="button" data-close>Keep it</button></div>`,b=>{$('#sgo',b).onclick=()=>{closeSheet();deleteAccount();};});
   $('#sfxSw').onclick=()=>{S.sfx=!S.sfx;save();$('#sfxSw').setAttribute('aria-checked',S.sfx);if(S.sfx)AE.correct(3);};
+  $$('[data-mic]').forEach(b=>b.onclick=()=>{S.micSens=b.dataset.mic;MIC.floorHist=[];save();$$('[data-mic]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
   $$('[data-goal]').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.goal;save();$$('[data-goal]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
   $('#resetBtn').onclick=()=>openSheet(`<h2>Erase all progress?</h2><p>This clears XP, lessons, streaks and achievements${CLOUD.user?' on every device':''}. It can’t be undone.</p><div class="row"><button class="btn btn-bad" type="button" id="sgo">Erase</button><button class="btn btn-ghost" type="button" data-close>Keep it</button></div>`,b=>{$('#sgo',b).onclick=()=>{const keep={sfx:S.sfx,goal:S.goal,owner:S.owner};S=fresh();Object.assign(S,keep);save();closeSheet();TAB='learn';renderView();toast('Progress erased','Fresh start');};});
 }
@@ -2172,12 +2178,12 @@ function showIntro(cards,{title,startLabel='Start',onStart}){
 
 /*DSP-START*/
 /* McLeod pitch method: normalized square difference, first strong peak. */
-function detectPitch(buf,sr,minF=60,maxF=1100){
+function detectPitch(buf,sr,minF=60,maxF=1100,gate=0.006){
   const N=buf.length,W=Math.floor(N/2);
   let ss=0;for(let i=0;i<N;i++)ss+=buf[i]*buf[i];
   const rms=Math.sqrt(ss/N),db=20*Math.log10(rms+1e-9);
   const none={f:0,clarity:0,rms,db};
-  if(rms<0.006)return none;
+  if(rms<gate)return none;
   const maxLag=Math.min(W-1,Math.ceil(sr/minF)),minLag=Math.max(2,Math.floor(sr/maxF));
   const nsdf=new Float32Array(maxLag+2);
   for(let t=0;t<=maxLag+1;t++){let ac=0,m=0;for(let j=0;j<W;j++){const a=buf[j],b=buf[j+t];ac+=a*b;m+=a*a+b*b;}nsdf[t]=m>0?2*ac/m:0;}
@@ -2242,15 +2248,26 @@ async function micOpen(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){const e=new Error('unsupported');e.name='Unsupported';throw e;}
   const c=AE.ensure();if(!c){const e=new Error('no audio');e.name='Unsupported';throw e;}
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  MIC.stream=stream;MIC.src=c.createMediaStreamSource(stream);MIC.an=c.createAnalyser();MIC.an.fftSize=2048;MIC.an.smoothingTimeConstant=0;
+  MIC.stream=stream;MIC.floorHist=[];MIC.src=c.createMediaStreamSource(stream);MIC.an=c.createAnalyser();MIC.an.fftSize=2048;MIC.an.smoothingTimeConstant=0;
   MIC.src.connect(MIC.an);const z=c.createGain();z.gain.value=0;MIC.an.connect(z);z.connect(c.destination);if(!S.micOk){S.micOk=true;saveLocal();}MIC.buf=new Float32Array(MIC.an.fftSize);MIC.fbuf=new Float32Array(MIC.an.frequencyBinCount);MIC.sr=c.sampleRate;MIC.on=true;
   stream.getTracks().forEach(t=>t.addEventListener('ended',()=>{MIC.on=false;}));
 }
 function micClose(){if(!MIC.on&&!MIC.stream)return;try{MIC.stream&&MIC.stream.getTracks().forEach(t=>t.stop());MIC.src&&MIC.src.disconnect();}catch(e){}MIC.on=false;MIC.stream=null;}
+const MIC_SENS={normal:{gate:.002,clarity:.8,label:'Normal'},high:{gate:.0012,clarity:.75,label:'High'},max:{gate:.0006,clarity:.7,label:'Max'}};
+MIC.floorHist=[];
+function micGate(){
+  const sens=MIC_SENS[S.micSens]||MIC_SENS.high,h=MIC.floorHist;
+  if(h.length<10)return sens.gate;
+  const sorted=h.slice().sort((a,b)=>a-b),floor=sorted[Math.floor(sorted.length*.3)];
+  return Math.max(sens.gate,floor*2.5);
+}
 function micFrame(withSpec){
   MIC.an.getFloatTimeDomainData(MIC.buf);
-  const r=detectPitch(MIC.buf,MIC.sr);
-  r.voiced=r.f>0&&r.clarity>=0.8;r.midi=r.voiced?midiOfF(r.f):null;
+  const sens=MIC_SENS[S.micSens]||MIC_SENS.high,gate=micGate();
+  const r=detectPitch(MIC.buf,MIC.sr,60,1100,gate);
+  r.gate=gate;r.voiced=r.f>0&&r.clarity>=sens.clarity;r.midi=r.voiced?midiOfF(r.f):null;
+  if(!r.voiced&&r.clarity<.5){MIC.floorHist.push(r.rms);if(MIC.floorHist.length>200)MIC.floorHist.shift();}
+  const lv=document.getElementById('micLvl');if(lv)lv.style.width=(clamp01((r.db-20*Math.log10(gate))/30+.08)*100)+'%';
   if(withSpec&&r.voiced){MIC.an.getFloatFrequencyData(MIC.fbuf);r.centroid=spectralCentroid(MIC.fbuf,MIC.sr,MIC.an.fftSize);}
   return r;
 }
@@ -2310,21 +2327,22 @@ function makeMeter(st,{tol=15}={}){
     <div class="meter-scale"><div class="meter-zone" style="width:${2*tol}%"></div><div class="meter-center"></div><div class="meter-et" data-k="et" hidden><span>Piano</span></div><div class="meter-needle" data-k="needle"></div></div>
     <div class="meter-labels"><span>Flat</span><span>In tune</span><span>Sharp</span></div>
     <div class="meter-readout" data-k="read">Listening…</div><div class="holdbar"><i data-k="hold"></i></div></div>`;
-  const q=k=>st.querySelector(`[data-k="${k}"]`);let sm=null;
+  const q=k=>st.querySelector(`[data-k="${k}"]`);let sm=null,heard=performance.now();
   return {
     target(html){q('target').innerHTML=html;},
     et(c){const e=q('et');if(c==null){e.hidden=true;return;}e.hidden=false;e.style.left=(50+Math.max(-50,Math.min(50,c)))+'%';},
     update(p,c){
       const n=q('note'),nd=q('needle'),rd=q('read');
       if(p&&p.voiced){n.textContent=noteName(p.midi);n.classList.remove('off');}else{n.textContent='—';n.classList.add('off');}
-      if(c==null){nd.classList.remove('on');rd.textContent=p&&p.voiced?'Hearing you…':'Listening…';sm=null;return;}
+      if(p&&p.voiced)heard=performance.now();
+      if(c==null){nd.classList.remove('on');rd.textContent=p&&p.voiced?'Hearing you…':performance.now()-heard>5000?'Can’t hear you yet. Sing a little louder, or raise mic sensitivity in Settings.':'Listening…';sm=null;return;}
       sm=sm==null?c:sm*.55+c*.45;
       nd.classList.add('on');nd.style.left=(50+Math.max(-50,Math.min(50,sm)))+'%';
       const ok=Math.abs(sm)<=tol;nd.classList.toggle('good',ok);
       rd.textContent=ok?'In tune':Math.abs(sm)>=50?(sm>0?'Too high':'Too low'):`${Math.round(Math.abs(sm))}¢ ${sm>0?'sharp':'flat'}`;
     },
     hold(f){q('hold').style.width=(clamp01(f)*100)+'%';},
-    reset(){sm=null;this.hold(0);this.update(null,null);}
+    reset(){sm=null;heard=performance.now();this.hold(0);this.update(null,null);}
   };
 }
 function cssVar(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
@@ -2777,7 +2795,7 @@ async function runExercise(id){
   vrReset(id);
   const body=$('#qbody');body.innerHTML='';
   const wrap=el('div','vx');
-  wrap.innerHTML=`<span class="q-kind k-voice">${area.title}</span><h2 class="q-prompt">${e.title}</h2><p class="vx-step" id="vxStep"></p><div id="vxStage"></div><p class="vx-hint" id="vxHint" aria-live="polite"></p><div class="vx-actions" id="vxActions"></div>`;
+  wrap.innerHTML=`<span class="q-kind k-voice">${area.title}</span><h2 class="q-prompt">${e.title}</h2>${e.mic?`<div class="miclevel" title="Microphone level">${ico('mic')}<div class="miclevel-bar"><i id="micLvl"></i></div></div>`:''}<p class="vx-step" id="vxStep"></p><div id="vxStage"></div><p class="vx-hint" id="vxHint" aria-live="polite"></p><div class="vx-actions" id="vxActions"></div>`;
   body.append(wrap);body.scrollTop=0;
   const X=makeX();
   VR.raf=requestAnimationFrame(vrFrame);
