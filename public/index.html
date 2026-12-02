@@ -477,6 +477,36 @@ input[type=range].tune-range{-webkit-appearance:none;appearance:none;width:100%;
 .ico-big{width:84px;height:84px;border-radius:50%;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center}
 .ico-big .ico{width:42px;height:42px}
 
+/* ---------- ring & posts ---------- */
+.ringviz{position:relative;display:grid;place-items:center;height:210px}
+.ring-aura{position:absolute;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,var(--brass-bright) 0%,var(--brass-soft) 45%,transparent 70%);opacity:.08;transform:scale(.7);transition:opacity .15s linear,transform .15s linear}
+.ring-core{position:relative;width:134px;height:134px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 3px var(--line);display:grid;place-content:center;text-align:center;transition:box-shadow .2s}
+.ring-core.lit{box-shadow:inset 0 0 0 4px var(--brass-bright),0 0 0 8px var(--brass-soft)}
+.ring-core b{font-family:var(--font-display);font-weight:400;font-size:2rem;line-height:1}
+.ring-core span{font-size:.72rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-top:6px}
+.ring-core.lit span{color:var(--brass)}
+.ring-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 12px}
+.rbar span{display:block;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:5px}
+.choose-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.res-report{display:grid;gap:10px;width:100%}
+.focus{background:var(--blue-soft);border-radius:16px;padding:14px 16px;text-align:left;display:grid;gap:4px}
+.focus.good{background:var(--good-soft)}
+.focus b{font-size:1.1rem;font-weight:900}
+.focus p{margin:0}
+.focus .eyebrow{color:var(--blue)}
+.focus.good .eyebrow{color:var(--good)}
+.report{display:grid;gap:8px;width:100%;text-align:left}
+.rrow{background:var(--surface);border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;gap:4px}
+.rrow-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rrow-head b{font-weight:900}
+.rrow .val{font-family:var(--font-mono);font-size:.85rem;font-weight:700}
+.rrow p{margin:0;font-size:.9rem;color:var(--ink-2);line-height:1.45}
+.chip-st{font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.chip-st.good{background:var(--good-soft);color:var(--good)}
+.chip-st.ok{background:var(--brass-soft);color:var(--brass)}
+.chip-st.work{background:var(--bad-soft);color:var(--bad)}
+.report-note{margin:0;font-size:.78rem;color:var(--ink-2);text-align:left}
+
 /* ---------- accounts ---------- */
 .auth{display:grid;gap:12px}
 .field{display:grid;gap:6px;font-weight:800;font-size:.85rem;color:var(--ink-2)}
@@ -1170,6 +1200,7 @@ const EAR_GENS=new Set(['u2_ear','u2_harm','u3_ear','u4_ear','u5_ear','u6_ear','
 
 /* ================= icons ================= */
 const ICON={
+  glow:'<circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="9.8" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/>',
   mic:'<rect x="8.6" y="2.8" width="6.8" height="11.6" rx="3.4" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.8v3.4"/>',
   wind:'<path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" d="M3 8.5h10.5a3 3 0 1 0-3-3M3 12.5h15a3 3 0 1 1-3 3M3 16.5h7"/>',
   range:'<path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M12 3.5v17M7.5 8 12 3.5 16.5 8M7.5 16 12 20.5 16.5 16"/>',
@@ -1272,7 +1303,7 @@ const AE={ctx:null,bus:null,sfx:null,active:new Set(),
 const KEY='ring-theory-v1';
 const todayStr=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');};
 const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5);};
-function fresh(){return{v:1,xp:0,goal:150,day:{date:todayStr(),xp:0},streak:{count:0,best:0,last:null},lessons:{},tested:{},stats:{answered:0,correct:0,ear:0,num:0,tuneBest:null,bestCombo:0,lessonsDone:0,perfect:0,boss:0,practice:0,seconds:0},ach:{},sfx:true,micSens:'high',updated:0,track:'theory',part:'lead',voice:{},seen:{},range:null,rangeHist:[],welcomed:false};}
+function fresh(){return{v:1,xp:0,goal:150,day:{date:todayStr(),xp:0},streak:{count:0,best:0,last:null},lessons:{},tested:{},stats:{answered:0,correct:0,ear:0,num:0,tuneBest:null,bestCombo:0,lessonsDone:0,perfect:0,boss:0,practice:0,seconds:0},ach:{},sfx:true,micSens:'high',updated:0,track:'theory',part:'lead',voice:{},seen:{},range:null,rangeHist:[],toneHist:[],welcomed:false};}
 function migrate(o){const f=fresh();o=o||{};return Object.assign(f,o,{stats:Object.assign(f.stats,o.stats||{}),streak:Object.assign(f.streak,o.streak||{}),day:Object.assign(f.day,o.day||{}),lessons:o.lessons||{},tested:o.tested||{},ach:o.ach||{}});}
 function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw)return migrate(JSON.parse(raw));}catch(e){}return fresh();}
 let S=loadLocal();
@@ -1324,7 +1355,9 @@ const ACH=[
   {id:'pure3',name:'Pure Third',desc:'Sing a 3rd over the drone within 5 cents'},
   {id:'range',name:'Range Finder',desc:'Measure your vocal range'},
   {id:'lungs',name:'Iron Lungs',desc:'Hold a long tone for 20 seconds'},
-  {id:'allareas',name:'Well-Rounded',desc:'Try an exercise in all four vocal areas'}
+  {id:'allareas',name:'Well-Rounded',desc:'Try an exercise in every vocal area'},
+  {id:'ringcheck',name:'Ringer',desc:'Score 85% or more on a Ring Check'},
+  {id:'post',name:'Rock-Solid Post',desc:'Score 85% or more in Post Coach'}
 ];
 function checkAch(ctx={}){
   const got=[];const give=id=>{if(!S.ach[id]){S.ach[id]=Date.now();got.push(ACH.find(a=>a.id===id));}};
@@ -1400,6 +1433,7 @@ function mergeStates(a,b){
   Object.assign(m.seen,b.seen||{});
   if(!m.range&&b.range)m.range=b.range;
   m.rangeHist=(m.rangeHist||[]).concat(b.rangeHist||[]).slice(-20);
+  m.toneHist=(m.toneHist||[]).concat(b.toneHist||[]).slice(-60);
   sa.vocal=(sa.vocal||0)+(sb.vocal||0);
   return m;
 }
@@ -2230,6 +2264,45 @@ function scorePulses(onsets,beats,period){
   const hits=hit.filter(Boolean).length;
   return {hits,extras,hit,lat,score:clamp01((hits-0.5*extras)/beats.length)};
 }
+/* ---- held-note analysis: samples are {t (s), c (cents vs target), db, cl (clarity), rb (ring-band dB or null)} ---- */
+function movAvg(xs,ts,half){const out=[];let a=0,b=0,sum=0;for(let i=0;i<xs.length;i++){while(b<xs.length&&ts[b]<=ts[i]+half){sum+=xs[b];b++;}while(ts[a]<ts[i]-half){sum-=xs[a];a++;}out.push(sum/(b-a));}return out;}
+function linfit(ts,xs){const n=xs.length,mt=avg(ts),mx=avg(xs);let sxy=0,stt=0;for(let i=0;i<n;i++){sxy+=(ts[i]-mt)*(xs[i]-mx);stt+=(ts[i]-mt)*(ts[i]-mt);}const slope=stt>0?sxy/stt:0;return {slope,icpt:mx-slope*mt};}
+function analyzeHold(s){
+  if(!s||s.length<25)return null;
+  const t0=s[0].t,tEnd=s[s.length-1].t;
+  const sm=movAvg(s.map(x=>x.c),s.map(x=>x.t),.1);
+  const early=s.map((x,i)=>[x,sm[i]]).filter(([x])=>x.t-t0>=.4&&x.t-t0<=1.1);
+  const steadyMed=median((early.length>=8?early.map(p=>p[1]):sm));
+  const startVal=median(s.map((x,i)=>[x.t,sm[i]]).filter(([t])=>t-t0<.15).map(p=>p[1]));
+  let settle=tEnd-t0;
+  for(let i=0;i<s.length&&s[i].t-t0<=1.5;i++){let ok=true,n=0;for(let j=i;j<s.length&&s[j].t<=s[i].t+.2;j++){n++;if(Math.abs(sm[j]-steadyMed)>10){ok=false;break;}}if(ok&&n>=4){settle=s[i].t-t0;break;}}if(settle>1.5)settle=1.5;
+  const bStart=t0+Math.max(.3,Math.min(settle,1.5));
+  let body=s.filter(x=>x.t>=bStart&&x.t<=tEnd-.15);
+  if(body.length<15)body=s.filter(x=>x.t-t0>=.2);
+  const ts=body.map(x=>x.t),cs=body.map(x=>x.c),ds=body.map(x=>x.db),bodyDur=ts[ts.length-1]-ts[0];
+  const mean=avg(cs),fit=linfit(ts,cs),drift=fit.slope*bodyDur;
+  const det=cs.map((c,i)=>c-(fit.slope*ts[i]+fit.icpt));
+  const smooth=movAvg(det,ts,.175),resid=det.map((c,i)=>c-smooth[i]);
+  const wob=stdev(resid);let zc=0;for(let i=1;i<resid.length;i++)if((resid[i-1]<0)!==(resid[i]<0))zc++;
+  const rate=bodyDur>0?zc/2/bodyDur:0,extent=wob*Math.SQRT2;
+  const slow=stdev(smooth);
+  const vibrato=rate>=3.5&&rate<=8.5&&extent>=9;
+  const dSmooth=movAvg(ds,ts,.25),dbVar=stdev(ds.map((d,i)=>d-dSmooth[i]))+.5*stdev(dSmooth);
+  const lastSec=body.filter(x=>x.t>=ts[ts.length-1]-.8).map(x=>x.db),mid=body.filter(x=>x.t>=ts[0]+.3*bodyDur&&x.t<=ts[0]+.7*bodyDur).map(x=>x.db);
+  const fade=bodyDur>=2.5&&lastSec.length&&mid.length?avg(mid)-avg(lastSec):0;
+  const cl=Math.min(.995,median(body.map(x=>x.cl))),hnr=10*Math.log10(cl/(1-cl));
+  const rbs=body.map(x=>x.rb).filter(x=>x!=null&&isFinite(x)),rb=rbs.length?median(rbs):null;
+  const startOff=startVal-steadyMed;
+  const sc={
+    tuning:scoreFrom(Math.abs(mean),4,30),
+    onset:clamp01(1-Math.max(0,Math.abs(startOff)-8)/40-Math.max(0,settle-.2)/.8),
+    steady:scoreFrom(Math.max(Math.abs(drift)/1.5,extent,slow),6,25),
+    support:scoreFrom(Math.max(dbVar*2.2,Math.max(0,fade)*1.5),2,9),
+    clarity:scoreFrom(20-hnr,2,12)
+  };
+  const overall=.3*sc.tuning+.25*sc.steady+.15*sc.onset+.15*sc.support+.15*sc.clarity;
+  return {dur:tEnd-t0,mean,startOff,settle,drift,extent,rate,vibrato,slow,dbVar,fade,hnr,rb,sc,overall};
+}
 /*DSP-END*/
 
 /* ================= voice: parts, microphone, runner ================= */
@@ -2268,7 +2341,8 @@ function micFrame(withSpec){
   r.gate=gate;r.voiced=r.f>0&&r.clarity>=sens.clarity;r.midi=r.voiced?midiOfF(r.f):null;
   if(!r.voiced&&r.clarity<.5){MIC.floorHist.push(r.rms);if(MIC.floorHist.length>200)MIC.floorHist.shift();}
   const lv=document.getElementById('micLvl');if(lv)lv.style.width=(clamp01((r.db-20*Math.log10(gate))/30+.08)*100)+'%';
-  if(withSpec&&r.voiced){MIC.an.getFloatFrequencyData(MIC.fbuf);r.centroid=spectralCentroid(MIC.fbuf,MIC.sr,MIC.an.fftSize);}
+  if(withSpec&&r.voiced){MIC.an.getFloatFrequencyData(MIC.fbuf);r.centroid=spectralCentroid(MIC.fbuf,MIC.sr,MIC.an.fftSize);
+    const bin=MIC.sr/MIC.an.fftSize;let hiE=0,allE=0;for(let i=Math.floor(100/bin);i<=Math.ceil(4000/bin)&&i<MIC.fbuf.length;i++){const pw=Math.pow(10,MIC.fbuf[i]/10);allE+=pw;if(i*bin>=2000)hiE+=pw;}r.ring=allE>0&&hiE>0?10*Math.log10(hiE/allE):null;}
   return r;
 }
 
@@ -2315,6 +2389,7 @@ function makeX(){
     stage:html=>{st.innerHTML=html;return st;},
     buttons:list=>{act.innerHTML='';return list.map(b=>{const x=el('button',`btn btn-block ${b.cls||'btn-ghost'}`,b.label);x.type='button';x.onclick=b.fn;act.append(x);return x;});},
     tap:(label,cls='btn-primary')=>new Promise((res,rej)=>{if(VR.cancel)return rej(new Cancel());const o={rej};VR.pending.add(o);act.innerHTML='';const x=el('button',`btn btn-block ${cls}`,label);x.type='button';x.onclick=()=>{VR.pending.delete(o);act.innerHTML='';res();};act.append(x);setTimeout(()=>x.focus({preventScroll:true}),40);}),
+    choose:opts=>new Promise((res,rej)=>{if(VR.cancel)return rej(new Cancel());const o={rej};VR.pending.add(o);act.innerHTML='';const row=el('div','choose-row');opts.forEach(([v,label])=>{const b=el('button','btn btn-ghost',label);b.type='button';b.onclick=()=>{VR.pending.delete(o);act.innerHTML='';res(v);};row.append(b);});act.append(row);}),
     sleep:vrSleep,
     ref:async(f,d=1.3)=>{const c=AE.ensure();if(!c)return;VR.muteUntil=performance.now()+d*1000+300;AE.voice(f,c.currentTime+.05,d,.2);await vrSleep(d*1000+350);},
     sustain:(freqs,gain=.32)=>{const c=AE.ensure();if(!c)return()=>{};const g=gain/Math.max(1,freqs.length);const hs=freqs.map(f=>AE.voice(f,c.currentTime+.05,null,g));return()=>hs.forEach(h=>h.stop());},
@@ -2442,21 +2517,21 @@ const VEX={
       X.step(`Round ${i+1} of ${R}: listen`);X.hint('Listen to the note.');
       await X.ref(tf,1.3);
       X.step(`Round ${i+1} of ${R}: hold for 6 seconds`);X.hint('Sing the note and keep the needle in the green.');
-      let started=null,lastV=0,tot=0,inn=0,nearSince=null;
+      let started=null,lastV=0,tot=0,inn=0,nearSince=null;const samp=[];
       const r=await vrListen((now,p,el,fresh)=>{
         const c=p&&p.voiced?foldCents(1200*Math.log2(p.f/tf)):null;meter.update(p,c);
         if(!fresh)return;
         if(c!=null)lastV=now;
         if(started==null){if(c!=null&&Math.abs(c)<=60){if(nearSince==null)nearSince=now;if(now-nearSince>=300)started=now;}else nearSince=null;return;}
-        if(c!=null){tot++;if(Math.abs(c)<=15)inn++;}
+        if(c!=null){tot++;if(Math.abs(c)<=15)inn++;samp.push({t:(now-started)/1000,c,db:p.db,cl:p.clarity,rb:null});}
         meter.hold((now-started)/6000);
         if(now-started>=6000)return {frac:tot?inn/tot:0,dur:6000};
         if(now-lastV>450)return {frac:tot?inn/tot:0,dur:lastV-started};
       },16000);
       if(!r){res.push(0);X.hint('I didn’t hear a steady note. Try again a little louder.');AE.wrong();}
       else{const s=r.frac*Math.min(1,r.dur/6000);res.push(s);if(r.frac>=.9&&r.dur>=5900)X.award('steady');
-        X.hint(`In tune ${Math.round(r.frac*100)}% of the time${r.dur<5900?`, held for ${fmtSec(r.dur/1000)} s`:''}.`);s>=.6?AE.correct(i+1):AE.wrong();}
-      await X.sleep(1600);
+        const an=analyzeHold(samp),cr=an?coachRows(an):null;X.hint(`In tune ${Math.round(r.frac*100)}% of the time${r.dur<5900?`, held for ${fmtSec(r.dur/1000)} s`:''}.${cr&&cr.focus?' '+cr.focus.tip:''}`);s>=.6?AE.correct(i+1):AE.wrong();}
+      await X.sleep(3200);
     }
     X.progress(1);const sc=avg(res);
     return {score:sc,detail:`Steadiness score: ${Math.round(sc*100)}%.`};
@@ -2814,6 +2889,7 @@ function voiceFinish(id,res,awards){
     <svg class="res-hat ${stars?'':'fail'}" viewBox="0 0 24 24" aria-hidden="true">${ICON.hat}</svg>
     <h2 class="res-title">${stars>=3?'Beautiful!':stars>=1?'Nice work!':'Keep at it'}</h2><p class="res-sub">${res.detail||e.title}</p>
     <div class="res-stars" aria-label="${stars} of 3 stars">${[0,1,2].map(i=>`<svg class="rstar ${i<stars?'on':''}" style="--i:${i}" viewBox="0 0 24 24" aria-hidden="true">${ICON.star}</svg>`).join('')}</div>
+    ${res.report?`<div class="res-report">${res.report}</div>`:''}
     <div class="res-tiles"><div class="tile xp"><span>XP earned</span><b>+${xp}</b></div><div class="tile"><span>Score</span><b>${Math.round(score*100)}%</b></div><div class="tile"><span>Best stars</span><b>${r.stars}/3</b></div><div class="tile"><span>Time</span><b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b></div></div>
     <div class="res-actions"><button class="btn btn-primary btn-block" type="button" id="resDone">Continue</button><button class="btn btn-ghost btn-block" type="button" id="resAgain">Go again</button></div></div>`;
   $('#prog').style.width='100%';
@@ -2856,6 +2932,165 @@ function renderVoiceHome(){
   $$('[data-ex]',viewEl).forEach(b=>b.onclick=()=>startVoice(b.dataset.ex));
   $$('[data-part]',viewEl).forEach(b=>b.onclick=()=>{S.part=b.dataset.part;saveLocal();renderVoiceHome();});
 }
+/* ================= tone coaching: report, live ring view, Ring Check, Post Coach ================= */
+const ST=v=>v>=.8?'good':v>=.5?'ok':'work';
+const ST_LABEL={good:'Solid',ok:'Close',work:'Work on this'};
+function coachRows(a,{vowel,prevRb}={}){
+  const rows=[];
+  const cents=x=>`${x>0?'+':x<0?'−':''}${Math.round(Math.abs(x))}¢`;
+  rows.push({key:'tuning',name:'Tuning',val:`${cents(a.mean)} from the pure pitch`,st:ST(a.sc.tuning),
+    tip:Math.abs(a.mean)<=5?'Right on the pure pitch. That’s where the chord can lock.':a.mean>0?'You’re sitting a little sharp. Ease the pitch down a hair and relax the jaw and throat; pushing tends to send pitch up.':'You’re sitting a little flat. Keep the airflow energized and think the pitch slightly higher, especially as the note goes on.'});
+  rows.push({key:'onset',name:'Onset',val:Math.abs(a.startOff)<=8?`Started on pitch, settled in ${fmtSec(a.settle)} s`:`Started ${Math.round(Math.abs(a.startOff))}¢ ${a.startOff<0?'below':'above'}, settled in ${fmtSec(a.settle)} s`,st:ST(a.sc.onset),
+    tip:a.sc.onset>=.8?'Clean start: you hit the centre right away.':a.startOff<-8?'You’re sliding up into the note. Hear the pitch in your head first, then start right on it with a balanced onset: not breathy, not a hard glottal click.':a.startOff>8?'You’re starting above the pitch and settling down. Aim for the centre before you start, and begin lightly.':'You took a moment to find the centre. Pre-hear the pitch and commit to it from the first instant.'});
+  let stTip;
+  if(a.vibrato)stTip=`There’s a vibrato of about ±${Math.round(a.extent)}¢ at ${fmtSec(a.rate)} per second. Chords lock with a straight, steady tone: keep the airflow even and let the sound stay still.`;
+  else if(Math.abs(a.drift)>=8)stTip=a.drift<0?`The pitch sags about ${Math.round(Math.abs(a.drift))}¢ as you hold. That’s usually breath support: keep your ribs expanded and release the air at a steady rate right to the end.`:`The pitch creeps up about ${Math.round(a.drift)}¢ as you hold. Usually extra pressure or tension: keep the volume steady and stay relaxed.`;
+  else if(a.extent>=6||a.slow>=6)stTip='Small, uneven wavers. A steady flow of air and a relaxed jaw and tongue will smooth them out.';
+  else stTip='Rock steady. This is what lets the other parts tune to you.';
+  rows.push({key:'steady',name:'Steadiness',val:a.vibrato?`Vibrato ±${Math.round(a.extent)}¢`:`Drift ${cents(a.drift)}, wobble ±${Math.round(Math.max(a.extent,a.slow))}¢`,st:ST(a.sc.steady),tip:stTip});
+  rows.push({key:'support',name:'Breath & support',val:`Volume ${a.dbVar*2.2<=2?'even':'varies'}${a.fade>=2?`, fades ${Math.round(a.fade)} dB at the end`:''}`,st:ST(a.sc.support),
+    tip:a.fade>=3?'Your volume falls away at the end. Take a lower, fuller breath and pace the air so the end of the note is as strong as the start.':a.dbVar*2.2>2?'The volume pulses. Keep the breath pressure steady, as if the note were a straight line.':'Even, supported sound from start to finish.'});
+  rows.push({key:'clarity',name:'Clarity',val:a.hnr>=18?'Clear, focused tone':a.hnr>=12?'Mostly clear':'Breathy',st:ST(a.sc.clarity),
+    tip:a.hnr>=18?'Clear tone: lots of clean overtones for the chord to lock on.':'There’s air in the tone, which blurs the overtones a chord needs to ring. Start from a light hum (“mm”) into the vowel and aim for a clear, compact sound without pushing.'});
+  if(a.rb!=null){
+    const d=prevRb!=null?a.rb-prevRb:null;
+    rows.push({key:'ring',name:'Ring in your sound',val:d==null?'Baseline saved':`${d>=0?'+':'−'}${fmt(Math.abs(d))} dB vs your usual${vowel?` on “${vowel}”`:''}`,st:d==null?'ok':d>=-1?'good':d>=-3?'ok':'work',info:d==null,
+      tip:d==null?'This measures the bright upper overtones in your sound (2–4 kHz) on this vowel. Next time you’ll see how it compares.':d>=-1?'Plenty of upper overtones, the “spin” that helps a chord carry.':'Less ring than usual. Keep the vowel tall and open with a relaxed jaw, and think of the sound spinning forward rather than back in the throat.'});
+  }
+  const graded=rows.filter(r=>!r.info&&r.key!=='ring');
+  const order={work:0,ok:1,good:2},prio=['steady','tuning','support','clarity','onset'];
+  const worst=graded.slice().sort((x,y)=>order[x.st]-order[y.st]||prio.indexOf(x.key)-prio.indexOf(y.key))[0];
+  return {rows,focus:worst&&worst.st!=='good'?worst:null};
+}
+function reportHTML(rep,{title='Tone report',extra=''}={}){
+  const f=rep.focus;
+  return `${f?`<div class="focus"><p class="eyebrow">Focus next on</p><b>${f.name}</b><p>${f.tip}</p></div>`:`<div class="focus good"><p class="eyebrow">Focus next on</p><b>Keep it up</b><p>Everything measured looks solid. Try a harder note, or a softer volume with the same steadiness.</p></div>`}
+    ${extra}
+    <div class="report" aria-label="${title}">${rep.rows.map(r=>`<div class="rrow"><div class="rrow-head"><b>${r.name}</b><span class="chip-st ${r.st}">${r.info?'New':ST_LABEL[r.st]}</span></div><span class="val">${r.val}</span><p>${r.tip}</p></div>`).join('')}</div>
+    <p class="report-note">Measured from your voice alone. In a quartet, ring also depends on everyone matching vowels and tuning together.</p>`;
+}
+function ringBandOf(id,vowel){const h=(S.toneHist||[]).filter(x=>x.v===vowel&&x.rb!=null);return h.length?median(h.map(x=>x.rb)):null;}
+function saveTone(id,a,vowel){S.toneHist=(S.toneHist||[]).concat([{d:todayStr(),id,v:vowel||null,s:Math.round(a.overall*100),m:Math.round(a.mean),dr:Math.round(a.drift),w:Math.round(a.extent),h:Math.round(a.hnr*10)/10,f:Math.round(a.fade*10)/10,rb:a.rb!=null?Math.round(a.rb*10)/10:null}]).slice(-60);}
+function lastTone(id){const h=(S.toneHist||[]).filter(x=>x.id===id);return h.length?h[h.length-1]:null;}
+
+/* live ring view: a glow that lights up when you're in tune, steady and clear */
+function makeRingView(st){
+  st.innerHTML=`<div class="ringviz"><div class="ring-aura" data-k="aura"></div><div class="ring-core" data-k="core"><b data-k="note">—</b><span data-k="state">Listening…</span></div></div>
+    <div class="ring-bars"><div class="rbar"><span>Pitch</span><div class="holdbar"><i data-k="b0"></i></div></div><div class="rbar"><span>Steady</span><div class="holdbar"><i data-k="b1"></i></div></div><div class="rbar"><span>Clarity</span><div class="holdbar"><i data-k="b2"></i></div></div></div>
+    <div data-k="trace"></div><p class="vx-read" data-k="read"></p>`;
+  const q=k=>st.querySelector(`[data-k="${k}"]`);
+  const recent=[];let ringTime=0,lastT=null,live=0;
+  return {
+    q,
+    get ringTime(){return ringTime;},
+    reset(){recent.length=0;ringTime=0;lastT=null;live=0;this.paint(null);},
+    push(now,c,cl,noteLabel){
+      if(c!=null){recent.push([now,c,cl]);}while(recent.length&&now-recent[0][0]>600)recent.shift();
+      if(recent.length>=6){
+        const cs=recent.map(x=>x[1]),hn=10*Math.log10(Math.min(.995,median(recent.map(x=>x[2])))/(1-Math.min(.995,median(recent.map(x=>x[2])))));
+        const a=scoreFrom(Math.abs(median(cs)),6,35),b=scoreFrom(stdev(cs),4,18),d=scoreFrom(20-hn,3,12);
+        live=live*.7+(a*b*(.4+.6*d))*.3;this.paint(live,[a,b,d]);
+        if(lastT!=null&&live>=.7)ringTime+=(now-lastT)/1000;
+      }else{live*=.9;this.paint(live,null);}
+      lastT=now;
+      if(noteLabel!==undefined)q('note').textContent=noteLabel||'—';
+      return live;
+    },
+    paint(v,parts){
+      const aura=q('aura'),core=q('core');v=v||0;
+      aura.style.opacity=(.08+.85*v).toFixed(2);aura.style.transform=`scale(${(.7+.45*v).toFixed(3)})`;
+      core.classList.toggle('lit',v>=.7);q('state').textContent=v>=.7?'Ringing':v>=.4?'Almost':'Listening…';
+      if(parts)parts.forEach((p,i)=>{q('b'+i).style.width=(clamp01(p)*100)+'%';});
+    }
+  };
+}
+/* collect one held note against a fixed target, feeding the live view */
+function collectHold(view,tf,{dur,maxWait=12000,gate=0,tr=null,onTick=null}){
+  const samples=[];let started=null,lastV=0;
+  return vrListen((now,p,el,fresh)=>{
+    const ok=p&&p.voiced&&(!gate||p.rms>gate);
+    const c=ok?foldCents(1200*Math.log2(p.f/tf)):null;
+    if(fresh){
+      view.push(now,c,ok?p.clarity:0,ok?noteName(p.midi):undefined);
+      if(tr){tr.push(ok?midiOfF(tf)+c/100:null);}
+      if(ok&&Math.abs(c)<=120){lastV=now;if(started==null)started=now;samples.push({t:(now-started)/1000,c,db:p.db,cl:p.clarity,rb:p.ring!=null?p.ring:null});}
+    }
+    if(tr)tr.draw();
+    if(onTick)onTick(now,started);
+    if(started!=null){
+      if(now-started>=dur)return {samples,ringTime:view.ringTime,full:true};
+      if(now-lastV>500&&now-started>1200)return {samples,ringTime:view.ringTime,full:false};
+    }else if(el>maxWait)return {samples:[],ringTime:0,full:false};
+  },0);
+}
+const RC_VOWELS=[['ah','Ah'],['oh','Oh'],['oo','Oo'],['ee','Ee']];
+VEX.p1={title:'Ring Check',desc:'Hold one note and get a full report on your tone.',mic:true,
+  intro:[{t:'What gets measured',b:'Hold a note for 7 seconds on a vowel you choose. You’ll get a report on your <b>tuning</b>, <b>onset</b>, <b>steadiness</b> (drift and vibrato), <b>breath support</b>, <b>clarity</b> (how breathy the tone is), and the <b>ring</b> in your sound, with one thing to focus on next.'},
+         {t:'Get a fair reading',b:'Use the same spot and the same distance from the phone each time, in a quiet room, so you can compare from day to day. Sing at a comfortable, full volume: not a whisper, not a shout.'}],
+  async run(X){
+    const [lo,hi]=comfy(),m=Math.round((lo+hi)/2),tf=mtof(m);
+    X.step('Choose a vowel');X.hint('Pick the vowel you want to check.');
+    const vowel=await X.choose(RC_VOWELS);
+    const view=makeRingView(X.stage(''));view.reset();
+    const tr=makeTrace(view.q('trace'),{lo:m-.6,hi:m+.6,span:7});tr.setTargets(()=>m,7.5);
+    X.progress(.1);X.step(`Hold ${noteName(m)} on “${vowel}”`);X.hint('Listen to the note.');
+    await X.ref(tf,1.3);
+    X.hint(`Sing “${vowel}” on ${noteName(m)} and hold it for 7 seconds. Make the circle glow.`);
+    VR.spec=true;tr.reset();
+    const r=await collectHold(view,tf,{dur:7000,tr,onTick:(now,st)=>{if(st!=null){X.progress(.1+.9*Math.min(1,(now-st)/7000));view.q('read').textContent=`${fmtSec((now-st)/1000)} s · ringing ${fmtSec(view.ringTime)} s`;}}});
+    VR.spec=false;X.progress(1);
+    const a=analyzeHold(r.samples);
+    if(!a)return {score:0,detail:'I didn’t hear a long enough note. Try again a little louder, holding for the full 7 seconds.'};
+    const prev=lastTone('p1'),rep=coachRows(a,{vowel,prevRb:ringBandOf('p1',vowel)});saveTone('p1',a,vowel);
+    if(a.overall>=.85)X.award('ringcheck');
+    return {score:a.overall,detail:`Ring score ${Math.round(a.overall*100)}%${prev?` (last time ${prev.s}%)`:''} · ringing for ${fmtSec(r.ringTime)} s.`,report:reportHTML(rep)};
+  }};
+VEX.p2={title:'Post Coach',desc:'Hold your post while the chord moves under you.',mic:true,
+  intro:[{t:'What a post is',b:'A <b>post</b> is one voice holding a note while the other parts move to new chords. Your note’s job changes under you: it might be the root, then the 5th of a 7th chord, then the 3rd. On a post, the other parts tune their chords to you, so your job is to stay put and keep the tone ringing.'},
+         {t:'How it works',b:'Wear headphones. The quartet starts a chord and plays your note. Start your post on it, and the chord changes three times while you hold for 10 seconds. You’ll see a live glow when you’re ringing, then a full report, including whether you shifted when the chord changed.'}],
+  async run(X){
+    const [lo,hi]=comfy(),m=lo+1+rnd(Math.max(1,hi-lo-2)),u=mtof(m);
+    const ROLES=[{r:1,q:'',name:'root',oth:[.5,.75,1.25]},{r:1.5,q:'7',name:'5th',oth:[1/3,5/6,7/6]},{r:1.25,q:'',name:'3rd',oth:[.4,.6,1.2]},{r:1.75,q:'7',name:'7th',oth:[2/7,6/7,10/7]}];
+    const seg=2500,fit=f=>{while(f<70)f*=2;while(f>700)f/=2;return f;};
+    const label=R=>noteName(midiOfF(u/R.r)).replace(/-?\d+$/,'')+R.q;
+    const view=makeRingView(X.stage(''));view.reset();
+    const tr=makeTrace(view.q('trace'),{lo:m-.6,hi:m+.6,span:7});tr.setTargets(()=>m,seg*4/1000);
+    X.step(`Your post: ${noteName(m)}`);X.hint(`Your note will be the ${ROLES.map(R=>`${R.name} of ${label(R)}`).join(', then the ')}.`);
+    await X.tap('I’m ready');
+    let stop=X.sustain(ROLES[0].oth.map(x=>fit(u*x)),.3);
+    await X.sleep(300);const gate=await baselineRms(700);
+    X.hint('Here’s your note. Start your post on it.');await X.ref(u,1.3);
+    X.hint('Hold it steady through every chord change. Make the circle glow.');
+    VR.spec=true;tr.reset();
+    let segIdx=0,startedAt=null;const marks=[];
+    const r=await collectHold(view,u,{dur:seg*4,gate,tr,maxWait:10000,onTick:(now,st)=>{
+      if(st==null)return;
+      if(startedAt==null){startedAt=st;marks.push(0);}
+      const k=Math.min(3,Math.floor((now-st)/seg));
+      if(k>segIdx){segIdx=k;stop();stop=X.sustain(ROLES[k].oth.map(x=>fit(u*x)),.3);marks.push((now-st)/1000);X.hint(`Now the ${ROLES[k].name} of ${label(ROLES[k])}. Stay put.`);}
+      X.progress(Math.min(1,(now-st)/(seg*4)));view.q('read').textContent=`Chord ${segIdx+1} of 4: ${label(ROLES[segIdx])} · ringing ${fmtSec(view.ringTime)} s`;
+    }});
+    stop();VR.spec=false;X.progress(1);
+    const a=analyzeHold(r.samples);
+    if(!a)return {score:0,detail:'I couldn’t pick out a held note. Use headphones and start your post right after you hear it.'};
+    const segMeans=ROLES.map((R,k)=>{const lo2=k*seg/1000+.35,hi2=(k+1)*seg/1000;const xs=r.samples.filter(x=>x.t>=lo2&&x.t<hi2).map(x=>x.c);return xs.length>=8?median(xs):null;});
+    const base=segMeans[0];
+    const shifts=segMeans.map((v,k)=>k>0&&v!=null&&base!=null?v-base:null);
+    const bigShift=shifts.reduce((b,v,k)=>v!=null&&Math.abs(v)>=8&&(b==null||Math.abs(v)>Math.abs(shifts[b]))?k:b,null);
+    const rep=coachRows(a,{});
+    const shiftRow=bigShift!=null?{key:'shift',name:'Through the chord changes',val:`Moved ${Math.round(shifts[bigShift])>0?'+':'−'}${Math.round(Math.abs(shifts[bigShift]))}¢ on ${label(ROLES[bigShift])}`,st:Math.abs(shifts[bigShift])>=15?'work':'ok',tip:`When the chord changed to ${label(ROLES[bigShift])} (your note became its ${ROLES[bigShift].name}), you ${shifts[bigShift]<0?'dropped':'rose'}. It’s natural to react to the new chord, but on a post the others tune to you: keep the same pitch and the same vowel through the change.`}
+                                    :{name:'Through the chord changes',val:'Held your pitch through every change',st:'good',tip:'You stayed put while the chord moved. That’s exactly what lets the other parts lock to your post.'};
+    rep.rows.splice(1,0,shiftRow);
+    if(shiftRow.st==='work'&&(!rep.focus||rep.focus.st!=='work'||rep.focus.key==='onset'||rep.focus.key==='clarity'||rep.focus.key==='support'))rep.focus=shiftRow;
+    saveTone('p2',a,null);
+    const score=clamp01(a.overall*(shiftRow.st==='work'?.85:shiftRow.st==='ok'?.95:1));
+    if(score>=.85)X.award('post');
+    const prev=lastTone('p2');
+    return {score,detail:`Post score ${Math.round(score*100)}% · ringing for ${fmtSec(r.ringTime)} of ${fmtSec(Math.min(10,a.dur))} s.`,report:reportHTML(rep,{title:'Post report'})};
+  }};
+AREAS.splice(1,0,{id:'ring',title:'Ring & Posts',blurb:'Get feedback on your tone, and hold a ringing post while chords move.',icon:'glow',bg:'var(--brass-bright)',fg:'var(--on-brass)',ex:['p1','p2']});
+AREA_OF.p1=AREAS[1];AREA_OF.p2=AREAS[1];
+
 function maybeWelcome(){
   if(S.welcomed)return;
   if(S.xp>0){S.welcomed=true;saveLocal();return;}

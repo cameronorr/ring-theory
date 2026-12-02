@@ -5,7 +5,7 @@ For barbershoppers who want to improve their technique and learn music theory mo
 A gamified barbershop trainer with two tracks:
 
 - **Theory:** 10 units that follow the 12-week plan. Every lesson opens with short intro cards (with sound examples), then questions on reading, numbers, ear training and just-intonation tuning.
-- **Voice:** live-microphone exercises in four areas: Tuning & Pitch, Breath & Support, Range & Warm-ups, and Vowels & Resonance. Pitch detection runs on the device (McLeod pitch method); no audio is recorded or uploaded.
+- **Voice:** live-microphone exercises in five areas: Tuning & Pitch, Ring & Posts, Breath & Support, Range & Warm-ups, and Vowels & Resonance. Ring Check and Post Coach analyze a held note (tuning, onset, drift and vibrato, volume support, breathiness, upper-overtone ring) and give a coaching report with one focus tip. Pitch detection runs on the device (McLeod pitch method); no audio is recorded or uploaded.
 
 XP, levels, streaks, combos, stars and achievements are shared across both tracks. It runs as an installable web app (PWA) and saves each singer's progress to their own account in Supabase.
 
