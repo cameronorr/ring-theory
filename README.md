@@ -8,11 +8,12 @@ A gamified barbershop harmony trainer: 10 units that follow the 12-week theory p
 
 | Piece | What it does |
 | --- | --- |
-| `index.html` | The whole app: lessons, question generators, audio synth, game layer, sign-in and sync |
-| `config.js` | Supabase project URL and publishable key (safe to ship) |
-| `manifest.webmanifest`, `icons/` | Home-screen install: name, colors, icons |
-| `sw.js` | Service worker: offline play, network-first updates for the page |
+| `public/index.html` | The whole app: lessons, question generators, audio synth, game layer, sign-in and sync |
+| `public/config.js` | Supabase project URL and publishable key (safe to ship) |
+| `public/manifest.webmanifest`, `public/icons/` | Home-screen install: name, colors, icons |
+| `public/sw.js` | Service worker: offline play, network-first updates for the page |
 | `supabase/migrations/` | The database schema already applied to the project |
+| `wrangler.jsonc` | Cloudflare deploy config: serves the `public/` folder |
 
 **Supabase project:** "Ring Theory", region `ca-central-1`, ref `vsvjuwpgdmtcejaelsqc`.
 
@@ -48,14 +49,14 @@ These settings aren't reachable from code, so they're done by hand.
 Any static server works, for example:
 
 ```sh
-python3 -m http.server 8080
+cd public && python3 -m http.server 8080
 ```
 
 Then open http://localhost:8080. The service worker needs `localhost` or HTTPS.
 
 ## Deploy
 
-It's a static site: upload the folder to any static host (Cloudflare Pages, Netlify, Vercel, Railway with a static service, GitHub Pages). No build step.
+Hosted on Cloudflare Workers (static assets), connected to this repo: every push to `main` deploys automatically. There is no build step; `wrangler.jsonc` points Cloudflare at `public/`. Any static host works too.
 
 ## Later: app stores
 

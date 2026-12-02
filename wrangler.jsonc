@@ -1,0 +1,8 @@
+// Cloudflare Workers static-assets deploy: serves everything in ./public.
+{
+  "name": "ring-theory",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
