@@ -1,0 +1,1834 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ring Theory</title>
+<meta name="description" content="Barbershop harmony theory, one lesson a day.">
+<meta name="theme-color" content="#EDF1F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1326" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ring Theory">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@500;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Music&text=%F0%9D%84%9E%F0%9D%84%A2%E2%99%AF%E2%99%AD&display=swap">
+<style>
+:root{
+  /* Layout: one 560px column — sticky stat bar, a winding lesson path grouped by unit, fixed tab bar; lessons open in a full-screen stage */
+  --bg:#EDF1F8; --surface:#FFFFFF; --surface-2:#E2E8F3; --ink:#14203B; --ink-2:#56637F; --line:#CDD5E5;
+  --blue:#2445A8; --blue-deep:#162E78; --blue-soft:#DCE4FA; --on-color:#FFFFFF;
+  --red:#C8283F; --pole-white:#FFFFFF; --pole-navy:#1B2D66;
+  --brass:#A87612; --brass-bright:#E5AF3C; --brass-soft:#F6EAC9; --on-brass:#3A2A06;
+  --good:#16905F; --good-deep:#0E6A45; --good-soft:#D7F2E5;
+  --bad:#CF3E57; --bad-deep:#962338; --bad-soft:#FBE2E7;
+  --muted:#A9B3C8; --scrim:rgba(14,22,44,.45);
+  --shadow:0 1px 2px rgba(20,32,59,.06), 0 10px 28px rgba(20,32,59,.07);
+  --font-display:"Alfa Slab One", Rockwell, "Roboto Slab", Georgia, serif;
+  --font-body:"Nunito", "Noto Music", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-music:"Noto Music", "Apple Symbols", "Segoe UI Symbol", serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1326; --surface:#16203D; --surface-2:#1F2A4D; --ink:#E8EEFF; --ink-2:#9DAACA; --line:#2C3B66;
+    --blue:#5878EE; --blue-deep:#2C46A8; --blue-soft:#22336C; --on-color:#FFFFFF;
+    --red:#EF566C; --pole-white:#E8EEFF; --pole-navy:#2C46A8;
+    --brass:#C79634; --brass-bright:#F2C45E; --brass-soft:#3A3120; --on-brass:#2A1E04;
+    --good:#2FBF82; --good-deep:#1A8257; --good-soft:#123A2B;
+    --bad:#EE637A; --bad-deep:#A3303F; --bad-soft:#3D1B25;
+    --muted:#43517A; --scrim:rgba(0,0,0,.55);
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.28);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1326; --surface:#16203D; --surface-2:#1F2A4D; --ink:#E8EEFF; --ink-2:#9DAACA; --line:#2C3B66;
+  --blue:#5878EE; --blue-deep:#2C46A8; --blue-soft:#22336C; --on-color:#FFFFFF;
+  --red:#EF566C; --pole-white:#E8EEFF; --pole-navy:#2C46A8;
+  --brass:#C79634; --brass-bright:#F2C45E; --brass-soft:#3A3120; --on-brass:#2A1E04;
+  --good:#2FBF82; --good-deep:#1A8257; --good-soft:#123A2B;
+  --bad:#EE637A; --bad-deep:#A3303F; --bad-soft:#3D1B25;
+  --muted:#43517A; --scrim:rgba(0,0,0,.55);
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.28);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+:root{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent;font-weight:600}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+button{font:inherit;color:inherit}
+.ico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.18em}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+
+/* ---------- shell ---------- */
+.app{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:env(safe-area-inset-top,0px) calc(104px + env(safe-area-inset-bottom,0px))}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;margin:0;font-size:1rem}
+.brand-pole{width:12px;height:30px;border-radius:6px;background:repeating-linear-gradient(-45deg,var(--red) 0 5px,var(--pole-white) 5px 8px,var(--blue) 8px 13px,var(--pole-white) 13px 16px);box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--line);animation:pole 2.4s linear infinite;background-size:22.6px 22.6px}
+.brand-name{font-family:var(--font-display);font-weight:400;font-size:1.3rem;letter-spacing:.01em;color:var(--ink)}
+.chips{display:flex;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:var(--surface);box-shadow:0 0 0 1.5px var(--line) inset;font-weight:900;font-variant-numeric:tabular-nums;font-size:.95rem}
+.chip-streak .ico{color:var(--red)}
+.chip-streak.is-cold .ico{color:var(--muted)}
+.chip-xp .ico{color:var(--brass-bright)}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--surface);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.tabbar-inner{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-block:8px}
+.tab{appearance:none;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:12px;color:var(--ink-2);font-weight:800;font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+.tab .ico{width:26px;height:26px}
+.tab[aria-current="page"]{color:var(--blue);background:var(--blue-soft)}
+
+/* ---------- buttons ---------- */
+.btn{appearance:none;border:0;font-weight:900;letter-spacing:.05em;text-transform:uppercase;font-size:.92rem;min-height:52px;padding:0 20px;border-radius:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s,box-shadow .08s;text-align:center;line-height:1.15}
+.btn:disabled{cursor:default;opacity:.55}
+.btn-primary{background:var(--blue);color:var(--on-color);box-shadow:0 4px 0 var(--blue-deep)}
+.btn-good{background:var(--good);color:var(--on-color);box-shadow:0 4px 0 var(--good-deep)}
+.btn-bad{background:var(--bad);color:var(--on-color);box-shadow:0 4px 0 var(--bad-deep)}
+.btn-ghost{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--line)}
+.btn-brass{background:var(--brass-bright);color:var(--on-brass);box-shadow:0 4px 0 var(--brass)}
+.btn:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 var(--blue-deep)}
+.btn-good:not(:disabled):active{box-shadow:0 1px 0 var(--good-deep)}
+.btn-bad:not(:disabled):active{box-shadow:0 1px 0 var(--bad-deep)}
+.btn-ghost:not(:disabled):active{box-shadow:inset 0 0 0 2px var(--line),0 1px 0 var(--line)}
+.btn-brass:not(:disabled):active{box-shadow:0 1px 0 var(--brass)}
+.btn-block{width:100%}
+.btn-small{min-height:38px;font-size:.78rem;padding:0 14px;border-radius:11px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brass-bright);outline-offset:2px}
+
+/* ---------- barber pole bars ---------- */
+.track{height:14px;border-radius:99px;background:var(--surface-2);overflow:hidden;position:relative}
+.pole-fill{height:100%;width:0;border-radius:inherit;background:repeating-linear-gradient(-45deg,var(--red) 0 8px,var(--pole-white) 8px 14px,var(--blue) 14px 22px,var(--pole-white) 22px 28px);background-size:39.6px 39.6px;animation:pole 1.4s linear infinite;transition:width .55s cubic-bezier(.3,1.35,.5,1)}
+@keyframes pole{to{background-position:39.6px 0}}
+
+/* ---------- home ---------- */
+.hero{background:var(--surface);border-radius:22px;padding:18px;box-shadow:var(--shadow);display:grid;gap:16px;margin-top:4px}
+.hero-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.eyebrow{font-size:.72rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin:0}
+.rank{font-family:var(--font-display);font-size:1.45rem;line-height:1.1;margin:2px 0 10px;text-wrap:balance}
+.xpnums{font-size:.8rem;color:var(--ink-2);margin-top:6px;font-variant-numeric:tabular-nums}
+.pipe{position:relative;width:104px;height:104px}
+.pipe-svg{width:100%;height:100%}
+.seg{fill:none;stroke:var(--surface-2);stroke-width:10}
+.seg.on{stroke:var(--brass-bright)}
+.pipe-hole{fill:var(--surface-2)}
+.pipe-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.05}
+.pipe-center b{font-family:var(--font-display);font-weight:400;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.pipe-center span{font-size:.62rem;color:var(--ink-2);font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.goal-met .pipe-center b{color:var(--brass)}
+
+.units{display:grid;gap:28px;margin-top:28px}
+.unit-head{position:relative;overflow:hidden;background:var(--blue);color:var(--on-color);border-radius:18px;padding:22px 16px 16px;display:grid;gap:4px}
+.unit-head::before{content:"";position:absolute;inset:0 0 auto;height:7px;background:repeating-linear-gradient(-45deg,var(--red) 0 7px,var(--pole-white) 7px 11px,var(--pole-navy) 11px 18px,var(--pole-white) 18px 22px)}
+.unit.is-locked .unit-head{background:var(--surface-2);color:var(--ink-2)}
+.unit.is-locked .unit-head::before{opacity:.35}
+.unit-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.72rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.unit-title{font-family:var(--font-display);font-weight:400;font-size:1.35rem;line-height:1.15;margin:0;text-wrap:balance}
+.unit-blurb{margin:0;font-size:.92rem;opacity:.9;font-weight:600}
+.unit-head .btn{justify-self:start;margin-top:8px}
+.path{list-style:none;margin:0;padding:26px 0 4px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.node-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;transform:translateX(var(--x,0px));position:relative}
+.node{appearance:none;border:0;width:74px;height:74px;border-radius:50%;cursor:pointer;display:grid;place-items:center;position:relative;transition:transform .1s}
+.node .ico{width:32px;height:32px}
+.node.open{background:var(--blue);color:var(--on-color);box-shadow:0 6px 0 var(--blue-deep)}
+.node.done{background:var(--brass-bright);color:var(--on-brass);box-shadow:0 6px 0 var(--brass)}
+.node.locked{background:var(--surface-2);color:var(--muted);box-shadow:0 6px 0 var(--line);cursor:pointer}
+.node.boss{width:90px;height:90px}
+.node.boss .ico{width:44px;height:44px}
+.node:active{transform:translateY(4px)}
+.node.open:active{box-shadow:0 2px 0 var(--blue-deep)}
+.node.current::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:3px solid var(--blue);opacity:.55;animation:ping 1.8s ease-out infinite}
+@keyframes ping{0%{transform:scale(.92);opacity:.7}100%{transform:scale(1.18);opacity:0}}
+.start-tip{position:absolute;top:-36px;left:50%;transform:translateX(-50%);background:var(--surface);color:var(--blue);font-weight:900;font-size:.75rem;letter-spacing:.1em;padding:6px 10px;border-radius:10px;box-shadow:inset 0 0 0 2px var(--line);white-space:nowrap;animation:bob 1.4s ease-in-out infinite;z-index:1}
+.start-tip::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;background:var(--surface);transform:translateX(-50%) rotate(45deg);box-shadow:2px 2px 0 0 var(--line)}
+@keyframes bob{50%{transform:translate(-50%,-4px)}}
+.node-label{font-weight:800;font-size:.8rem;color:var(--ink-2);text-align:center;max-width:150px;line-height:1.2}
+.node-stars{display:flex;gap:2px;color:var(--brass);height:14px}
+.node-stars .ico{width:14px;height:14px}
+.node-stars .off{color:var(--line)}
+
+/* ---------- views ---------- */
+.view-title{font-family:var(--font-display);font-weight:400;font-size:1.7rem;margin:8px 0 2px}
+.view-sub{margin:0 0 18px;color:var(--ink-2)}
+.section-title{font-family:var(--font-display);font-weight:400;font-size:1.15rem;margin:28px 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.section-title small{font-family:var(--font-body);font-size:.85rem;color:var(--ink-2);font-weight:800}
+.cards{display:grid;gap:12px}
+.pcard{background:var(--surface);border-radius:18px;padding:16px;box-shadow:var(--shadow);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.pcard-ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue)}
+.pcard-ico .ico{width:28px;height:28px}
+.pcard h3{margin:0;font-size:1.05rem;font-weight:900}
+.pcard p{margin:2px 0 0;color:var(--ink-2);font-size:.88rem}
+.pcard.is-off{opacity:.6}
+.skills{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.skill{background:var(--surface);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;box-shadow:inset 0 0 0 1.5px var(--line)}
+.skill b{display:block;font-weight:900;font-size:.95rem}
+.skill span{font-size:.78rem;color:var(--ink-2)}
+.bars{display:flex;gap:3px;align-items:flex-end;height:20px}
+.bars i{width:6px;border-radius:2px;background:var(--surface-2)}
+.bars i:nth-child(1){height:8px}.bars i:nth-child(2){height:12px}.bars i:nth-child(3){height:16px}.bars i:nth-child(4){height:20px}
+.bars i.on{background:var(--good)}
+.bars.weak i.on{background:var(--brass-bright)}
+.empty{background:var(--surface);border-radius:16px;padding:18px;color:var(--ink-2);text-align:center;box-shadow:inset 0 0 0 1.5px var(--line)}
+
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--surface);border-radius:16px;padding:14px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.stat b{display:block;font-family:var(--font-display);font-weight:400;font-size:1.4rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:.78rem;color:var(--ink-2);font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ach{background:var(--surface);border-radius:16px;padding:14px;display:grid;gap:6px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.medal{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--brass-bright);color:var(--on-brass);box-shadow:0 3px 0 var(--brass)}
+.medal .ico{width:24px;height:24px}
+.ach.is-locked .medal{background:var(--surface-2);color:var(--muted);box-shadow:0 3px 0 var(--line)}
+.ach b{font-weight:900;font-size:.92rem;line-height:1.2}
+.ach span{font-size:.78rem;color:var(--ink-2);line-height:1.3}
+.settings{display:grid;gap:10px}
+.setting{background:var(--surface);border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:inset 0 0 0 1.5px var(--line);flex-wrap:wrap}
+.setting b{font-weight:900}
+.setting p{margin:2px 0 0;font-size:.82rem;color:var(--ink-2)}
+.seg-ctl{display:flex;flex-wrap:wrap;gap:6px}
+.seg-ctl button{appearance:none;border:0;border-radius:10px;padding:8px 10px;background:var(--surface-2);font-weight:800;font-size:.82rem;cursor:pointer}
+.seg-ctl button[aria-pressed="true"]{background:var(--blue);color:var(--on-color)}
+.switch{appearance:none;border:0;width:54px;height:32px;border-radius:99px;background:var(--surface-2);position:relative;cursor:pointer;flex:none}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.switch[aria-checked="true"]{background:var(--good)}
+.switch[aria-checked="true"]::after{transform:translateX(22px)}
+
+/* ---------- stage ---------- */
+.stage{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.stage-inner{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:600px;margin:0 auto;padding-top:env(safe-area-inset-top,0px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.stage-top{display:flex;align-items:center;gap:12px;padding-block:14px 6px}
+.stage-top .track{flex:1;height:16px}
+.icon-btn{appearance:none;border:0;background:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink-2);cursor:pointer;flex:none}
+.icon-btn .ico{width:26px;height:26px}
+.hearts{display:flex;gap:2px;color:var(--bad);flex:none}
+.hearts .ico{width:24px;height:24px;transition:transform .3s,color .3s}
+.hearts .lost{color:var(--line);transform:scale(.8)}
+.hearts .breaking{animation:heartbreak .5s ease}
+@keyframes heartbreak{30%{transform:scale(1.35) rotate(-8deg)}60%{transform:scale(.7) rotate(8deg)}}
+.stage-sub{display:flex;justify-content:space-between;align-items:center;min-height:30px;gap:8px}
+.stage-title{font-size:.78rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.combo{font-weight:900;font-size:.85rem;color:var(--on-brass);background:var(--brass-bright);padding:4px 10px;border-radius:99px;font-variant-numeric:tabular-nums;opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.combo.show{opacity:1;transform:scale(1)}
+.combo.bump{animation:bump .35s ease}
+@keyframes bump{40%{transform:scale(1.3)}}
+.stage-body{flex:1;min-height:0;overflow-y:auto;padding-block:10px 240px;-webkit-overflow-scrolling:touch}
+.q{display:grid;gap:14px;animation:qin .3s ease}
+@keyframes qin{from{opacity:0;transform:translateX(18px)}}
+.q-kind{justify-self:start;font-size:.7rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;padding:4px 9px;border-radius:8px;background:var(--blue-soft);color:var(--blue)}
+.q-kind.k-ear{background:var(--brass-soft);color:var(--brass)}
+.q-kind.k-tune{background:var(--good-soft);color:var(--good)}
+.q-kind.k-retry{background:var(--bad-soft);color:var(--bad)}
+.q-prompt{font-size:1.35rem;line-height:1.3;margin:0;font-weight:800;text-wrap:balance}
+.q-prompt b{color:var(--blue);font-weight:900}
+.q-sub{margin:-6px 0 0;color:var(--ink-2);font-size:.92rem}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.opts.wide{grid-template-columns:minmax(0,1fr)}
+.opt{appearance:none;background:var(--surface);border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;min-height:62px;padding:10px 12px;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;font-weight:800;font-size:1.05rem;line-height:1.25;transition:transform .08s,background .15s,border-color .15s}
+.opt:not(:disabled):active{transform:translateY(3px);border-bottom-width:2px;margin-top:3px}
+.opt-key{flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:.72rem;font-weight:900;color:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.opt-text{min-width:0;overflow-wrap:anywhere}
+.opt.is-right{background:var(--good-soft);border-color:var(--good);color:var(--ink);animation:pop .35s ease}
+.opt.is-right .opt-key{background:var(--good);color:var(--on-color);box-shadow:none}
+.opt.is-wrong{background:var(--bad-soft);border-color:var(--bad);animation:shake .4s ease}
+.opt.is-wrong .opt-key{background:var(--bad);color:var(--on-color);box-shadow:none}
+.opt:disabled{cursor:default}
+@keyframes pop{40%{transform:scale(1.05)}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+.visual{background:var(--surface);border-radius:18px;padding:12px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center}
+.staff{width:100%;max-width:340px;height:auto;display:block}
+.st-line{stroke:var(--ink);stroke-width:1.2}
+.st-clef{font-family:var(--font-music);fill:var(--ink)}
+.st-8{font-family:var(--font-body);font-weight:900;fill:var(--ink);font-size:11px}
+.nh{fill:var(--ink)}
+.nh-hole{fill:var(--surface)}
+.acc path{stroke:var(--ink);fill:none;stroke-linecap:butt}
+.mathblock{font-family:var(--font-mono);font-size:1.12rem;font-weight:700;padding:10px 6px;text-align:center;line-height:1.5;overflow-x:auto;max-width:100%;font-variant-numeric:tabular-nums}
+.voicing{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:14px;width:100%;align-items:center}
+.vchord{grid-column:1/-1;font-size:.85rem;color:var(--ink-2);font-weight:800;letter-spacing:.04em}
+.vchord b{color:var(--ink);font-size:1.05rem}
+.vrows{display:grid;gap:6px}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
+.vrow.is-lead{background:var(--blue-soft)}
+.vrow.is-hidden .vnote{color:var(--bad)}
+.vpart{font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.vnote{font-family:var(--font-mono);font-weight:700;font-size:1.05rem}
+.ladder{width:96px;height:160px}
+.ladder .lg{stroke:var(--line);stroke-width:1}
+.ladder .ld{fill:var(--ink-2)}
+.ladder .ld.lead{fill:var(--blue)}
+.ladder .ld.hidden{fill:var(--bad)}
+.ladder text{font-size:9px;font-weight:900;fill:var(--on-color);font-family:var(--font-body)}
+.vcap{grid-column:1/-1;font-size:.75rem;color:var(--ink-2);margin:0}
+
+.play-row{display:flex;justify-content:center;gap:12px;align-items:center}
+.play-big{appearance:none;border:0;width:96px;height:96px;border-radius:50%;background:var(--brass-bright);color:var(--on-brass);box-shadow:0 6px 0 var(--brass);display:grid;place-items:center;cursor:pointer}
+.play-big .ico{width:42px;height:42px}
+.play-big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--brass)}
+.play-big.is-playing{animation:throb 1s ease-in-out infinite}
+@keyframes throb{50%{transform:scale(1.06)}}
+.play-hint{font-size:.8rem;color:var(--ink-2);text-align:center;margin:0}
+
+.numwrap{display:grid;gap:10px}
+.num-display{background:var(--surface);border-radius:16px;min-height:62px;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:1.8rem;font-weight:700;box-shadow:inset 0 0 0 2px var(--line);font-variant-numeric:tabular-nums}
+.num-display.is-right{box-shadow:inset 0 0 0 3px var(--good);background:var(--good-soft)}
+.num-display.is-wrong{box-shadow:inset 0 0 0 3px var(--bad);background:var(--bad-soft);animation:shake .4s ease}
+.num-caret{width:2px;height:1.4em;background:var(--blue);margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.num-unit{font-size:1rem;color:var(--ink-2);margin-left:8px;font-family:var(--font-body);font-weight:800}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{appearance:none;border:0;min-height:52px;border-radius:14px;background:var(--surface);font-family:var(--font-mono);font-weight:700;font-size:1.3rem;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line),0 3px 0 var(--line)}
+.key:active{transform:translateY(2px);box-shadow:inset 0 0 0 1.5px var(--line),0 1px 0 var(--line)}
+
+.tune{display:grid;gap:14px}
+.tune-voices{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.tv{font-size:.75rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:8px;background:var(--surface-2);color:var(--ink-2)}
+.tv.is-you{background:var(--good-soft);color:var(--good)}
+.tune-ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.nudge{appearance:none;border:0;width:48px;height:48px;border-radius:14px;background:var(--surface);font-weight:900;font-size:1.4rem;box-shadow:inset 0 0 0 1.5px var(--line),0 3px 0 var(--line);cursor:pointer}
+.nudge:active{transform:translateY(2px)}
+input[type=range].tune-range{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;margin:0}
+.tune-range::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:linear-gradient(90deg,var(--surface-2),var(--good-soft),var(--surface-2))}
+.tune-range::-moz-range-track{height:12px;border-radius:99px;background:linear-gradient(90deg,var(--surface-2),var(--good-soft),var(--surface-2))}
+.tune-range::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--good);margin-top:-11px;box-shadow:0 3px 0 var(--good-deep);border:3px solid var(--surface)}
+.tune-range::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--good);border:3px solid var(--surface)}
+.tune-scale{display:flex;justify-content:space-between;font-size:.75rem;font-weight:800;color:var(--ink-2);letter-spacing:.06em;text-transform:uppercase;margin-top:-8px}
+.tune-result{position:relative;height:64px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);margin-top:4px}
+.tmark{position:absolute;top:8px;bottom:8px;width:3px;border-radius:2px;transform:translateX(-50%)}
+.tmark span{position:absolute;top:100%;left:50%;transform:translate(-50%,2px);font-size:.66rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.tmark.ji{background:var(--good)}.tmark.ji span{color:var(--good)}
+.tmark.et{background:var(--muted)}.tmark.et span{color:var(--ink-2)}
+.tmark.you{background:var(--blue);width:5px}.tmark.you span{color:var(--blue);top:auto;bottom:100%;transform:translate(-50%,-2px)}
+.tune-legend{display:flex;justify-content:space-between;font-size:.72rem;color:var(--ink-2);margin-top:14px}
+
+.fb{position:fixed;left:0;right:0;bottom:0;z-index:55;transform:translateY(110%);transition:transform .28s cubic-bezier(.2,.9,.3,1.1);padding-bottom:env(safe-area-inset-bottom,0px)}
+.fb.show{transform:none}
+.fb.good{background:var(--good-soft)}
+.fb.bad{background:var(--bad-soft)}
+.fb-inner{max-width:600px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));display:grid;gap:10px}
+.fb-head{display:flex;align-items:center;gap:10px}
+.fb-badge{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--on-color);flex:none}
+.fb.good .fb-badge{background:var(--good)}
+.fb.bad .fb-badge{background:var(--bad)}
+.fb-badge .ico{width:22px;height:22px}
+.fb-title{margin:0;font-family:var(--font-display);font-weight:400;font-size:1.3rem;flex:1}
+.fb.good .fb-title{color:var(--good-deep)}
+.fb.bad .fb-title{color:var(--bad-deep)}
+:root[data-theme="dark"] .fb.good .fb-title{color:var(--good)}
+:root[data-theme="dark"] .fb.bad .fb-title{color:var(--bad)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .fb.good .fb-title{color:var(--good)} :root:not([data-theme="light"]) .fb.bad .fb-title{color:var(--bad)}}
+.fb-xp{font-weight:900;color:var(--brass);font-variant-numeric:tabular-nums}
+.fb-answer{margin:0;font-weight:800}
+.fb-why{margin:0;font-size:.95rem;line-height:1.45;max-height:30vh;overflow-y:auto}
+.fb-why b{font-weight:900}
+
+.xp-float{position:fixed;z-index:60;font-weight:900;color:var(--brass);font-size:1.1rem;pointer-events:none;animation:floatup 1s ease-out forwards}
+@keyframes floatup{to{transform:translateY(-46px);opacity:0}}
+.burst{position:fixed;left:50%;top:34%;z-index:61;transform:translate(-50%,-50%);pointer-events:none;text-align:center;animation:burst 1.3s ease-out forwards}
+.burst b{display:block;font-family:var(--font-display);font-weight:400;font-size:2.4rem;color:var(--brass-bright);text-shadow:0 3px 0 var(--brass);line-height:1}
+.burst span{display:block;font-weight:900;letter-spacing:.16em;text-transform:uppercase;font-size:.8rem;color:var(--ink)}
+@keyframes burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}35%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
+
+.results{display:grid;gap:16px;justify-items:center;text-align:center;padding-top:16px}
+.res-hat{width:120px;height:120px;color:var(--brass-bright);animation:hatin .6s cubic-bezier(.3,1.5,.5,1)}
+.res-hat .band{color:var(--red)}
+.res-hat.fail{color:var(--muted)}
+@keyframes hatin{from{transform:translateY(-30px) rotate(-12deg);opacity:0}}
+.res-title{font-family:var(--font-display);font-weight:400;font-size:2rem;margin:0;line-height:1.1;text-wrap:balance}
+.res-sub{margin:-8px 0 0;color:var(--ink-2)}
+.res-stars{display:flex;gap:8px}
+.rstar{width:52px;height:52px;color:var(--line)}
+.rstar.on{color:var(--brass-bright);animation:starin .45s cubic-bezier(.3,1.7,.5,1) both;animation-delay:calc(var(--i)*.35s + .2s)}
+@keyframes starin{from{transform:scale(0) rotate(-60deg)}}
+.res-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.tile{border-radius:16px;padding:12px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
+.tile span{display:block;font-size:.7rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.tile b{font-family:var(--font-display);font-weight:400;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.tile.xp b{color:var(--brass)}
+.res-actions{display:grid;gap:12px;width:100%;margin-top:6px}
+
+/* ---------- sheet & toasts ---------- */
+.sheet-wrap{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center}
+.sheet-scrim{position:absolute;inset:0;background:var(--scrim);animation:fade .2s ease}
+@keyframes fade{from{opacity:0}}
+.sheet{position:relative;width:100%;max-width:560px;background:var(--surface);border-radius:24px 24px 0 0;padding:22px max(18px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));display:grid;gap:14px;animation:sheetin .28s cubic-bezier(.2,.9,.3,1.1);max-height:90vh;overflow-y:auto}
+@keyframes sheetin{from{transform:translateY(100%)}}
+.sheet h2{font-family:var(--font-display);font-weight:400;font-size:1.5rem;margin:0;line-height:1.15;text-wrap:balance}
+.sheet p{margin:0;color:var(--ink-2)}
+.sheet .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet-badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{font-size:.78rem;font-weight:900;padding:5px 10px;border-radius:8px;background:var(--surface-2);color:var(--ink-2);display:inline-flex;align-items:center;gap:5px}
+.badge.brass{background:var(--brass-soft);color:var(--brass)}
+.lvl-up{text-align:center;justify-items:center}
+.lvl-num{font-family:var(--font-display);font-size:4rem;line-height:1;color:var(--blue)}
+.toasts{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:90;display:grid;gap:8px;width:min(92vw,400px);pointer-events:none}
+.toast{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow),inset 0 0 0 1.5px var(--line);animation:toastin .35s cubic-bezier(.3,1.4,.5,1),toastout .3s ease 3.2s forwards}
+.toast .medal{width:38px;height:38px;flex:none}
+.toast b{display:block;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+.toast span{font-weight:900}
+@keyframes toastin{from{transform:translateY(-30px);opacity:0}}
+@keyframes toastout{to{transform:translateY(-20px);opacity:0}}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:85}
+
+@media (max-width:380px){.opts{grid-template-columns:minmax(0,1fr)}.q-prompt{font-size:1.2rem}.hero-top{grid-template-columns:minmax(0,1fr) 92px}.pipe{width:92px;height:92px}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+
+/* ---------- accounts ---------- */
+.auth{display:grid;gap:12px}
+.field{display:grid;gap:6px;font-weight:800;font-size:.85rem;color:var(--ink-2)}
+.field input{font:inherit;font-size:1.05rem;font-weight:700;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:52px;width:100%}
+.field input:focus{border-color:var(--blue);outline:none}
+#authCode{font-family:var(--font-mono);letter-spacing:.3em;font-size:1.3rem}
+.auth-msg{margin:0;min-height:1.3em;font-size:.9rem;color:var(--ink-2)}
+.auth-msg.err{color:var(--bad)}
+.linkish{appearance:none;border:0;background:none;color:var(--blue);font-weight:800;cursor:pointer;padding:4px 0;justify-self:start}
+.nudge{margin-top:14px;background:var(--brass-soft);border-radius:18px;padding:14px 12px 14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.nudge b{display:block;font-weight:900}
+.nudge p{margin:2px 0 0;font-size:.88rem;color:var(--ink-2)}
+.nudge-actions{display:flex;align-items:center;gap:2px}
+.setting-actions{display:flex;gap:8px;flex-wrap:wrap}
+.acct-email{color:var(--ink);font-weight:800;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <h1 class="brand"><span class="brand-pole" aria-hidden="true"></span><span class="brand-name">Ring Theory</span></h1>
+    <div class="chips">
+      <span class="chip chip-streak" id="chipStreak" title="Day streak"></span>
+      <span class="chip chip-xp" id="chipXp" title="Total XP"></span>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+
+<nav class="tabbar" aria-label="Sections">
+  <div class="tabbar-inner">
+    <button class="tab" data-tab="learn" type="button"></button>
+    <button class="tab" data-tab="practice" type="button"></button>
+    <button class="tab" data-tab="trophies" type="button"></button>
+  </div>
+</nav>
+
+<section class="stage" id="stage" hidden>
+  <div class="stage-inner">
+    <header class="stage-top">
+      <button class="icon-btn" id="quitBtn" type="button" aria-label="Quit lesson"></button>
+      <div class="track" role="progressbar" aria-label="Lesson progress"><div class="pole-fill" id="prog"></div></div>
+      <div class="hearts" id="hearts" aria-label="Hearts"></div>
+    </header>
+    <div class="stage-sub"><span class="stage-title" id="stageTitle"></span><span class="combo" id="combo"></span></div>
+    <div class="stage-body" id="qbody"></div>
+  </div>
+  <div class="fb" id="fb" aria-live="polite">
+    <div class="fb-inner">
+      <div class="fb-head"><span class="fb-badge" id="fbBadge"></span><h3 class="fb-title" id="fbTitle"></h3><span class="fb-xp" id="fbXp"></span></div>
+      <p class="fb-answer" id="fbAnswer" hidden></p>
+      <p class="fb-why" id="fbWhy"></p>
+      <button class="btn btn-block" id="fbBtn" type="button">Continue</button>
+    </div>
+  </div>
+</section>
+
+<div class="sheet-wrap" id="sheet" hidden>
+  <div class="sheet-scrim" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" id="sheetBody"></div>
+</div>
+<div class="toasts" id="toasts"></div>
+<canvas id="confetti" hidden></canvas>
+
+<script>
+/*GEN-START*/
+/* ================= music theory core ================= */
+const LET=['C','D','E','F','G','A','B'], NAT=[0,2,4,5,7,9,11];
+const SHARP='♯', FLAT='♭';
+const mod=(a,n)=>((a%n)+n)%n;
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const chance=p=>Math.random()<p;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+const uniq=a=>[...new Set(a)];
+const fmt=(x,dp=1)=>String(Math.round(x*Math.pow(10,dp))/Math.pow(10,dp));
+const fmtSigned=x=>(x>0?'+':x<0?'−':'')+fmt(Math.abs(x));
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+const cents=r=>1200*Math.log2(r);
+const accStr=a=>a>0?SHARP.repeat(a):FLAT.repeat(-a);
+const nstr=n=>LET[n.L]+accStr(n.acc);
+const nstrOct=n=>nstr(n)+n.oct;
+const pcOf=n=>mod(NAT[n.L]+n.acc,12);
+function parseNote(s){const L=LET.indexOf(s[0]);let acc=0;for(const ch of s.slice(1)){if(ch===SHARP)acc++;else if(ch===FLAT)acc--;}return{L,acc};}
+const SH=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const FL=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const pcName=(pc,pref)=>(pref==='s'?SH:FL)[mod(pc,12)];
+const randPref=()=>chance(.5)?'s':'f';
+const midiName=(m,pref)=>pcName(m,pref)+(Math.floor(m/12)-1);
+function above(n,g,s){
+  const L2=(n.L+g-1)%7;
+  const natDiff=mod(NAT[L2]-NAT[n.L],12);
+  let acc=n.acc+mod(s,12)-natDiff;
+  if(acc>6)acc-=12; if(acc<-6)acc+=12;
+  const r={L:L2,acc};
+  if(n.oct!=null) r.oct=n.oct+Math.floor((n.L+g-1)/7);
+  return r;
+}
+const sameNote=(a,b)=>a.L===b.L&&a.acc===b.acc;
+function enh(n){for(const dl of [1,6]){const L=(n.L+dl)%7,acc=n.acc+mod(NAT[n.L]-NAT[L]+6,12)-6;if(Math.abs(acc)<=1)return{L,acc};}return null;}
+const okLoose=ns=>ns.every(n=>Math.abs(n.acc)<=1);
+const okStrict=ns=>ns.every(n=>Math.abs(n.acc)<=1&&!((n.L===2||n.L===6)&&n.acc===1)&&!((n.L===0||n.L===3)&&n.acc===-1));
+const withOct=(n,midi)=>({L:n.L,acc:n.acc,oct:Math.floor((midi-n.acc)/12)-1});
+
+const Q={
+  maj:{name:'major triad',short:'Major',sym:'',tones:[[1,0],[3,4],[5,7]],ratios:[4,5,6]},
+  min:{name:'minor triad',short:'Minor',sym:'m',tones:[[1,0],[3,3],[5,7]],ratios:[10,12,15]},
+  dim:{name:'diminished triad',short:'Diminished',sym:'°',tones:[[1,0],[3,3],[5,6]]},
+  aug:{name:'augmented triad',short:'Augmented',sym:'+',tones:[[1,0],[3,4],[5,8]]},
+  dom7:{name:'dominant 7th',short:'Dominant (barbershop) 7th',sym:'7',tones:[[1,0],[3,4],[5,7],[7,10]],ratios:[4,5,6,7]},
+  m7:{name:'minor 7th',short:'Minor 7th',sym:'m7',tones:[[1,0],[3,3],[5,7],[7,10]],ratios:[10,12,15,18]},
+  hd7:{name:'half-diminished 7th',short:'Half-diminished 7th',sym:'ø7',tones:[[1,0],[3,3],[5,6],[7,10]]},
+  dim7:{name:'diminished 7th',short:'Diminished 7th',sym:'°7',tones:[[1,0],[3,3],[5,6],[7,9]]},
+  maj6:{name:'major 6th',short:'Major 6th',sym:'6',tones:[[1,0],[3,4],[5,7],[6,9]],ratios:[12,15,18,20]},
+  min6:{name:'minor 6th',short:'Minor 6th',sym:'m6',tones:[[1,0],[3,3],[5,7],[6,9]]},
+  maj7:{name:'major 7th',short:'Major 7th',sym:'maj7',tones:[[1,0],[3,4],[5,7],[7,11]],ratios:[8,10,12,15]}
+};
+const TONE_NAME={1:'Root',3:'3rd',5:'5th',6:'6th',7:'7th'};
+const toneNames=q=>Q[q].tones.map(t=>TONE_NAME[t[0]]);
+const spell=(root,q)=>Q[q].tones.map(([g,s])=>above(root,g,s));
+const spellStr=(root,q)=>spell(root,q).map(nstr).join(' ');
+const chordName=(root,q)=>nstr(root)+Q[q].sym;
+const setStr=q=>'{'+Q[q].tones.map(t=>t[1]).join(', ')+'}';
+const ROOTS=['C','C♯','D♭','D','E♭','E','F','F♯','G♭','G','A♭','A','B♭','B'].map(parseNote);
+function randomRoot(q,strict=true){for(let k=0;k<80;k++){const r=pick(ROOTS);const ns=spell(r,q);if(strict?okStrict(ns):okLoose(ns))return r;}return parseNote('C');}
+const KEYS=[['C',0],['G',1],['D',2],['A',3],['E',4],['B',5],['F♯',6],['F',-1],['B♭',-2],['E♭',-3],['A♭',-4],['D♭',-5],['G♭',-6]].map(([n,sig])=>({n,sig,t:parseNote(n)}));
+function keyPick(d){const lim=d<.35?2:d<.7?4:6;return pick(KEYS.filter(k=>Math.abs(k.sig)<=lim));}
+const MAJ=[0,2,4,5,7,9,11];
+const majorScale=t=>MAJ.map((s,i)=>above(t,i+1,s));
+const SOLF=['do','re','mi','fa','sol','la','ti'];
+const LAYOUT4=[[0,0],[2,0],[1,1],[3,1]]; // bass root, bari 5th, lead 3rd (8va), tenor 7th/6th (8va)
+const LAYOUT3=[[0,0],[2,0],[1,1],[2,1]]; // bass root, bari 5th, lead 3rd (8va), tenor 5th (8va)
+function chordFreqs(rootHz,q,ji=true){
+  const def=Q[q];const lay=def.tones.length===4?LAYOUT4:LAYOUT3;
+  return lay.map(([t,o])=>{const r=(ji&&def.ratios)?def.ratios[t]/def.ratios[0]:Math.pow(2,def.tones[t][1]/12);return rootHz*r*Math.pow(2,o);});
+}
+const randRootHz=()=>mtof(43+rnd(7));
+const IV=[
+  {s:1,g:2,name:'minor 2nd',short:'m2'},{s:2,g:2,name:'major 2nd',short:'M2'},
+  {s:3,g:3,name:'minor 3rd',short:'m3'},{s:4,g:3,name:'major 3rd',short:'M3'},
+  {s:5,g:4,name:'perfect 4th',short:'P4'},{s:6,g:4,name:'tritone',short:'TT'},
+  {s:7,g:5,name:'perfect 5th',short:'P5'},{s:8,g:6,name:'minor 6th',short:'m6'},
+  {s:9,g:6,name:'major 6th',short:'M6'},{s:10,g:7,name:'minor 7th',short:'m7'},
+  {s:11,g:7,name:'major 7th',short:'M7'},{s:12,g:8,name:'octave',short:'P8'}
+];
+const ivBy=s=>IV.find(i=>i.s===s);
+const ORD={1:'unison',2:'2nd',3:'3rd',4:'4th',5:'5th',6:'6th',7:'7th',8:'octave'};
+const ANCHOR={1:'the <i>Jaws</i> theme',2:'the third note of “Happy Birthday”',3:'the first two notes of “Greensleeves”',4:'the first two notes of “When the Saints Go Marching In”',5:'the first two notes of “Here Comes the Bride”',6:'the first two notes of <i>The Simpsons</i> theme',7:'notes one and three of “Twinkle, Twinkle, Little Star”',8:'the leap in the first bar of “The Entertainer”',9:'the first two notes of “My Bonnie Lies Over the Ocean”',10:'the first two notes of “Somewhere” from <i>West Side Story</i>',11:'an octave minus one semitone — it wants to slide up',12:'the first two notes of “Somewhere Over the Rainbow”'};
+
+/* ================= question builders ================= */
+function mc(prompt,correct,distractors,why,extra={}){
+  const n=extra.n||4;
+  const c=String(correct);
+  const ds=uniq(distractors.map(String)).filter(x=>x!==c);
+  const opts=shuffle([c,...shuffle(ds).slice(0,n-1)]);
+  return Object.assign({type:'mc',kind:'theory',prompt,options:opts,answer:opts.indexOf(c),correctText:c,why},extra);
+}
+function num(prompt,answer,why,extra={}){return Object.assign({type:'num',kind:'num',prompt,answer,tol:0,why},extra);}
+function factQ(list){const f=pick(list);return mc(f[0],f[1],f[2],f[3],{kind:'fact'});}
+
+/* staff position wording */
+function staffWhy(clef,dp,n){
+  const ref=clef==='bass'?18:30, r=dp-ref;
+  const lines=clef==='bass'?'G B D F A':'E G B D F', spaces=clef==='bass'?'A C E G':'F A C E';
+  const mn=clef==='bass'?' (“Good Boys Do Fine Always”, “All Cows Eat Grass”)':' (“Every Good Boy Does Fine”; the spaces spell FACE)';
+  let where;
+  if(r>=0&&r<=8) where=r%2===0?`on line ${r/2+1}`:`in space ${(r+1)/2}`;
+  else if(r<0) where=r%2===0?`on ledger line ${-r/2} below the staff`:(r===-1?'just under the bottom line':`under ledger line ${(-r-1)/2} below the staff`);
+  else {const k=r-8; where=k%2===0?`on ledger line ${k/2} above the staff`:(k===1?'just above the top line':`above ledger line ${(k-1)/2} over the staff`);}
+  let extra='';
+  if(clef!=='bass'&&dp===28) extra=' That one is middle C.';
+  if(clef==='bass'&&dp===28) extra=' That one is middle C.';
+  return `It sits ${where}, counting from the bottom. Lines bottom-up: <b>${lines}</b>; spaces: <b>${spaces}</b>${mn}. So it’s <b>${LET[n.L]}</b>.${extra}`;
+}
+const KS_SHARP_T=[38,35,39,36,33,37,34], KS_FLAT_T=[34,37,33,36,32,35,31];
+const KS_SHARP_B=KS_SHARP_T.map(x=>x-14), KS_FLAT_B=KS_FLAT_T.map(x=>x-14);
+const SHARP_ORDER=['F','C','G','D','A','E','B'].map(x=>x+SHARP), FLAT_ORDER=['B','E','A','D','G','C','F'].map(x=>x+FLAT);
+
+/* voicing */
+const PARTS=['Tenor','Lead','Baritone','Bass'];
+function inRange(pc,lo,hi){const c=[];for(let m=lo;m<=hi;m++)if(mod(m,12)===pc)c.push(m);return c;}
+function makeVoicing(q){
+  for(let tries=0;tries<40;tries++){
+    const root=randomRoot(q,true), notes=spell(root,q), semis=Q[q].tones.map(t=>t[1]), tn=toneNames(q);
+    const k=notes.length, rootPc=pcOf(root), pcT=i=>mod(rootPc+semis[i],12);
+    const bassT=chance(.8)?0:2;
+    let rest=[...Array(k).keys()].filter(i=>i!==bassT);
+    if(k===3) rest.push(0);
+    rest=shuffle(rest);
+    let [leadT,tenT,bariT]=rest;
+    const bassC=inRange(pcT(bassT),41,52); if(!bassC.length)continue;
+    const bass=pick(bassC);
+    const leadC=inRange(pcT(leadT),Math.max(bass+5,53),64); if(!leadC.length)continue;
+    const lead=pick(leadC);
+    const tenC=inRange(pcT(tenT),lead+1,lead+12).filter(m=>m<=72); if(!tenC.length)continue;
+    const tenor=tenC[0];
+    const bariC=inRange(pcT(bariT),bass+3,tenor-1).filter(m=>m!==lead&&m>=45&&m<=65); if(!bariC.length)continue;
+    const bari=pick(bariC);
+    const mk=(part,t,midi)=>({part,t,midi,tone:tn[t],note:withOct(notes[t],midi)});
+    return {root,q,name:chordName(root,q),notes,parts:[mk('Tenor',tenT,tenor),mk('Lead',leadT,lead),mk('Baritone',bariT,bari),mk('Bass',bassT,bass)]};
+  }
+  return null;
+}
+
+/* tuning */
+const TUNE_LAY={
+  maj:[{n:'Bass',r:1,s:0},{n:'Baritone',r:1.5,s:7},{n:'Lead',r:2.5,s:16},{n:'Tenor',r:3,s:19}],
+  dom7:[{n:'Bass',r:1,s:0},{n:'Baritone',r:1.5,s:7},{n:'Lead',r:2.5,s:16},{n:'Tenor',r:3.5,s:22}]
+};
+const TUNE_TONE={'5th':1,'3rd':2,'7th':3};
+const TUNE_RATIO={'3rd':'5:4','5th':'3:2','7th':'7:4'};
+function tuneQ(q,tone,tol){
+  const rootM=43+rnd(6), rootHz=mtof(rootM), voices=TUNE_LAY[q], ti=TUNE_TONE[tone], v=voices[ti];
+  const jiOff=cents(v.r)-100*v.s;
+  const center=jiOff+(Math.random()*50-25);
+  const jiPos=jiOff-center;
+  let start=0;for(let k=0;k<50;k++){start=Math.round((Math.random()*110-55)*2)/2;if(Math.abs(start-jiPos)>=22)break;}
+  const chord=pcName(rootM%12,'f')+(q==='dom7'?'7':'');
+  return {type:'tune',kind:'tune',prompt:`Lock the <b>${v.n.toLowerCase()}</b> on the ${tone} of <b>${chord}</b>`,sub:'Play the chord, then slide your note until the wobble stops and the chord rings.',rootHz,voices,ti,jiOff,center,start,tol,tone,part:v.n,chord,why:''};
+}
+const OFF={'Root':0,'3rd':cents(5/4)-400,'5th':cents(3/2)-700,'7th':cents(7/4)-1000};
+const offText=x=>Math.abs(x)<.05?'right on the piano pitch':`${fmt(Math.abs(x))} cents ${x>0?'sharp':'flat'}`;
+
+/* ================= generators ================= */
+const GEN={
+/* ---- Unit 1 ---- */
+u1_treble(d){
+  if(chance(.1)) return mc('Tenor and lead parts are written in treble clef. How do they sound?','An octave lower than written',['Exactly as written','An octave higher than written','A 5th lower than written'],'Men’s voices sit an octave below the treble staff, so tenor and lead parts use a treble clef with a small <b>8</b> under it. Read the note, sing it an octave down.',{kind:'fact'});
+  const lo=d<.5?28:26, hi=d<.5?40:42, dp=lo+rnd(hi-lo+1);
+  const n={L:dp%7,acc:0,oct:Math.floor(dp/7)};
+  const c=LET[n.L];
+  return mc('Name this note',c,LET.filter(x=>x!==c),staffWhy('treble',dp,n),{kind:'read',visual:{kind:'staff',clef:'treble8',notes:[n]}});
+},
+u1_pc(d){
+  const v=rnd(d<.4?3:4), p=randPref();
+  if(v===0){const pc=rnd(12),nm=pcName(pc,p);return num(`If C = 0, what number is <b>${nm}</b>?`,pc,`Count semitones up from C: C=0, C♯/D♭=1, D=2, D♯/E♭=3, E=4, F=5, F♯/G♭=6, G=7, G♯/A♭=8, A=9, A♯/B♭=10, B=11. So ${nm} = <b>${pc}</b>.`);}
+  if(v===1){const pc=rnd(12),c=pcName(pc,p);return mc(`Which note is pitch class <b>${pc}</b>?`,c,[pc+1,pc-1,pc+2,pc-2,pc+5].map(x=>pcName(x,p)),`Counting up from C = 0, step ${pc} lands on <b>${c}</b>.`,{kind:'num'});}
+  if(v===2){const pc=pick([1,3,6,8,10]);return mc(`Which note has the same pitch class as <b>${SH[pc]}</b>?`,FL[pc],[FL[mod(pc+1,12)],FL[mod(pc-1,12)],SH[mod(pc+2,12)],FL[mod(pc+2,12)]],`${SH[pc]} and ${FL[pc]} are two spellings of pitch class ${pc}. Musicians call them <b>enharmonic</b>. Barbershop charts lean on flats, so get used to seeing ${FL[pc]}.`,{kind:'num'});}
+  const pc=rnd(12),k=3+rnd(9),ans=(pc+k)%12,nm=pcName(pc,p);
+  return num(`<b>${nm}</b> is ${pc}. Go up <b>${k}</b> semitones. Which pitch class do you land on?`,ans,`(${pc} + ${k}) mod 12 = <b>${ans}</b>, which is ${pcName(ans,p)}. Pitch wraps around every 12 semitones, just like a clock.`);
+},
+u1_midi(d){
+  const v=rnd(d<.4?4:6), p=randPref();
+  if(v===0){const oct=2+rnd(3),pc=rnd(12),nm=pcName(pc,p),m=12*(oct+1)+pc;return num(`MIDI 60 is middle C (C4). What MIDI number is <b>${nm}${oct}</b>?`,m,`MIDI = 12 × (octave + 1) + pitch class = 12 × ${oct+1} + ${pc} = <b>${m}</b>.`);}
+  if(v===1){const m=40+rnd(32),c=midiName(m,p);return mc(`Which note is MIDI <b>${m}</b>?`,c,[midiName(m+12,p),midiName(m-12,p),midiName(m+1,p),midiName(m-1,p)],`${m} = 12 × ${Math.floor(m/12)} + ${m%12}: pitch class ${m%12} (${pcName(m,p)}) in octave ${Math.floor(m/12)-1}, so <b>${c}</b>.`,{kind:'num'});}
+  if(v===2){const o=pick([2,3,5,6]),f=440*Math.pow(2,o-4);return num(`A4 is 440 Hz. What frequency is <b>A${o}</b>?`,f,`Each octave doubles the frequency going up and halves it going down: 440 × 2^(${o} − 4) = <b>${f}</b> Hz.`,{unit:'Hz'});}
+  if(v===3){const f=pick([98,110,131,147,165,196,220,247]),up=chance(.6);return num(`A note sounds at ${f} Hz. What is the note one octave ${up?'up':'down'}?`,up?f*2:f/2,`An octave is a 2:1 ratio. ${f} ${up?'×':'÷'} 2 = <b>${up?f*2:f/2}</b> Hz.`,{unit:'Hz',tol:up?0:.5});}
+  if(v===4){const k=pick([2,4,8]),f0=pick([55,100,110,120]),s=12*Math.log2(k);return num(`How many semitones from <b>${f0} Hz</b> up to <b>${f0*k} Hz</b>?`,s,`semitones = 12 × log₂(${f0*k} / ${f0}) = 12 × log₂(${k}) = <b>${s}</b>.`);}
+  return mc('Going up 7 semitones in equal temperament multiplies the frequency by about…','1.498',['1.400','1.587','1.335'],'2^(7/12) ≈ <b>1.4983</b>, just shy of the pure 3:2 = 1.5. That 2-cent gap is the equal-tempered 5th.',{kind:'num'});
+},
+u1_bass(d){
+  if(chance(.1)) return mc('In a barbershop chart, which parts read the bass-clef staff?','Baritone and bass',['Tenor and lead','Lead and bass','All four parts'],'Barbershop charts use two staves. Tenor and lead share the top (treble) staff; <b>baritone and bass</b> share the bottom (bass clef) staff.',{kind:'fact'});
+  const lo=d<.5?16:14, hi=d<.5?28:30, dp=lo+rnd(hi-lo+1);
+  const n={L:dp%7,acc:0,oct:Math.floor(dp/7)};
+  const c=LET[n.L];
+  return mc('Name this note',c,LET.filter(x=>x!==c),staffWhy('bass',dp,n),{kind:'read',visual:{kind:'staff',clef:'bass',notes:[n]}});
+},
+/* ---- Unit 2 ---- */
+u2_count(d){
+  const a=rnd(12),s=1+rnd(11),b=(a+s)%12,p=randPref();
+  if(chance(.6)) return num(`How many semitones from <b>${pcName(a,p)}</b> up to <b>${pcName(b,p)}</b>?`,s,`${pcName(a,p)} = ${a}, ${pcName(b,p)} = ${b}. (${b} − ${a}) mod 12 = <b>${s}</b>.`);
+  return mc(`What note is <b>${s}</b> semitones above <b>${pcName(a,p)}</b>?`,pcName(b,p),[b+1,b-1,b+2,b-2].map(x=>pcName(x,p)),`(${a} + ${s}) mod 12 = ${b}, which is <b>${pcName(b,p)}</b>.`,{kind:'num'});
+},
+u2_name(d){
+  const v=rnd(d<.3?2:3);
+  if(v<2){const iv=pick(IV);const why=`A ${iv.name} is <b>${iv.s} semitones</b> (${iv.short}). Hear it: ${ANCHOR[iv.s]}.`;
+    if(v===0) return mc(`<b>${iv.s}</b> semitones is a…`,iv.name,IV.filter(x=>x!==iv&&Math.abs(x.s-iv.s)<=3).map(x=>x.name),why);
+    return num(`How many semitones in a <b>${iv.name}</b>?`,iv.s,why);}
+  for(let t=0;t<30;t++){
+    const dp=28+rnd(8);
+    const n1={L:dp%7,acc:d>.6?pick([0,0,-1,1]):0,oct:Math.floor(dp/7)};
+    const iv=pick(IV.filter(x=>x.s!==6&&x.s!==12&&x.s!==1));
+    const n2=above(n1,iv.g,iv.s), dp2=n2.oct*7+n2.L;
+    if(Math.abs(n2.acc)>1||dp2>42||!okStrict([n1,n2]))continue;
+    return mc('Name this interval (lower note first)',iv.name,IV.filter(x=>x!==iv&&Math.abs(x.s-iv.s)<=3).map(x=>x.name),`${nstr(n1)} up to ${nstr(n2)}: the letters span ${iv.g} letter names, so it’s a ${ORD[iv.g]}. ${iv.s} semitones makes it a <b>${iv.name}</b>.`,{kind:'read',visual:{kind:'staff',clef:'treble8',notes:[n1,n2]}});
+  }
+  return mc('<b>7</b> semitones is a…','perfect 5th',['perfect 4th','minor 6th','tritone'],'A perfect 5th is 7 semitones.');
+},
+u2_ear(d){
+  const pool=(d<.3?[4,7,12]:d<.6?[3,4,5,7,12]:[2,3,4,5,7,9,10,12]).map(ivBy);
+  const iv=pick(pool), m=50+rnd(10);
+  return mc('Which interval do you hear?',iv.name,pool.filter(x=>x!==iv).map(x=>x.name),`That was a <b>${iv.name}</b> (${iv.s} semitones). Anchor it to ${ANCHOR[iv.s]}.`,{kind:'ear',sub:'Two notes, low then high. Tap play to hear it again.',audio:{kind:'mel',freqs:[mtof(m),mtof(m+iv.s)]}});
+},
+u2_ratio(d){
+  if(chance(.3)){const f=pick([100,120,140,160,200,220,240]);const k=pick([['perfect 5th',1.5,'3:2'],['major 3rd',1.25,'5:4'],['perfect 4th',4/3,'4:3']].filter(x=>x[1]!==4/3||f%3===0));
+    return num(`A note sounds at <b>${f} Hz</b>. Where is a just <b>${k[0]}</b> above it?`,f*k[1],`A just ${k[0]} is ${k[2]}: ${f} × ${k[2].replace(':','/')} = <b>${fmt(f*k[1],2)}</b> Hz.`,{unit:'Hz',tol:.5});}
+  return factQ([
+    ['What is the just ratio of a perfect 5th?','3:2',['4:3','5:4','2:1','6:5'],'A perfect 5th is <b>3:2</b>: the 2nd and 3rd harmonics of a single tone.'],
+    ['Which interval has the ratio <b>5:4</b>?','major 3rd',['minor 3rd','perfect 4th','perfect 5th'],'5:4 is the just <b>major 3rd</b>, harmonics 4 and 5.'],
+    ['Which interval has the ratio <b>6:5</b>?','minor 3rd',['major 3rd','perfect 4th','major 2nd'],'6:5 is the just <b>minor 3rd</b>, harmonics 5 and 6.'],
+    ['What is the just ratio of a perfect 4th?','4:3',['3:2','5:4','9:8'],'A perfect 4th is <b>4:3</b>. It’s a 5th flipped upside down: (2/1) ÷ (3/2) = 4/3.'],
+    ['1200 × log₂(3/2) is about…','702 cents',['700 cents','698 cents','712 cents'],'A just 5th is <b>701.96 cents</b>, about 2 cents wider than the piano’s 700.'],
+    ['Stack two just 5ths: (3/2) × (3/2) = ?','9:4',['9:8','6:4','3:1'],'(3/2)² = <b>9/4</b>. Drop an octave and you get 9:8, the just whole step.'],
+    ['How many cents is an equal-tempered semitone?','100',['50','12','120'],'Cents divide the octave into 1200 equal parts, so each of the 12 piano semitones is <b>100 cents</b>.'],
+    ['A just major 3rd (5:4) compared with the piano’s major 3rd is…','about 14 cents flat',['about 14 cents sharp','about 2 cents flat','exactly the same'],'1200 × log₂(5/4) = 386.3 cents vs 400 on the piano: <b>13.7 cents flat</b>. That’s why barbershop 3rds sit low.'],
+    ['A just minor 3rd (6:5) compared with the piano’s minor 3rd is…','about 16 cents sharp',['about 16 cents flat','about 2 cents sharp','exactly the same'],'1200 × log₂(6/5) = 315.6 cents vs 300: <b>15.6 cents sharp</b>.'],
+    ['How many cents in an octave?','1200',['1000','100','1024'],'An octave is defined as <b>1200 cents</b>: 12 semitones × 100.']
+  ]);
+},
+u2_inv(d){
+  const iv=pick(IV.filter(x=>x.s<12)), inv=ivBy(12-iv.s);
+  return mc(`Flip a <b>${iv.name}</b> upside down. What interval do you get?`,inv.name,IV.filter(x=>x!==inv&&x.s<12).map(x=>x.name),`Inversions add up to 12 semitones (${iv.s} + ${12-iv.s}) and their numbers add to 9 (${iv.g} + ${9-iv.g}). Major ↔ minor, perfect stays perfect. So it becomes a <b>${inv.name}</b>.`);
+},
+u2_harm(d){
+  const pool=[3,4,5,7,9,10,12].map(ivBy), iv=pick(pool), m=48+rnd(8);
+  return mc('Both notes at once. Which interval is it?',iv.name,pool.filter(x=>x!==iv).map(x=>x.name),`That was a <b>${iv.name}</b> (${iv.s} semitones), sung together. ${iv.s===10?'The minor 7th is the interval between your bass and the 7th of a barbershop chord.':iv.s===4?'Major 3rds sound sweet and bright.':iv.s===7?'5ths sound hollow and strong.':'Try singing the bottom note, then the top.'}`,{kind:'ear',sub:'The two notes sound together.',audio:{kind:'harm',freqs:[mtof(m),mtof(m+iv.s)]}});
+},
+/* ---- Unit 3 ---- */
+u3_solfege(d){
+  const K=keyPick(d), sc=majorScale(K.t), i=rnd(7);
+  const why=`${K.n} major: ${sc.map((n,j)=>`${nstr(n)}=${SOLF[j]}`).join(', ')}. So ${nstr(sc[i])} is <b>${SOLF[i]}</b>, degree ${i+1}.`;
+  if(chance(.5)) return mc(`In the key of <b>${K.n}</b>, which note is <b>${SOLF[i]}</b>?`,nstr(sc[i]),sc.filter((_,j)=>j!==i).map(nstr),why);
+  return mc(`In the key of <b>${K.n}</b>, <b>${nstr(sc[i])}</b> is which syllable?`,SOLF[i],SOLF.filter((_,j)=>j!==i),why);
+},
+u3_keysig(d){
+  const K=keyPick(Math.max(d,.4));
+  const n=Math.abs(K.sig);
+  let why;
+  if(K.sig===0) why='No sharps or flats means <b>C major</b>.';
+  else if(K.sig>0) why=`Sharps always come in the order F C G D A E B. The last one here is <b>${SHARP_ORDER[n-1]}</b>, which is ti. Go up a half step to find do: <b>${K.n} major</b>.`;
+  else if(K.sig===-1) why='One flat (B♭) is always <b>F major</b>.';
+  else why=`Flats come in the order B E A D G C F. The second-to-last flat here is <b>${FLAT_ORDER[n-2]}</b>, and that names the key: <b>${K.n} major</b>.`;
+  if(K.sig===0||chance(.35)) return num(`How many ${K.sig>=0?'sharps':'flats'} are in <b>${K.n} major</b>?`,n,why);
+  const ds=KEYS.filter(k=>k!==K&&Math.abs(k.sig-K.sig)<=3).map(k=>k.n);
+  return mc('Which major key has this key signature?',K.n,ds,why,{kind:'read',visual:{kind:'staff',clef:'treble',notes:[],key:K.sig}});
+},
+u3_circle(d){
+  const v=rnd(d<.5?4:6);
+  if(v===0){const r=pick(ROOTS);const c=above(r,5,7);if(Math.abs(c.acc)>1)return GEN.u3_circle(d);return mc(`What is a perfect 5th above <b>${nstr(r)}</b>?`,nstr(c),[above(r,4,5),above(r,6,9),above(r,5,6),above(r,3,4)].filter(n=>Math.abs(n.acc)<=1).map(nstr),`Count up 5 letter names from ${nstr(r)} (${nstr(r)} is 1) and make it 7 semitones: <b>${nstr(c)}</b>.`);}
+  if(v===1){const K=pick(KEYS.filter(k=>k.sig<6&&k.sig>-6));const c=above(K.t,5,7);return mc(`Going <b>clockwise</b> around the circle of fifths, which key comes after <b>${K.n}</b>?`,nstr(c),[above(K.t,4,5),above(K.t,2,2),above(K.t,6,9)].map(nstr),`Clockwise means up a 5th, which adds a sharp (or removes a flat): ${K.n} → <b>${nstr(c)}</b>.`);}
+  if(v===2){const K=pick(KEYS.filter(k=>k.sig<6&&k.sig>-6));const c=above(K.t,4,5);return mc(`Going <b>counterclockwise</b> from <b>${K.n}</b>, which key is next?`,nstr(c),[above(K.t,5,7),above(K.t,2,2),above(K.t,6,9)].map(nstr),`Counterclockwise means up a 4th (down a 5th), adding a flat: ${K.n} → <b>${nstr(c)}</b>.`);}
+  if(v===3){const k=rnd(8),seq=[0,1,2,3].map(i=>mod(7*(k+i),12)),ans=mod(7*(k+4),12);return num('The circle of fifths as pitch classes. What comes next?',ans,`Each step adds 7 (mod 12): ${seq[3]} + 7 = ${seq[3]+7} ≡ <b>${ans}</b>.`,{visual:{kind:'math',text:seq.join(' → ')+' → ?'}});}
+  if(v===4) return factQ([
+    ['Starting at 0 and adding 7 each step (mod 12), how many steps until you are back at 0?','12',['7','6','5'],'Because gcd(7, 12) = 1, adding 7 visits every pitch class before returning: <b>12 steps</b>. That’s why the circle has 12 keys.'],
+    ['Which other step size also visits all 12 pitch classes, like 7 does?','5',['4','3','6'],'Any step size coprime to 12 works: 1, 5, 7, 11. Stepping by <b>5</b> is the circle of fourths, the same circle run backwards.'],
+    ['What is gcd(7, 12)?','1',['7','3','12'],'7 is prime and doesn’t divide 12, so <b>gcd = 1</b>. That’s exactly why fifths generate all twelve notes.']
+  ]);
+  const K=pick(KEYS.filter(k=>k.sig!==0));const n=Math.abs(K.sig);
+  return mc(`Which major key has <b>${n} ${K.sig>0?'sharp':'flat'}${n>1?'s':''}</b>?`,K.n,KEYS.filter(k=>k!==K&&(Math.sign(k.sig)===Math.sign(K.sig)||k.sig===0)).map(k=>k.n),`Each step around the circle adds one ${K.sig>0?'sharp':'flat'}: ${KEYS.filter(k=>Math.sign(k.sig)===Math.sign(K.sig)).map(k=>`${k.n} (${Math.abs(k.sig)})`).join(', ')}. So it’s <b>${K.n}</b>.`);
+},
+u3_ear(d){
+  const K=keyPick(.5), sc=majorScale(K.t), m=48+pcOf(K.t);
+  const poolI=d<.35?[0,2,4]:d<.7?[0,1,2,3,4]:[0,1,2,3,4,5,6];
+  const i=pick(poolI); let nm=m+MAJ[i]; while(nm<55)nm+=12; while(nm>67)nm-=12;
+  return mc('The chord sets the key. Which scale degree is the single note?',SOLF[i],poolI.filter(x=>x!==i).map(x=>SOLF[x]),`In ${K.n} major the note was ${nstr(sc[i])}: <b>${SOLF[i]}</b>, degree ${i+1}. ${i===0?'Do feels like home.':i===2?'Mi is the bright 3rd of the home chord.':i===4?'Sol is the stable 5th.':i===6?'Ti leans hard up to do.':'It wants to move to a nearby note of the home chord.'}`,{kind:'ear',n:Math.min(4,poolI.length),sub:'You’ll hear the home chord, then one note.',audio:{kind:'ctx',ctx:[m,m+4,m+7,m+12].map(mtof),then:[mtof(nm)]}});
+},
+/* ---- Unit 4 ---- */
+u4_quality(d){
+  const qs=['maj','min','dim','aug'], q=pick(qs), v=rnd(3);
+  const why=`Major = {0, 4, 7}. Minor lowers the 3rd: {0, 3, 7}. Diminished also lowers the 5th: {0, 3, 6}. Augmented raises the 5th: {0, 4, 8}.`;
+  if(v===0) return mc(`The pitch-class set <b>${setStr(q)}</b> is which triad?`,Q[q].short,qs.filter(x=>x!==q).map(x=>Q[x].short),why+` So ${setStr(q)} is <b>${Q[q].short.toLowerCase()}</b>.`);
+  const root=randomRoot(q,true);
+  if(v===1) return mc(`<b>${spellStr(root,q)}</b> is which kind of triad?`,Q[q].short,qs.filter(x=>x!==q).map(x=>Q[x].short),why+` Above ${nstr(root)}: ${spell(root,q).map(n=>mod(pcOf(n)-pcOf(root),12)).join(', ')} → <b>${Q[q].short.toLowerCase()}</b>.`);
+  const ds=qs.filter(x=>x!==q).map(x=>spell(root,x)).filter(okLoose).map(ns=>ns.map(nstr).join(' '));
+  const cs=spell(root,q);[1,2].forEach(i=>{const e=enh(cs[i]);if(e)ds.push(cs.map((n,j)=>j===i?e:n).map(nstr).join(' '));});
+  return mc(`Spell a <b>${nstr(root)} ${Q[q].short.toLowerCase()}</b> triad`,spellStr(root,q),ds,why+` Built on ${nstr(root)}: <b>${spellStr(root,q)}</b>.`);
+},
+u4_ear(d){
+  const pool=d<.5?['maj','min']:['maj','min','dim','aug'], q=pick(pool);
+  const ch={maj:'bright and settled',min:'darker and softer',dim:'tense and squeezed: two minor 3rds stacked',aug:'floating and unresolved: two major 3rds stacked'};
+  return mc('Which kind of chord is this?',Q[q].short,pool.filter(x=>x!==q).map(x=>Q[x].short),`That was <b>${Q[q].short.toLowerCase()}</b>: ${ch[q]}.`,{kind:'ear',sub:'Four voices, barbershop spacing.',audio:{kind:'chord',freqs:chordFreqs(randRootHz(),q)}});
+},
+u4_tones(d){
+  const v=rnd(4);
+  if(v===3){const f=pick([100,120,160,200,240]),t=chance(.5);return num(`In a just 4:5:6 major triad the root is <b>${f} Hz</b>. Where is the ${t?'3rd':'5th'}?`,t?f*1.25:f*1.5,`4:5:6 means the ${t?'3rd is 5/4':'5th is 6/4 = 3/2'} of the root: ${f} × ${t?'1.25':'1.5'} = <b>${t?f*1.25:f*1.5}</b> Hz.`,{unit:'Hz',tol:.5});}
+  const q=d<.5?'maj':pick(['maj','min']), root=randomRoot(q,true), ns=spell(root,q), i=rnd(3), tn=['Root','3rd','5th'];
+  const nm=chordName(root,q);
+  const why=`${nm} = ${ns.map(nstr).join(' ')}. ${nstr(ns[i])} is the <b>${tn[i]}</b>.`;
+  if(v===0) return mc(`In a <b>${nm}</b> chord, <b>${nstr(ns[i])}</b> is the…`,tn[i],tn.filter((_,j)=>j!==i),why,{n:3});
+  return mc(`The lead sings <b>${nstr(ns[i])}</b> over a <b>${nm}</b> chord. Which chord tone is that?`,tn[i],tn.filter((_,j)=>j!==i),why+(i===1?' The 3rd decides major vs minor, so lead tuning on the 3rd matters a lot.':''),{n:3});
+},
+u4_diatonic(d){
+  const K=keyPick(d), sc=majorScale(K.t), quals=['maj','min','min','maj','maj','min','dim'], nums=['I','ii','iii','IV','V','vi','vii°'];
+  const chords=sc.map((n,i)=>chordName(n,quals[i])), i=rnd(7), v=rnd(3);
+  const why=`Chords in ${K.n} major: ${chords.map((c,j)=>`${nums[j]} ${c}`).join(', ')}.`;
+  if(v===0) return mc(`In <b>${K.n} major</b>, what is the <b>${nums[i]}</b> chord?`,chords[i],[...chords.filter((_,j)=>j!==i&&Math.abs(j-i)<=2),chordName(sc[i],quals[i]==='maj'?'min':'maj')],why);
+  if(v===1) return mc(`In <b>${K.n} major</b>, which numeral is <b>${chords[i]}</b>?`,nums[i],nums.filter((_,j)=>j!==i),why);
+  const deg=['1st','2nd','3rd','4th','5th','6th','7th'];
+  return mc(`In any major key, the triad built on the <b>${deg[i]}</b> scale degree is…`,Q[quals[i]].short,['Major','Minor','Diminished','Augmented'],`Major keys follow the pattern I ii iii IV V vi vii°: major on 1, 4, 5; minor on 2, 3, 6; diminished on 7. Degree ${i+1} is <b>${Q[quals[i]].short.toLowerCase()}</b>.`);
+},
+/* ---- Unit 5 ---- */
+u5_build(d){
+  const root=randomRoot('dom7',true), ns=spell(root,'dom7'), nm=chordName(root,'dom7'), v=rnd(5);
+  const why=`A dominant 7th is a major triad plus a minor 7th: {0, 4, 7, 10}. <b>${nm}</b> = ${ns.map(nstr).join(' ')}.`;
+  if(v===0){const ds=['maj7','m7','maj6'].map(q=>spell(root,q)).filter(okLoose).map(x=>x.map(nstr).join(' '));return mc(`Spell <b>${nm}</b>`,spellStr(root,'dom7'),ds,why);}
+  if(v===1) return mc(`Complete <b>${nm}</b>: ${ns.slice(0,3).map(nstr).join(' ')} __`,nstr(ns[3]),[above(root,7,11),above(root,6,9),above(root,7,9),above(root,2,2)].filter(n=>Math.abs(n.acc)<=1).map(nstr),why);
+  if(v===2) return mc('The pitch-class set <b>{0, 4, 7, 10}</b> is a…','Dominant (barbershop) 7th',['Major 7th','Minor 7th','Major 6th'],'{0, 4, 7} is a major triad; adding 10 (a minor 7th above the root) makes the <b>dominant 7th</b>, the barbershop seventh.');
+  if(v===3) return mc(`<b>${ns.map(nstr).join(' ')}</b> is which chord?`,nm,[chordName(root,'maj7'),chordName(ns[1],'dom7'),chordName(ns[3],'dom7'),chordName(root,'m7')],why);
+  return num('How many semitones from the root of a dominant 7th up to its 7th?',10,'The 7th of a dominant 7th is a <b>minor 7th</b> above the root: 10 semitones.');
+},
+u5_ring(d){
+  const v=rnd(4);
+  if(v===0){const f=pick([80,100,120,160,200]),t=pick([['3rd',5/4],['5th',3/2],['7th',7/4]]);return num(`In a just 4:5:6:7 chord the root is <b>${f} Hz</b>. Where is the <b>${t[0]}</b>?`,f*t[1],`Divide by 4 to get the fundamental (${f/4} Hz); the ${t[0]} is harmonic ${t[1]*4}: ${f/4} × ${t[1]*4} = <b>${fmt(f*t[1],2)}</b> Hz.`,{unit:'Hz',tol:.5});}
+  if(v===1){const f=pick([196,220,247,262,294,330,440]),b=1+rnd(5);return num(`Two voices sing <b>${f} Hz</b> and <b>${f+b} Hz</b>. How many beats per second do you hear?`,b,`Two close tones beat at the difference of their frequencies: ${f+b} − ${f} = <b>${b}</b> beats per second. Locking a chord means pushing those beats to zero.`);}
+  if(v===2){const f=pick([80,100,120]);return num(`Root at <b>${f} Hz</b>. The lead sings the just 3rd an octave up (5/4 × 2). What frequency?`,f*2.5,`${f} × 5/4 × 2 = <b>${f*2.5}</b> Hz: harmonic 10 of the fundamental ${f/4} Hz.`,{unit:'Hz',tol:.5});}
+  return factQ([
+    ['What are the just ratios of a barbershop 7th chord?','4:5:6:7',['4:5:6:8','3:4:5:6','8:10:12:15'],'Root, 3rd, 5th and 7th are harmonics <b>4, 5, 6 and 7</b> of one fundamental. Sing those ratios and the four voices act like one big tone.'],
+    ['In a 4:5:6:7 chord, the common fundamental is what fraction of the root frequency?','1/4',['1/2','1/7','2/3'],'The root is harmonic 4, so the fundamental is the root ÷ 4: <b>1/4</b>. That’s the low “ghost” tone you can sometimes hear when a chord locks.'],
+    ['The harmonic 7th (7:4) compared with the piano’s minor 7th is…','about 31 cents flat',['about 31 cents sharp','about 14 cents flat','exactly the same'],'1200 × log₂(7/4) = 968.8 cents vs 1000: <b>31.2 cents flat</b>. A ringing barbershop 7th sits well below the piano key.'],
+    ['Why does a locked 4:5:6:7 chord ring?','Its overtones line up and reinforce each other',['It is sung louder','Equal temperament puts every note in tune','The bass covers the other parts'],'Every note shares the same overtone series, so the upper harmonics coincide and stack up. That reinforcement is the <b>ring</b>.'],
+    ['When two overtones are close but not equal, you hear…','Beating at the difference frequency',['A perfect lock','A new melody note','Silence'],'Close frequencies drift in and out of phase, giving a wobble at the <b>difference</b> of the two. Fix the tuning and the wobble slows, then stops.']
+  ]);
+},
+u5_ear(d){
+  const pool=d<.5?['maj','dom7']:['maj','dom7','min'], q=pick(pool), L={maj:'Major triad',dom7:'Barbershop 7th',min:'Minor triad'};
+  const why={maj:'Three notes, stable, nothing pulling.',dom7:'Hear the extra note pulling toward the next chord? That’s the 7th. This is the sound barbershop is built on.',min:'Darker 3rd, still stable.'};
+  return mc('Which chord is this?',L[q],pool.filter(x=>x!==q).map(x=>L[x]),`That was a <b>${L[q].toLowerCase()}</b>. ${why[q]}`,{kind:'ear',n:pool.length,sub:'Tuned in just intonation, the way barbershop is sung.',audio:{kind:'chord',freqs:chordFreqs(randRootHz(),q)}});
+},
+u5_tune(d){return tuneQ('maj','3rd',d<.5?9:7);},
+/* ---- Unit 6 ---- */
+u6_roles(d){
+  if(chance(.35)){
+    const bassTone=chance(.75)?'Root':'5th', rest=shuffle(['Root','3rd','5th','7th'].filter(x=>x!==bassTone));
+    const asg={Bass:bassTone,Tenor:rest[0],Baritone:rest[1],Lead:rest[2]};
+    const ask=pick(['Lead','Tenor','Baritone']);
+    const given=['Bass','Tenor','Baritone','Lead'].filter(p=>p!==ask).map(p=>`${p.toLowerCase()} on the ${asg[p]==='Root'?'root':asg[p]}`).join(', ');
+    return mc(`A barbershop 7th with the ${given}. Which chord tone is left for the <b>${ask.toLowerCase()}</b>?`,asg[ask],['Root','3rd','5th','7th'],`A barbershop 7th has four different notes, one per part. The only one left is the <b>${asg[ask]}</b>.`,{kind:'theory'});
+  }
+  return factQ([
+    ['Which part sings the melody most of the time?','Lead',['Tenor','Baritone','Bass'],'The <b>lead</b> carries the melody; the other three harmonize around it.'],
+    ['Which part usually sings above the lead?','Tenor',['Baritone','Bass','Nobody'],'The <b>tenor</b> harmonizes above the melody, usually in a light, high voice.'],
+    ['Which chord tone does the bass sing most often?','The root',['The 3rd','The 7th','Whatever the melody needs'],'The bass usually sings the <b>root</b>, sometimes the 5th. That gives the chord its foundation and gives everyone else a pitch to tune to.'],
+    ['Which part crosses above and below the lead most often?','Baritone',['Tenor','Bass','Lead'],'The <b>baritone</b> fills in whatever chord tone is left, so it moves above and below the lead all the time.'],
+    ['Which two parts set the pitch that the others tune to?','Lead and bass',['Tenor and baritone','Tenor and lead','Baritone and bass'],'<b>Lead and bass</b> form the frame: melody on top of root. Tenor and bari tune to them.'],
+    ['How many parts does barbershop harmony use?','Four',['Three','Five','Eight'],'Barbershop is <b>four-part</b> harmony: tenor, lead, baritone, bass.'],
+    ['Which chord tones does the tenor most often take?','3rd, 5th or 7th',['Only the root','Only the melody note','Whatever the bass sings'],'Sitting above the lead, the tenor usually adds the <b>3rd, 5th or 7th</b>; doubling the root up there is less common.'],
+    ['Why does the lead’s tuning matter so much in a chord?','The lead is both the melody and a chord tone',['The lead is the loudest part','The lead sings the root','The lead gives the pitch pipe'],'The lead is the only part that’s <b>both the tune and a note of the chord</b>, so every chord tunes around the lead.']
+  ]);
+},
+u6_find(d){
+  const q=d<.4?'dom7':pick(['dom7','dom7','maj','maj6']);
+  const v=makeVoicing(q); if(!v) return GEN.u6_roles(d);
+  const tn=toneNames(q), lead=v.parts[1], mode=rnd(d<.5?2:3);
+  const vis=(showChord)=>({kind:'voicing',parts:v.parts,chord:showChord?v.name:null});
+  if(mode===0) return mc(`Which chord tone is the <b>lead</b> singing?`,lead.tone,tn,`${v.name} = ${v.notes.map(nstr).join(' ')}. The lead has ${nstrOct(lead.note)}, the <b>${lead.tone}</b>.`,{kind:'read',n:tn.length,visual:vis(true)});
+  if(mode===1){
+    const counts={};v.parts.forEach(p=>counts[p.tone]=(counts[p.tone]||0)+1);
+    const single=v.parts.filter(p=>counts[p.tone]===1);
+    const tgt=single.find(p=>p.tone==='7th')||single.find(p=>p.tone==='6th')||pick(single);
+    return mc(`Which part has the <b>${tgt.tone}</b> of the chord?`,tgt.part,PARTS,`${v.name} = ${v.notes.map(nstr).join(' ')}. The ${tgt.tone} is ${nstr(tgt.note)}, sung by the <b>${tgt.part.toLowerCase()}</b>.`,{kind:'read',visual:vis(true)});
+  }
+  const ds=[chordName(v.root,q==='dom7'?'maj7':'dom7'),chordName(v.root,q==='maj'?'min':'m7'),chordName(v.notes[2],'dom7'),chordName(v.notes[1],q==='maj'?'min':'m7')];
+  return mc('Name the chord these four parts are singing',v.name,ds,`Stack the notes from the bass up and find the root: ${v.notes.map(nstr).join(' ')} → <b>${v.name}</b> (${Q[q].name}).`,{kind:'read',visual:vis(false)});
+},
+u6_missing(d){
+  const v=makeVoicing('dom7'); if(!v) return GEN.u6_roles(d);
+  const hi=rnd(4), hp=v.parts[hi], parts=v.parts.map((p,i)=>i===hi?Object.assign({},p,{hidden:true}):p);
+  const c=nstr(hp.note);
+  const ds=[...v.notes.filter((_,i)=>i!==hp.t).map(nstr),nstr(above(v.root,7,11)),nstr(above(v.root,6,9)),nstr(above(v.root,2,2))];
+  return mc(`Complete the <b>${v.name}</b>. What must the <b>${hp.part.toLowerCase()}</b> sing?`,c,ds,`${v.name} needs ${v.notes.map(nstr).join(' ')}. The other three parts already cover ${v.parts.filter((_,i)=>i!==hi).map(p=>nstr(p.note)).join(', ')}, so the ${hp.part.toLowerCase()} takes the <b>${hp.tone}</b>: ${c}.`,{kind:'read',visual:{kind:'voicing',parts,chord:v.name}});
+},
+u6_ear(d){
+  const q=d<.4?'maj':chance(.6)?'dom7':'maj', rootHz=randRootHz(), def=Q[q], tn=toneNames(q), t=rnd(tn.length);
+  let f=rootHz*def.ratios[t]/def.ratios[0]; while(f<165)f*=2; while(f>330)f/=2;
+  const color={'Root':'settled, like home','3rd':'bright: it decides major or minor','5th':'open and hollow','7th':'leaning, wanting to move on'};
+  return mc('Which chord tone is the single note?',tn[t],tn,`That note was the <b>${tn[t]}</b> of a ${q==='dom7'?'barbershop 7th':'major triad'}. The ${tn[t].toLowerCase()} feels ${color[tn[t]]}.`,{kind:'ear',n:tn.length,sub:'You’ll hear the chord, then one note from it.',audio:{kind:'ctx',ctx:chordFreqs(rootHz,q),then:[f]}});
+},
+/* ---- Unit 7 ---- */
+u7_resolve(d){
+  const v=rnd(3);
+  if(v===1){const pc=rnd(12),ans=mod(pc-7,12);return num(`A dominant 7th on pitch class <b>${pc}</b> resolves to a root on (${pc} − 7) mod 12. Which pitch class?`,ans,`(${pc} − 7) mod 12 = <b>${ans}</b>. Down a 5th is the same as up a 4th: −7 ≡ +5.`);}
+  const R=randomRoot('dom7',true), T=above(R,4,5);
+  if(!okStrict([T])) return GEN.u7_resolve(d);
+  if(v===0) return mc(`<b>${nstr(R)}7</b> resolves most naturally to…`,nstr(T),[above(R,5,7),above(R,2,2),above(R,6,9),above(R,2,1)].filter(n=>Math.abs(n.acc)<=1).map(nstr),`A dominant 7th pulls down a 5th (up a 4th): <b>${nstr(R)}7 → ${nstr(T)}</b>.`);
+  return mc(`Which chord is the V7 of <b>${nstr(T)}</b>?`,nstr(R)+'7',[above(T,4,5),above(T,2,2),above(T,6,9)].filter(n=>Math.abs(n.acc)<=1).map(n=>nstr(n)+'7'),`The V7 sits a 5th above its target: ${nstr(T)} up a 5th is ${nstr(R)}, so <b>${nstr(R)}7</b>.`);
+},
+u7_secdom(d){
+  const SD=[{num:'I7',deg:0},{num:'II7',deg:1},{num:'III7',deg:2},{num:'V7',deg:4},{num:'VI7',deg:5}];
+  for(let t=0;t<30;t++){
+    const K=keyPick(Math.min(d,.6)), sc=majorScale(K.t), sd=pick(SD), root=sc[sd.deg], ns=spell(root,'dom7');
+    if(!okLoose(ns))continue;
+    const ch=nstr(root)+'7', outside=ns.filter(n=>!sc.some(s=>sameNote(s,n)));
+    const tn=['root','3rd','5th','7th'];
+    let why=`Number the scale of ${K.n}: ${sc.map(nstr).join(' ')}. ${sd.num} is a dominant 7th built on degree ${sd.deg+1} (${nstr(root)}): <b>${ch}</b> = ${ns.map(nstr).join(' ')}.`;
+    if(outside.length) why+=` Its ${tn[ns.indexOf(outside[0])]} (${nstr(outside[0])}) isn’t in the key; that’s the accidental you’ll see in your chart.`;
+    const v=rnd(d<.4?2:3);
+    if(v===0) return mc(`In the key of <b>${K.n}</b>, what is the <b>${sd.num}</b> chord?`,ch,[...SD.filter(x=>x!==sd).map(x=>nstr(sc[x.deg])+'7'),nstr(root)+'m7'],why);
+    if(v===1) return mc(`In the key of <b>${K.n}</b>, which numeral is <b>${ch}</b>?`,sd.num,SD.filter(x=>x!==sd).map(x=>x.num),why);
+    if(!outside.length)continue;
+    return mc(`In <b>${K.n}</b>, the ${sd.num} chord (${ch}) has one note from outside the key. Which?`,nstr(outside[0]),ns.filter(n=>n!==outside[0]).map(nstr),why);
+  }
+  return GEN.u7_resolve(d);
+},
+u7_voicelead(d){
+  const v=rnd(4);
+  if(v===2) return mc('Which tone of a dominant 7th usually resolves <b>down</b> a half step?','The 7th',['The root','The 3rd','The 5th'],'The <b>7th</b> slides down a half step to the 3rd of the next chord. In G7 → C, F goes to E.',{n:4});
+  if(v===3) return mc('Which tone of a dominant 7th usually resolves <b>up</b> a half step?','The 3rd',['The root','The 5th','The 7th'],'The <b>3rd</b> is the leading tone of the next key and rises a half step to its root. In G7 → C, B goes to C.',{n:4});
+  for(let t=0;t<30;t++){
+    const R=randomRoot('dom7',true), T=above(R,4,5), ns=spell(R,'dom7'), tn=spell(T,'maj');
+    if(!okStrict([...tn]))continue;
+    const s7=ns[3], s3=ns[1];
+    if(v===0) return mc(`In <b>${nstr(R)}7 → ${nstr(T)}</b>, where does the 7th (<b>${nstr(s7)}</b>) go?`,nstr(tn[1]),[nstr(tn[0]),nstr(tn[2]),`Stays on ${nstr(s7)}`,...[above(s7,2,1)].filter(n=>Math.abs(n.acc)<=1).map(nstr)],`The 7th falls a half step to the new 3rd: ${nstr(s7)} → <b>${nstr(tn[1])}</b>.`);
+    return mc(`In <b>${nstr(R)}7 → ${nstr(T)}</b>, where does the 3rd (<b>${nstr(s3)}</b>) go?`,nstr(tn[0]),[nstr(tn[1]),nstr(tn[2]),`Stays on ${nstr(s3)}`],`The 3rd rises a half step to the new root: ${nstr(s3)} → <b>${nstr(tn[0])}</b>.`);
+  }
+  return GEN.u7_resolve(d);
+},
+u7_chain(d){
+  if(chance(.3)){const p=rnd(12),seq=[0,1,2,3].map(i=>mod(p+5*i,12)),ans=mod(p+20,12);return num('Root pitch classes in a circle progression. What comes next?',ans,`Each root is a 5th above the next, so each step is −7 ≡ +5 (mod 12): ${seq[3]} + 5 = ${seq[3]+5} ≡ <b>${ans}</b>.`,{visual:{kind:'math',text:seq.join(' → ')+' → ?'}});}
+  for(let t=0;t<30;t++){
+    const K=keyPick(Math.min(d,.6)), sc=majorScale(K.t), degs=[2,5,1,4,0];
+    const roots=degs.map(i=>sc[i]);
+    if(!okLoose(roots.flatMap((r,i)=>i<4?spell(r,'dom7'):[r])))continue;
+    const names=roots.map((r,i)=>nstr(r)+(i<4?'7':''));
+    const len=d<.5?4:5, items=names.slice(5-len), ir=roots.slice(5-len), h=rnd(len);
+    const shown=items.map((x,i)=>i===h?'?':x).join(' → ');
+    const r=ir[h], c=items[h], last=h===len-1;
+    const ds=last?[nstr(r)+'7',nstr(above(r,4,5)),nstr(above(r,5,7))]:[nstr(above(r,5,7))+'7',nstr(above(r,4,5))+'7',nstr(r)+'m7',nstr(r)];
+    return mc(`Fill the gap in this circle progression in <b>${K.n}</b>`,c,ds,`Each root is a 5th above the next: ${roots.slice(5-len).map(nstr).join(' → ')}. That makes the missing chord <b>${c}</b>.`,{visual:{kind:'math',text:shown}});
+  }
+  return GEN.u7_resolve(d);
+},
+/* ---- Unit 8 ---- */
+u8_sets(d){
+  const all=['dom7','m7','hd7','dim7','maj6','min6','maj7'], q=pick(all);
+  const why=`Measure each note above the root in semitones: ${Q[q].short.toLowerCase()} = <b>${setStr(q)}</b>.`;
+  if(chance(.55)) return mc(`<b>${setStr(q)}</b> is which chord?`,Q[q].short,all.filter(x=>x!==q).map(x=>Q[x].short),why);
+  return mc(`Which pitch-class set is a <b>${Q[q].short.toLowerCase()}</b>?`,setStr(q),all.filter(x=>x!==q).map(setStr),why);
+},
+u8_spot(d){
+  const q=pick(['dom7','m7','hd7','dim7','maj6','min6']), root=randomRoot(q,true), ns=spell(root,q), nm=chordName(root,q);
+  const others=['dom7','m7','hd7','dim7','maj6','min6','maj7'].filter(x=>x!==q).map(x=>chordName(root,x));
+  let why=`Above ${nstr(root)}: ${ns.map(n=>mod(pcOf(n)-pcOf(root),12)).join(', ')} → ${setStr(q)} = ${Q[q].name}. So <b>${nm}</b>.`;
+  if(q==='maj6') why+=` Same notes as ${nstr(ns[3])}m7; the bass note decides the name.`;
+  if(q==='min6') why+=` Same notes as ${nstr(ns[3])}ø7; the bass note decides the name.`;
+  return mc(`Name this chord: <b>${ns.map(nstr).join(' ')}</b>`,nm,others,why,{sub:'Root position: the first note is the bass.'});
+},
+u8_ear(d){
+  const pool=d<.6?['dom7','m7','dim7','maj6']:['dom7','m7','dim7','maj6','hd7'], q=pick(pool);
+  const L={dom7:'Barbershop 7th',m7:'Minor 7th',dim7:'Diminished 7th',maj6:'Major 6th',hd7:'Half-diminished 7th'};
+  const C={dom7:'major triad plus a minor 7th: bright with a pull forward',m7:'minor triad plus a minor 7th: mellow and smooth',dim7:'stacked minor 3rds: tense, could go almost anywhere',maj6:'major triad plus a 6th: sweet and settled',hd7:'diminished triad plus a minor 7th: dark and leaning'};
+  return mc('Which 7th-family chord is this?',L[q],pool.filter(x=>x!==q).map(x=>L[x]),`That was a <b>${L[q].toLowerCase()}</b>: ${C[q]}.`,{kind:'ear',sub:'Four voices, barbershop spacing.',audio:{kind:'chord',freqs:chordFreqs(randRootHz(),q)}});
+},
+u8_sym(d){
+  if(chance(.4)){const r=rnd(12),p=randPref(),c=pcName(r+3,p)+'°7';return mc(`<b>${pcName(r,p)}°7</b> contains exactly the same notes as…`,c,[1,2,4,5].map(k=>pcName(r+k,p)+'°7'),`{0, 3, 6, 9} + 3 = {3, 6, 9, 0}: the same set. So ${pcName(r,p)}°7 = <b>${c}</b> = ${pcName(r+6,p)}°7 = ${pcName(r+9,p)}°7 (spelled differently).`);}
+  const items=[
+    ['How many different diminished 7th chords are there (as pitch-class sets)?',3,'{0, 3, 6, 9} repeats every 3 semitones, so only 12 ÷ 4 = <b>3</b> distinct ones exist.'],
+    ['How many different augmented triads are there?',4,'{0, 4, 8} repeats every 4 semitones, so 12 ÷ 3 = <b>4</b> distinct ones exist.'],
+    ['How many different dominant 7th chords are there?',12,'{0, 4, 7, 10} has no symmetry, so every one of the <b>12</b> transpositions is a different chord.'],
+    ['{0, 3, 6, 9} maps onto itself when you add how many semitones? (smallest, not 0)',3,'Adding <b>3</b> cycles 0→3→6→9→0. The diminished 7th divides the octave into four equal parts.'],
+    ['{0, 4, 8} maps onto itself when you add how many semitones? (smallest, not 0)',4,'Adding <b>4</b> cycles 0→4→8→0. The augmented triad divides the octave into three equal parts.']
+  ];
+  if(chance(.25)) return mc('Which chord divides the octave into four equal parts?','Diminished 7th',['Augmented triad','Dominant 7th','Major 6th'],'Four minor 3rds = 12 semitones: the <b>diminished 7th</b> {0, 3, 6, 9}. That symmetry is why it can slide into so many keys.');
+  const it=pick(items); return num(it[0],it[1],it[2]);
+},
+/* ---- Unit 9 ---- */
+u9_rhythm(d){
+  if(chance(.3)) return factQ([
+    ['How many eighth notes fill one bar of <b>6/8</b>?','6',['3','8','12'],'The bottom 8 means the eighth note gets the count; the top 6 means <b>6</b> of them per bar.'],
+    ['In <b>4/4</b>, a dotted half note leaves how many beats in the bar?','1',['2','0','1.5'],'A dotted half = 2 + 1 = 3 beats, so <b>1</b> beat is left.'],
+    ['Which lasts as long as a dotted half note?','Three quarter notes',['Two quarter notes','Five eighth notes','A whole note'],'Dotted half = half + quarter = <b>three quarter notes</b>.'],
+    ['In <b>3/4</b>, a half note plus how many quarter notes fills the bar?','1',['2','3','0'],'3 beats − 2 for the half note = <b>1</b> quarter note.'],
+    ['A quarter note tied to an eighth note lasts how many eighths?','3',['2','4','1.5'],'A tie adds the lengths: 2 eighths + 1 eighth = <b>3</b>.']
+  ]);
+  const V=[{n:'whole note',s:16},{n:'half note',s:8},{n:'quarter note',s:4},{n:'eighth note',s:2},{n:'16th note',s:1}];
+  for(let t=0;t<30;t++){
+    const big=pick(V.slice(0,4)), dot=chance(.5), total=dot?big.s*1.5:big.s;
+    const units=V.filter(u=>u.s<total&&total%u.s===0); if(!units.length)continue;
+    const u=pick(units), ans=total/u.s;
+    return num(`How many <b>${u.n}s</b> fit in a <b>${dot?'dotted ':''}${big.n}</b>?`,ans,`Count in 16ths: a ${dot?'dotted ':''}${big.n} = ${total}${dot?` (a dot adds half: ${big.s} + ${big.s/2})`:''}, and a ${u.n} = ${u.s}. ${total} ÷ ${u.s} = <b>${ans}</b>.`);
+  }
+  return num('How many eighth notes fit in a dotted quarter?',3,'A dotted quarter = 1.5 quarters = <b>3</b> eighths.');
+},
+u9_lingo(d){
+  return factQ([
+    ['In barbershop, a <b>swipe</b> is…','Changing notes or chords on one held syllable',['A sudden loud accent','Breathing in the middle of a word','The bass singing alone'],'A <b>swipe</b> is a chord change (or one part moving) while the word is held, like the chord “slides” under one syllable.'],
+    ['A <b>post</b> is…','One voice holding a note while the others move',['The final chord of a song','A pause for breath','A key change'],'A <b>post</b> is a sustained note, often tenor or lead, held over moving harmony.'],
+    ['A <b>bell chord</b> is…','Voices entering one at a time to build a chord',['A chord with no 3rd','A chord sung very softly','The pitch-pipe note'],'In a <b>bell chord</b> each part enters in turn, like bells ringing one after another.'],
+    ['A <b>tag</b> is…','The ending section of a song, often sung on its own for fun',['A name badge','The first chord of a song','A wrong note'],'The <b>tag</b> is the coda. Barbershoppers trade tags for fun whenever four of them meet.'],
+    ['<b>Woodshedding</b> means…','Making up harmony parts by ear, without sheet music',['Practicing alone','Rehearsing breath support','Learning parts from tracks'],'<b>Woodshedding</b> is improvising the harmony by ear, the old-school way barbershop began.'],
+    ['Why do barbershop singers keep vibrato light on held chords?','Steady pitch lets the chord lock and ring',['It’s easier to sing loud','Judges require it','It hides wrong notes'],'Vibrato keeps the pitch moving, which smears the overtones. A <b>steady pitch</b> lets them line up and ring.'],
+    ['<b>Expanded sound</b> describes…','The extra ring when overtones line up in a locked chord',['Singing louder than the other quartets','Adding a fifth voice','Using a microphone'],'When a chord locks, reinforced overtones make it sound bigger than four voices: <b>expanded sound</b>.'],
+    ['An <b>afterglow</b> is…','The informal singing party after a show or contest',['The ring after the final chord','A warm-up exercise','A lighting cue'],'The <b>afterglow</b> is the social after-party, usually full of tags.'],
+    ['What does the <b>pitch pipe</b> give the group?','The starting key pitch',['The tempo','The lead’s first word','The tuning for each chord'],'The pitch pipe sounds the <b>key note</b>, and the group finds its starting chord from it.']
+  ]);
+},
+/* ---- Unit 10 ---- */
+u10_tune7(d){return tuneQ('dom7','7th',d<.5?9:7);},
+u10_tuneAny(d){return tuneQ('dom7',pick(['3rd','5th','7th']),d<.5?7:5);},
+u10_math(d){
+  const T=['Root','3rd','5th','7th'];
+  if(chance(.45)){
+    const t=pick(T), p=randPref(), r=pcName(rnd(12),'f');
+    const L={'Root':'Exactly the same','3rd':'About 14 cents flat','5th':'About 2 cents sharp','7th':'About 31 cents flat'};
+    return mc(`Over a <b>${r}7</b> chord, the lead sings the <b>${t==='Root'?'root':t}</b>. Compared with the piano, the just pitch is…`,L[t],[...Object.values(L),'About 16 cents sharp'],`In 4:5:6:7 the ${t==='Root'?'root':t} sits ${t==='Root'?'right on the piano pitch':offText(OFF[t])+' of the piano'}. The full map: root 0, 3rd −13.7, 5th +2.0, 7th −31.2 cents.`);
+  }
+  if(chance(.2)) return mc('Over a <b>minor</b> chord, the just minor 3rd (6:5) compared with the piano is…','About 16 cents sharp',['About 16 cents flat','About 14 cents flat','About 2 cents sharp'],'1200 × log₂(6/5) = 315.6 cents vs 300: <b>15.6 cents sharp</b>. Minor 3rds sit high, major 3rds sit low.');
+  const [t1,t2]=shuffle(T), dl=OFF[t2]-OFF[t1];
+  const dir=x=>Math.round(Math.abs(x))===0?'Stay put':`${x>0?'Up':'Down'} about ${Math.round(Math.abs(x))} cents`;
+  return mc(`You hold one note while the chord changes under you. It goes from the <b>${t1==='Root'?'root':t1}</b> to the <b>${t2==='Root'?'root':t2}</b>. To stay just, adjust…`,dir(dl),[dir(-dl),dir(dl/2),dir(dl*1.6),'Stay put'],`As the ${t1==='Root'?'root':t1} the note sits ${offText(OFF[t1])}; as the ${t2==='Root'?'root':t2} it sits ${offText(OFF[t2])}. ${fmtSigned(OFF[t2])} − (${fmtSigned(OFF[t1])}) = <b>${fmtSigned(dl)} cents</b>.`);
+}
+};
+
+/* ================= curriculum ================= */
+const UNITS=[
+ {week:1,title:'Pitch Is a Number',blurb:'Read the staff, number the notes, and double your way up the octaves.',lessons:[
+  {t:'Lines & Spaces',d:'Name notes on the treble staff',g:['u1_treble']},
+  {t:'Pitch Classes',d:'C = 0 … B = 11, and mod-12 math',g:['u1_pc']},
+  {t:'Octaves & Hertz',d:'MIDI numbers and frequency doubling',g:['u1_midi']},
+  {t:'Bass Clef',d:'Read the bari and bass staff',g:['u1_bass']},
+  {t:'Pitch Gauntlet',d:'Everything in this unit, harder',boss:true}]},
+ {week:2,title:'Intervals Are Differences',blurb:'Count semitones, name the gaps, hear them, and meet the ratios behind them.',lessons:[
+  {t:'Count the Gap',d:'Semitones between two notes',g:['u2_count']},
+  {t:'Name That Interval',d:'From semitones and from the staff',g:['u2_name']},
+  {t:'Ear: Leaps',d:'Hear ascending intervals',g:['u2_ear']},
+  {t:'Ratios & Cents',d:'3:2, 5:4, and how far the piano misses',g:['u2_ratio']},
+  {t:'Inversions & Harmony',d:'Flip intervals; hear them sung together',g:['u2_inv','u2_harm']},
+  {t:'Interval Showdown',d:'Everything in this unit, harder',boss:true}]},
+ {week:3,title:'Keys & the Circle',blurb:'Solfège, key signatures, and the orbit of 7 that generates every key.',lessons:[
+  {t:'Solfège',d:'Do-re-mi in any key',g:['u3_solfege']},
+  {t:'Key Signatures',d:'Read sharps and flats at a glance',g:['u3_keysig']},
+  {t:'The Circle',d:'Fifths, mod 12, and gcd(7, 12) = 1',g:['u3_circle']},
+  {t:'Ear: Scale Degrees',d:'Hear where a note sits in the key',g:['u3_ear']},
+  {t:'Key Master',d:'Everything in this unit, harder',boss:true}]},
+ {week:4,title:'Triads',blurb:'Major, minor, diminished, augmented, and which note of the chord is yours.',lessons:[
+  {t:'Triad Sets',d:'Name and spell the four triads',g:['u4_quality']},
+  {t:'Ear: Chord Color',d:'Major, minor and friends by ear',g:['u4_ear']},
+  {t:'Your Chord Tone',d:'Root, 3rd or 5th?',g:['u4_tones']},
+  {t:'Chords in a Key',d:'I ii iii IV V vi vii°',g:['u4_diatonic']},
+  {t:'Triad Trial',d:'Everything in this unit, harder',boss:true}]},
+ {week:5,title:'The Barbershop Seventh',blurb:'Why 4:5:6:7 rings, and your first go at locking a chord.',lessons:[
+  {t:'Build the 7th',d:'Spell dominant 7th chords',g:['u5_build']},
+  {t:'Why It Rings',d:'Harmonics, ratios and beating',g:['u5_ring']},
+  {t:'Ear: Triad or 7th?',d:'Hear the barbershop seventh',g:['u5_ear']},
+  {t:'Lock the Chord',d:'Tune the lead’s 3rd until it rings',g:['u5_tune','u5_tune','u5_tune','u5_ring'],n:6},
+  {t:'Ring the Bell',d:'Everything in this unit, harder',boss:true}]},
+ {week:6,title:'Who Sings What',blurb:'Voicing: how tenor, lead, bari and bass split the chord.',lessons:[
+  {t:'Part Roles',d:'What each voice usually does',g:['u6_roles']},
+  {t:'Find Your Note',d:'Read a voicing, name the chord tone',g:['u6_find']},
+  {t:'Missing Voice',d:'Fill in the fourth part',g:['u6_missing']},
+  {t:'Ear: Chord Tones',d:'Hear which tone a note is',g:['u6_ear']},
+  {t:'Quartet Check',d:'Everything in this unit, harder',boss:true}]},
+ {week:7,title:'Circle Progressions',blurb:'Dominant chains, secondary dominants, and where each voice resolves.',lessons:[
+  {t:'Where It Wants to Go',d:'Dominant resolution, down a 5th',g:['u7_resolve']},
+  {t:'Secondary Dominants',d:'II7, III7, VI7 and their accidentals',g:['u7_secdom']},
+  {t:'Voice Leading',d:'7th down, 3rd up',g:['u7_voicelead']},
+  {t:'Chain the Fifths',d:'Complete circle progressions',g:['u7_chain']},
+  {t:'Full Circle',d:'Everything in this unit, harder',boss:true}]},
+ {week:8,title:'The Full Vocabulary',blurb:'The 7th-chord family, chord spotting, and the symmetric chords.',lessons:[
+  {t:'7th-Chord Sets',d:'Seven qualities as integer sets',g:['u8_sets']},
+  {t:'Spot the Chord',d:'Name it from its notes',g:['u8_spot']},
+  {t:'Ear: The 7th Family',d:'Hear the colors',g:['u8_ear']},
+  {t:'Symmetry',d:'Chords that map onto themselves',g:['u8_sym']},
+  {t:'Vocabulary Exam',d:'Everything in this unit, harder',boss:true}]},
+ {week:9,title:'Rhythm & Lingo',blurb:'Note values as fractions, plus swipes, posts, bell chords and tags.',lessons:[
+  {t:'Note Values',d:'Durations as fractions',g:['u9_rhythm']},
+  {t:'Barbershop Lingo',d:'Swipes, posts, tags and more',g:['u9_lingo']},
+  {t:'Chart Ready',d:'Everything in this unit, harder',boss:true}]},
+ {week:10,title:'Tuning Mastery',blurb:'Lock any chord tone, and learn how a held note shifts when the chord changes.',lessons:[
+  {t:'Lock the 7th',d:'The 31-cent stretch',g:['u10_tune7'],n:6},
+  {t:'Lock Any Tone',d:'3rd, 5th or 7th, tighter tolerance',g:['u10_tuneAny'],n:6},
+  {t:'Held-Note Math',d:'How a sustained note shifts',g:['u10_math']},
+  {t:'Contest Tuning',d:'Everything in this unit, harder',boss:true,n:8}]}
+];
+UNITS.forEach((u,ui)=>{const all=uniq(u.lessons.filter(l=>!l.boss).flatMap(l=>l.g));u.lessons.forEach(l=>{if(l.boss)l.g=all;});});
+const TUNE_GENS=new Set(['u5_tune','u10_tune7','u10_tuneAny']);
+const EAR_GENS=new Set(['u2_ear','u2_harm','u3_ear','u4_ear','u5_ear','u6_ear','u8_ear']);
+/*GEN-END*/
+
+/* ================= icons ================= */
+const ICON={
+  flame:'<path fill="currentColor" d="M12.3 2.2c.7 3.3-1.6 5.1-3.1 6.9-1.3 1.6-2.3 3.1-2.3 5a5.2 5.2 0 0 0 10.4 0c0-2.2-1.1-3.8-2.1-4.8.1 1.6-.5 2.7-1.4 3.2.3-3.6-.6-7.1-1.5-10.3z"/>',
+  bolt:'<path fill="currentColor" d="M13.4 2 4.6 13.6h6.2L10 22l9.2-12.2h-6.4z"/>',
+  heart:'<path fill="currentColor" d="M12 20.6s-7.3-4.4-9.4-8.8C1 8.5 3 4.9 6.6 4.9c2.2 0 3.8 1.3 5.4 3.2 1.6-1.9 3.2-3.2 5.4-3.2 3.6 0 5.6 3.6 4 6.9-2.1 4.4-9.4 8.8-9.4 8.8z"/>',
+  star:'<path fill="currentColor" d="m12 2.6 2.9 5.9 6.4.9-4.6 4.5 1.1 6.4L12 17.3l-5.8 3 1.1-6.4-4.6-4.5 6.4-.9z"/>',
+  lock:'<path fill="none" stroke="currentColor" stroke-width="2.4" d="M7.5 10.5V7.6a4.5 4.5 0 0 1 9 0v2.9"/><rect x="5" y="10.5" width="14" height="10.5" rx="2.5" fill="currentColor"/>',
+  check:'<path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="m5 12.6 4.6 4.6L19.4 7.4"/>',
+  x:'<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/>',
+  play:'<path fill="currentColor" d="M8 4.8v14.4c0 .8.9 1.3 1.6.9l11-7.2c.6-.4.6-1.4 0-1.8l-11-7.2c-.7-.4-1.6.1-1.6.9z"/>',
+  stop:'<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/>',
+  speaker:'<path fill="currentColor" d="M3.5 9.2v5.6h4l5 4.2V5l-5 4.2z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/>',
+  note:'<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M9 18V5.5l11-2.2v12.4"/><circle cx="6.2" cy="18" r="3" fill="currentColor"/><circle cx="17.2" cy="15.7" r="3" fill="currentColor"/>',
+  dumbbell:'<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>',
+  trophy:'<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M7.5 3.5h9v5.8a4.5 4.5 0 0 1-9 0zM7.5 5.5H4.5a3.2 3.2 0 0 0 3.4 4.4M16.5 5.5h3a3.2 3.2 0 0 1-3.4 4.4M12 13.8V17M8 20.5h8M9.5 17h5"/>',
+  hat:'<path fill="currentColor" d="M2 15.6c0 1.9 4.5 3.4 10 3.4s10-1.5 10-3.4c0-1.2-1.8-2.1-4.6-2.6V8.6c0-1.6-2.4-2.6-5.4-2.6S6.6 7 6.6 8.6V13C3.8 13.5 2 14.4 2 15.6z"/><path class="band" fill="currentColor" d="M6.6 11.2c1.4.6 3.3.9 5.4.9s4-.3 5.4-.9V13c-1.4.6-3.3.9-5.4.9s-4-.3-5.4-.9z"/>',
+  medal:'<circle cx="12" cy="14" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path fill="currentColor" d="m12 10.6 1.1 2.2 2.4.3-1.8 1.7.4 2.4-2.1-1.1-2.1 1.1.4-2.4-1.8-1.7 2.4-.3z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M8.5 8.3 6 2.5h4l2 4.5 2-4.5h4l-2.5 5.8"/>',
+  ear:'<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 9a5 5 0 1 1 10 0c0 3-2.6 3.7-3.2 6.2-.4 1.7-1.5 3.3-3.4 3.3a2.6 2.6 0 0 1-2.6-2.6M10 9.2a2 2 0 1 1 4 0c0 1.4-1.6 1.6-1.6 3"/>',
+  tuner:'<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 17a8 8 0 0 1 16 0M12 17l3.5-6"/><circle cx="12" cy="17" r="1.8" fill="currentColor"/>',
+  mix:'<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 7h3.6c2 0 3.2 1 4.2 2.6l2.3 4.8c.8 1.6 2.2 2.6 4.2 2.6h2.7M3.5 17h3.6c1.5 0 2.5-.6 3.3-1.6M14.6 8.6c.8-1 1.8-1.6 3.3-1.6h2.6M18 4.5 20.5 7 18 9.5M18 14.5l2.5 2.5-2.5 2.5"/>'
+};
+const ico=(n,cls='')=>`<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+
+/* ================= audio ================= */
+const AE={ctx:null,bus:null,sfx:null,active:new Set(),
+  ensure(){
+    if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;try{this.ctx=new AC();}catch(e){return null;}
+      const c=this.ctx, comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.2;
+      this.bus=c.createGain();this.bus.gain.value=.85;this.bus.connect(comp);comp.connect(c.destination);
+      this.sfx=c.createGain();this.sfx.gain.value=.75;this.sfx.connect(this.bus);}
+    if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    return this.ctx;
+  },
+  voice(f,t0,dur,g){
+    const c=this.ctx, o1=c.createOscillator(), o2=c.createOscillator(), mix=c.createGain(), lp=c.createBiquadFilter(), pk=c.createBiquadFilter(), env=c.createGain();
+    o1.type='sawtooth';o2.type='triangle';o1.frequency.setValueAtTime(f,t0);o2.frequency.setValueAtTime(f,t0);
+    mix.gain.value=.6;lp.type='lowpass';lp.frequency.value=2300;lp.Q.value=.4;pk.type='peaking';pk.frequency.value=700;pk.Q.value=1.1;pk.gain.value=4;
+    env.gain.setValueAtTime(0,t0);env.gain.linearRampToValueAtTime(g,t0+.07);
+    o1.connect(lp);o2.connect(mix);mix.connect(lp);lp.connect(pk);pk.connect(env);env.connect(this.bus);
+    o1.start(t0);o2.start(t0);
+    const self=this;
+    const h={stopped:false,
+      set(nf){const now=c.currentTime;o1.frequency.setTargetAtTime(nf,now,.012);o2.frequency.setTargetAtTime(nf,now,.012);},
+      stop(){if(h.stopped)return;h.stopped=true;const now=c.currentTime;
+        try{if(env.gain.cancelAndHoldAtTime)env.gain.cancelAndHoldAtTime(now);else{env.gain.cancelScheduledValues(now);env.gain.setValueAtTime(g*.6,now);}env.gain.linearRampToValueAtTime(0,now+.1);o1.stop(now+.12);o2.stop(now+.12);}catch(e){}
+        self.active.delete(h);}};
+    if(dur!=null){env.gain.setValueAtTime(g,t0+dur);env.gain.linearRampToValueAtTime(0,t0+dur+.28);o1.stop(t0+dur+.32);o2.stop(t0+dur+.32);o1.onended=()=>self.active.delete(h);}
+    this.active.add(h);
+    return h;
+  },
+  stopAll(){for(const h of [...this.active])h.stop();this.active.clear();},
+  playSpec(s){
+    const c=this.ensure();if(!c)return 0;this.stopAll();
+    const t=c.currentTime+.06;
+    if(s.kind==='mel'){s.freqs.forEach((f,i)=>this.voice(f,t+i*.85,.75,.17));return .85*s.freqs.length+.3;}
+    if(s.kind==='harm'){s.freqs.forEach(f=>this.voice(f,t,1.7,.13));return 2;}
+    if(s.kind==='chord'){const g=.42/s.freqs.length;s.freqs.forEach(f=>this.voice(f,t,1.9,g));return 2.2;}
+    if(s.kind==='ctx'){const g=.36/s.ctx.length;s.ctx.forEach(f=>this.voice(f,t,1.15,g));s.then.forEach(f=>this.voice(f,t+1.45,1.2,.17));return 3;}
+    return 0;
+  },
+  bell(f,t,dur=.8,g=.16){
+    const c=this.ctx;[[1,1],[2,.3],[3,.08],[4.16,.05]].forEach(([m,a])=>{const o=c.createOscillator(),e=c.createGain();o.type='sine';o.frequency.value=f*m;
+      e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g*a,t+.006);e.gain.exponentialRampToValueAtTime(.0001,t+dur/(m>1?m*.7:1));
+      o.connect(e);e.connect(this.sfx);o.start(t);o.stop(t+dur+.05);});
+  },
+  ok(){return S.sfx&&this.ensure();},
+  correct(combo){if(!this.ok())return;const STEP=[1,9/8,5/4,4/3,3/2,5/3,15/8,2];const b=587.33*STEP[Math.min(Math.max(combo-1,0),7)],t=this.ctx.currentTime+.01;
+    this.bell(b,t,.45,.13);this.bell(b*5/4,t+.07,.45,.13);this.bell(b*3/2,t+.14,.9,.15);},
+  ring(){if(!this.ok())return;const t=this.ctx.currentTime+.32,b=392;[1,5/4,3/2,7/4,2].forEach((r,i)=>this.bell(b*r,t+i*.06,1.6,.1));},
+  wrong(){if(!this.ok())return;const c=this.ctx,t=c.currentTime+.01;[196,186].forEach(f=>{const o=c.createOscillator(),e=c.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+.22);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(.22,t+.01);e.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(e);e.connect(this.sfx);o.start(t);o.stop(t+.3);});},
+  complete(){if(!this.ok())return;const t=this.ctx.currentTime+.05,b=261.63;[1,5/4,3/2,7/4,2].forEach((r,i)=>this.bell(b*r,t+i*.09,.5,.12));[1,5/4,3/2,2,5/2].forEach(r=>this.bell(b*r,t+.55,1.8,.085));},
+  levelUp(){if(!this.ok())return;const t=this.ctx.currentTime+.05;[1,5/4,3/2,7/4].forEach(r=>this.bell(196*r,t,.6,.1));[1,5/4,3/2,2].forEach(r=>this.bell(261.63*r,t+.5,1.9,.11));},
+  star(i){if(!this.ok())return;this.bell(784*[1,5/4,3/2][i],this.ctx.currentTime+.01,.8,.13);},
+  sparkle(){if(!this.ok())return;const t=this.ctx.currentTime+.01;[1568,1975.5,2349.3].forEach((f,i)=>this.bell(f,t+i*.07,.6,.07));},
+  tick(){if(!this.ok())return;this.bell(1400,this.ctx.currentTime+.005,.08,.04);}
+};
+
+/* ================= state ================= */
+const KEY='ring-theory-v1';
+const todayStr=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');};
+const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5);};
+function fresh(){return{v:1,xp:0,goal:150,day:{date:todayStr(),xp:0},streak:{count:0,best:0,last:null},lessons:{},tested:{},stats:{answered:0,correct:0,ear:0,num:0,tuneBest:null,bestCombo:0,lessonsDone:0,perfect:0,boss:0,practice:0,seconds:0},ach:{},sfx:true,updated:0};}
+function migrate(o){const f=fresh();o=o||{};return Object.assign(f,o,{stats:Object.assign(f.stats,o.stats||{}),streak:Object.assign(f.streak,o.streak||{}),day:Object.assign(f.day,o.day||{}),lessons:o.lessons||{},tested:o.tested||{},ach:o.ach||{}});}
+function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw)return migrate(JSON.parse(raw));}catch(e){}return fresh();}
+let S=loadLocal();
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function save(){S.updated=Date.now();saveLocal();queueCloud();}
+
+const lid=(ui,li)=>`u${ui+1}-${li+1}`;
+const rec=id=>S.lessons[id]||(S.lessons[id]={stars:0,done:false,n:0,ok:0,last:null});
+const peek=id=>S.lessons[id]||{stars:0,done:false,n:0,ok:0,last:null};
+const unitComplete=ui=>UNITS[ui].lessons.every((_,li)=>peek(lid(ui,li)).done);
+function unitUnlocked(ui){if(ui===0||S.tested[ui])return true;if(unitComplete(ui-1))return true;return UNITS[ui].lessons.some((_,li)=>peek(lid(ui,li)).done);}
+function lessonUnlocked(ui,li){if(!unitUnlocked(ui))return false;return li===0||peek(lid(ui,li-1)).done||peek(lid(ui,li)).done;}
+function nextLesson(){for(let ui=0;ui<UNITS.length;ui++)for(let li=0;li<UNITS[ui].lessons.length;li++)if(lessonUnlocked(ui,li)&&!peek(lid(ui,li)).done)return{ui,li};return null;}
+function genOwner(ui,g){const li=UNITS[ui].lessons.findIndex(l=>!l.boss&&l.g.includes(g));return lid(ui,li<0?0:li);}
+
+const LT=L=>150*(L-1)+40*(L-1)*(L-2);
+function levelOf(xp){let L=1;while(xp>=LT(L+1))L++;return{L,into:xp-LT(L),need:LT(L+1)-LT(L)};}
+const RANKS=['Pitch Pipe Toter','Warm-Up Singer','Woodshedder','Tag Singer','Chord Locker','Section Leader','Ring Seeker','Overtone Chaser','District Contender','District Champ','International Medalist','Hall of Famer'];
+const rankOf=L=>RANKS[Math.min(L-1,RANKS.length-1)];
+function dayXP(){return S.day.date===todayStr()?S.day.xp:0;}
+function addXP(n){const t=todayStr();if(S.day.date!==t)S.day={date:t,xp:0};S.day.xp+=n;S.xp+=n;}
+function touchStreak(){const t=todayStr();if(S.streak.last===t)return;S.streak.count=(S.streak.last&&dayNum(t)-dayNum(S.streak.last)===1)?S.streak.count+1:1;S.streak.last=t;S.streak.best=Math.max(S.streak.best,S.streak.count);}
+function streakNow(){if(!S.streak.last)return 0;return dayNum(todayStr())-dayNum(S.streak.last)<=1?S.streak.count:0;}
+function strength(r){if(!r.last)return .25;const days=dayNum(todayStr())-dayNum(r.last);const acc=r.n?r.ok/r.n:1;return Math.max(.1,Math.min(1,(1-days/21)*(.55+.45*acc)));}
+
+const ACH=[
+  {id:'first',name:'First Note',desc:'Finish your first lesson'},
+  {id:'perfect',name:'Clean Sweep',desc:'Finish a lesson with no mistakes'},
+  {id:'combo10',name:'On a Roll',desc:'Get 10 right in a row'},
+  {id:'combo25',name:'Unstoppable',desc:'Get 25 right in a row'},
+  {id:'streak3',name:'Three-Day Tag',desc:'Keep a 3-day streak'},
+  {id:'streak7',name:'Weekly Woodshed',desc:'Keep a 7-day streak'},
+  {id:'streak30',name:'Month of Mornings',desc:'Keep a 30-day streak'},
+  {id:'boss',name:'Boss Chord',desc:'Beat a unit boss'},
+  {id:'lock',name:'Locked In',desc:'Tune a chord within 3 cents'},
+  {id:'lock1',name:'Golden Ear',desc:'Tune a chord within 1 cent'},
+  {id:'ear50',name:'Ear Worm',desc:'Answer 50 ear questions right'},
+  {id:'math100',name:'Mathemusician',desc:'Answer 100 number questions right'},
+  {id:'jump',name:'Skip to the Tag',desc:'Pass a jump-ahead test'},
+  {id:'unit7',name:'Full Circle',desc:'Finish Circle Progressions'},
+  {id:'all',name:'Hall of Fame',desc:'Finish every unit'},
+  {id:'xp1000',name:'Thousand-Watt Ring',desc:'Earn 1,000 XP'},
+  {id:'xp5000',name:'Overtone Overload',desc:'Earn 5,000 XP'},
+  {id:'night',name:'Afterglow',desc:'Finish a lesson after 10 p.m.'},
+  {id:'clutch',name:'Last Breath',desc:'Finish a lesson on your last heart'},
+  {id:'practice',name:'Woodshed Regular',desc:'Finish 5 practice sessions'}
+];
+function checkAch(ctx={}){
+  const got=[];const give=id=>{if(!S.ach[id]){S.ach[id]=Date.now();got.push(ACH.find(a=>a.id===id));}};
+  const st=S.stats;
+  if(st.lessonsDone>=1)give('first');if(st.perfect>=1)give('perfect');
+  if(st.bestCombo>=10)give('combo10');if(st.bestCombo>=25)give('combo25');
+  if(S.streak.best>=3)give('streak3');if(S.streak.best>=7)give('streak7');if(S.streak.best>=30)give('streak30');
+  if(st.boss>=1)give('boss');
+  if(st.tuneBest!=null&&st.tuneBest<=3)give('lock');if(st.tuneBest!=null&&st.tuneBest<=1)give('lock1');
+  if(st.ear>=50)give('ear50');if(st.num>=100)give('math100');
+  if(Object.keys(S.tested).length)give('jump');
+  if(unitComplete(6))give('unit7');if(UNITS.every((_,i)=>unitComplete(i)))give('all');
+  if(S.xp>=1000)give('xp1000');if(S.xp>=5000)give('xp5000');
+  if(ctx.night)give('night');if(ctx.clutch)give('clutch');
+  if(st.practice>=5)give('practice');
+  return got;
+}
+
+/* ================= accounts & sync (Supabase) ================= */
+const SUPABASE_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm';
+const CFG=window.RT_CONFIG||{};
+const CLOUD={client:null,user:null,busy:false,dirty:false,timer:null,status:'local',leaving:false};
+const SYNC_TEXT={
+  local:'Playing as a guest. Progress is saved on this device only.',
+  syncing:'Syncing to your account…',
+  synced:'Progress is saved to your account and follows you to any device.',
+  offline:'Can’t reach the server. Progress is saved here and syncs when you’re back online.',
+  unavailable:'Accounts aren’t reachable right now. Progress is saved on this device.'
+};
+function setSync(st){CLOUD.status=st;const n=document.getElementById('syncStatus');if(n)n.textContent=SYNC_TEXT[st];}
+function rerender(){renderChrome();if(stageEl.hidden&&sheetEl.hidden)renderView();}
+async function initCloud(){
+  if(!CFG.supabaseUrl||!CFG.supabaseKey){setSync('unavailable');return;}
+  try{
+    const mod=await import(SUPABASE_JS);
+    CLOUD.client=mod.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  }catch(e){setSync('unavailable');rerender();return;}
+  CLOUD.client.auth.onAuthStateChange((event,session)=>{
+    const u=session?session.user:null, prev=CLOUD.user;
+    CLOUD.user=u;
+    if(event==='SIGNED_OUT'){setTimeout(onSignedOut,0);return;}
+    if(u&&(!prev||prev.id!==u.id))setTimeout(pullAndMerge,0);
+    else if(!u){setSync('local');setTimeout(rerender,0);}
+  });
+}
+function onSignedOut(){
+  if(CLOUD.leaving){const keep={sfx:S.sfx,goal:S.goal};S=fresh();Object.assign(S,keep);saveLocal();CLOUD.leaving=false;}
+  CLOUD.dirty=false;setSync('local');rerender();
+}
+function mergeStates(a,b){
+  const m=migrate(JSON.parse(JSON.stringify(a))), t=todayStr();
+  m.xp=(a.xp||0)+(b.xp||0);
+  m.day={date:t,xp:(a.day&&a.day.date===t?a.day.xp:0)+(b.day&&b.day.date===t?b.day.xp:0)};
+  for(const [id,r] of Object.entries(b.lessons||{})){const x=m.lessons[id]||{stars:0,done:false,n:0,ok:0,last:null};
+    m.lessons[id]={stars:Math.max(x.stars||0,r.stars||0),done:!!(x.done||r.done),n:(x.n||0)+(r.n||0),ok:(x.ok||0)+(r.ok||0),last:[x.last,r.last].filter(Boolean).sort().pop()||null};}
+  Object.assign(m.tested,b.tested||{});
+  for(const [k,v] of Object.entries(b.ach||{}))m.ach[k]=m.ach[k]?Math.min(m.ach[k],v):v;
+  const sa=m.stats,sb=b.stats||{};
+  ['answered','correct','ear','num','lessonsDone','perfect','boss','practice','seconds'].forEach(k=>sa[k]=(sa[k]||0)+(sb[k]||0));
+  sa.bestCombo=Math.max(sa.bestCombo||0,sb.bestCombo||0);
+  const tb=[sa.tuneBest,sb.tuneBest].filter(x=>x!=null);sa.tuneBest=tb.length?Math.min(...tb):null;
+  const sB=b.streak||{};
+  if(sB.last&&(!m.streak.last||sB.last>m.streak.last)){
+    const joined=m.streak.last&&dayNum(sB.last)-dayNum(m.streak.last)===sB.count;
+    const count=joined?m.streak.count+sB.count:sB.count;
+    m.streak={count,best:Math.max(m.streak.best||0,sB.best||0,count),last:sB.last};
+  }
+  else m.streak.best=Math.max(m.streak.best||0,sB.best||0);
+  return m;
+}
+async function pullAndMerge(){
+  const c=CLOUD.client,u=CLOUD.user;if(!c||!u)return;
+  setSync('syncing');
+  let res;try{res=await c.from('progress').select('state').eq('user_id',u.id).maybeSingle();}catch(e){res={error:e};}
+  if(res.error){setSync('offline');rerender();return;}
+  const rs=res.data&&res.data.state&&res.data.state.v?migrate(res.data.state):null;
+  const guestPlay=!S.owner&&S.updated>0&&(S.xp>0||Object.keys(S.lessons).length>0);
+  if(!rs){
+    if(S.owner&&S.owner!==u.id){const keep={sfx:S.sfx,goal:S.goal};S=fresh();Object.assign(S,keep);}
+    S.owner=u.id;S.updated=Date.now();saveLocal();await pushNow();
+  }else if(guestPlay){
+    S=mergeStates(rs,S);S.owner=u.id;S.updated=Date.now();saveLocal();await pushNow();
+    toast('Progress saved','Your guest play is now on your account');
+  }else if(S.owner!==u.id||(rs.updated||0)>=(S.updated||0)){
+    S=rs;S.owner=u.id;saveLocal();setSync('synced');
+  }else await pushNow();
+  rerender();
+}
+async function pushNow(){
+  const c=CLOUD.client,u=CLOUD.user;if(!c||!u)return;
+  if(CLOUD.busy){CLOUD.dirty=true;return;}
+  CLOUD.busy=true;CLOUD.dirty=false;setSync('syncing');
+  let error=null;
+  try{({error}=await c.from('progress').upsert({user_id:u.id,state:JSON.parse(JSON.stringify(S))}));}catch(e){error=e;}
+  CLOUD.busy=false;
+  if(error){CLOUD.dirty=true;setSync('offline');return;}
+  setSync('synced');
+  if(CLOUD.dirty)pushNow();
+}
+function queueCloud(){if(!CLOUD.user)return;CLOUD.dirty=true;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(pushNow,1200);}
+function onForeground(){
+  if(!CLOUD.user||!stageEl.hidden)return;
+  if(CLOUD.dirty)pushNow();else pullAndMerge();
+}
+const AUTH_ERR={
+  email_address_not_authorized:'This address can’t receive codes yet. The app’s email sending is still in test mode.',
+  over_email_send_rate_limit:'Too many codes were sent. Wait a few minutes, then try again.',
+  over_request_rate_limit:'Too many tries. Wait a minute, then try again.',
+  otp_expired:'That code is wrong or has expired. Check the latest email or send a new code.',
+  validation_failed:'That doesn’t look like a valid email address.'
+};
+const authMsg=e=>(e&&AUTH_ERR[e.code])||(e&&e.status===429?AUTH_ERR.over_email_send_rate_limit:'')||(e&&e.message)||'Something went wrong. Try again.';
+function openSignIn(){
+  if(!CLOUD.client){toast('Can’t sign in right now','Check your connection');return;}
+  let step='email',email='';
+  openSheet(`<p class="eyebrow">Save your progress</p><h2>Sign in with email</h2><p>We’ll email you a code. No password needed, and it works the same for new and returning singers.</p>
+    <form class="auth" id="authForm" novalidate>
+      <label class="field" id="emailField"><span>Email</span><input id="authEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required placeholder="you@example.com"></label>
+      <label class="field" id="codeField" hidden><span>Code from the email</span><input id="authCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>
+      <p class="auth-msg" id="authMsg" role="status"></p>
+      <button class="btn btn-primary btn-block" type="submit" id="authGo">Email me a code</button>
+      <button class="linkish" type="button" id="authBack" hidden>Use a different email</button>
+      <button class="btn btn-ghost btn-block" type="button" data-close>Not now</button>
+    </form>`,b=>{
+    const form=$('#authForm',b),go=$('#authGo',b),msg=$('#authMsg',b),em=$('#authEmail',b),code=$('#authCode',b);
+    const say=(t,err)=>{msg.textContent=t;msg.classList.toggle('err',!!err);};
+    const toEmail=()=>{step='email';$('#codeField',b).hidden=true;$('#emailField',b).hidden=false;$('#authBack',b).hidden=true;go.textContent='Email me a code';say('');em.focus();};
+    $('#authBack',b).onclick=toEmail;
+    setTimeout(()=>em.focus(),60);
+    form.onsubmit=async ev=>{
+      ev.preventDefault();if(go.disabled)return;
+      go.disabled=true;
+      try{
+        if(step==='email'){
+          email=em.value.trim().toLowerCase();
+          if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say(AUTH_ERR.validation_failed,true);return;}
+          say('Sending…');
+          const {error}=await CLOUD.client.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+          if(error){say(authMsg(error),true);return;}
+          step='code';$('#emailField',b).hidden=true;$('#codeField',b).hidden=false;$('#authBack',b).hidden=false;go.textContent='Sign in';
+          say('');msg.textContent='';const t=document.createElement('span');t.textContent=`We sent a code to ${email}. It can take a minute to arrive.`;msg.append(t);
+          code.value='';code.focus();
+        }else{
+          const token=code.value.replace(/\D/g,'');
+          if(token.length<6){say('Enter the code from the email.',true);return;}
+          say('Checking…');
+          let {error}=await CLOUD.client.auth.verifyOtp({email,token,type:'email'});
+          if(error&&error.code==='otp_expired'){const r2=await CLOUD.client.auth.verifyOtp({email,token,type:'signup'});if(!r2.error)error=null;}
+          if(error){say(authMsg(error),true);return;}
+          closeSheet();toast('Signed in','Your progress now syncs');AE.sparkle();
+        }
+      }catch(e){say(authMsg(e),true);}
+      finally{go.disabled=false;}
+    };
+  });
+}
+async function signOut(){
+  if(!CLOUD.client)return;
+  if(CLOUD.dirty){clearTimeout(CLOUD.timer);await pushNow();}
+  CLOUD.leaving=true;
+  const {error}=await CLOUD.client.auth.signOut();
+  if(error){CLOUD.leaving=false;await CLOUD.client.auth.signOut({scope:'local'});CLOUD.leaving=true;onSignedOut();}
+  toast('Signed out','Progress stays safe on your account');
+}
+async function deleteAccount(){
+  const {error}=await CLOUD.client.rpc('delete_my_account');
+  if(error){toast('Couldn’t delete the account',authMsg(error));return;}
+  CLOUD.leaving=true;clearTimeout(CLOUD.timer);CLOUD.dirty=false;
+  await CLOUD.client.auth.signOut({scope:'local'});
+  toast('Account deleted','Your progress was erased');
+}
+
+/* ================= DOM helpers ================= */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+const stageEl=$('#stage'), viewEl=$('#view'), sheetEl=$('#sheet');
+const reduced=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const nf=n=>Number(n).toLocaleString('en-US');
+let TAB='learn';
+
+/* ================= chrome & tabs ================= */
+function renderChrome(){
+  const st=streakNow();
+  $('#chipStreak').innerHTML=ico('flame')+st;$('#chipStreak').classList.toggle('is-cold',st===0||S.streak.last!==todayStr());
+  $('#chipStreak').title=st?`${st}-day streak`:'Start a streak today';
+  $('#chipXp').innerHTML=ico('bolt')+nf(S.xp);
+}
+const TABS={learn:['note','Learn'],practice:['dumbbell','Practice'],trophies:['trophy','Trophies']};
+$$('.tab').forEach(b=>{const [i,l]=TABS[b.dataset.tab];b.innerHTML=ico(i)+`<span>${l}</span>`;b.onclick=()=>{TAB=b.dataset.tab;renderView();window.scrollTo({top:0});};});
+function renderView(){
+  $$('.tab').forEach(b=>{if(b.dataset.tab===TAB)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  if(TAB==='learn')renderLearn();else if(TAB==='practice')renderPractice();else renderTrophies();
+  renderChrome();
+}
+
+/* ================= learn view ================= */
+function pipeRing(frac){
+  const R=38,cx=48,cy=48,on=Math.min(12,Math.floor(Math.min(1,frac)*12+1e-9));
+  let s='<svg class="pipe-svg" viewBox="0 0 96 96" aria-hidden="true">';
+  for(let i=0;i<12;i++){const a0=(-90+i*30+3)*Math.PI/180,a1=(-90+i*30+27)*Math.PI/180;
+    s+=`<path class="seg ${i<on?'on':''}" d="M${(cx+R*Math.cos(a0)).toFixed(2)} ${(cy+R*Math.sin(a0)).toFixed(2)} A${R} ${R} 0 0 1 ${(cx+R*Math.cos(a1)).toFixed(2)} ${(cy+R*Math.sin(a1)).toFixed(2)}"/>`;}
+  return s+'</svg>';
+}
+const ZIG=[0,44,66,44,0,-44,-66,-44];
+function renderLearn(){
+  const lv=levelOf(S.xp), dx=dayXP(), nx=nextLesson();
+  const nxL=nx?UNITS[nx.ui].lessons[nx.li]:null;
+  let h=`<section class="hero" aria-label="Your progress">
+    <div class="hero-top">
+      <div style="min-width:0">
+        <p class="eyebrow">Level ${lv.L}</p>
+        <p class="rank">${rankOf(lv.L)}</p>
+        <div class="track" role="progressbar" aria-valuenow="${lv.into}" aria-valuemax="${lv.need}" aria-label="XP to next level"><div class="pole-fill" style="width:${(lv.into/lv.need*100).toFixed(1)}%"></div></div>
+        <div class="xpnums">${nf(lv.into)} / ${nf(lv.need)} XP to level ${lv.L+1}</div>
+      </div>
+      <div class="pipe ${dx>=S.goal?'goal-met':''}" title="Daily goal">${pipeRing(dx/S.goal)}<div class="pipe-center"><b>${nf(dx)}</b><span>of ${S.goal} XP<br>today</span></div></div>
+    </div>
+    <button class="btn btn-primary btn-block" id="continueBtn" type="button">${ico('play')}${nxL?'Continue: '+nxL.t:'Daily Mix'}</button>
+  </section>${(!CLOUD.user&&CLOUD.client&&S.xp>0&&S.nudgeOff!==todayStr())?`<div class="nudge"><div><b>Save your progress</b><p>Sign in with your email to keep your XP and streak on every device.</p></div><div class="nudge-actions"><button class="btn btn-small btn-primary" type="button" id="nudgeGo">Sign in</button><button class="icon-btn" type="button" id="nudgeX" aria-label="Hide until tomorrow">${ico('x')}</button></div></div>`:''}<div class="units">`;
+  UNITS.forEach((U,ui)=>{
+    const open=unitUnlocked(ui), done=U.lessons.filter((_,li)=>peek(lid(ui,li)).done).length;
+    h+=`<article class="unit ${open?'':'is-locked'}" id="unit-${ui}"><header class="unit-head">
+      <div class="unit-meta"><span>Unit ${ui+1} · Week ${U.week}</span><span>${done}/${U.lessons.length}</span></div>
+      <h2 class="unit-title">${U.title}</h2><p class="unit-blurb">${U.blurb}</p>
+      ${!open?`<button class="btn btn-small btn-ghost" type="button" data-jump="${ui}">Jump here</button>`:''}
+    </header><ol class="path">`;
+    U.lessons.forEach((L,li)=>{
+      const r=peek(lid(ui,li)), ok=lessonUnlocked(ui,li), cur=nx&&nx.ui===ui&&nx.li===li;
+      const state=r.done?'done':ok?'open':'locked';
+      const icon=L.boss?'hat':r.done?'check':ok?'play':'lock';
+      h+=`<li class="node-wrap" style="--x:${ZIG[li%ZIG.length]}px">
+        ${cur?'<span class="start-tip">START</span>':''}
+        <button class="node ${state} ${L.boss?'boss':''} ${cur?'current':''}" type="button" data-u="${ui}" data-l="${li}" aria-label="${L.t}${r.done?', completed':ok?'':', locked'}">${ico(icon)}</button>
+        <span class="node-label">${L.t}</span>
+        <span class="node-stars">${r.done?[0,1,2].map(i=>ico('star',i<r.stars?'':'off')).join(''):''}</span>
+      </li>`;
+    });
+    h+='</ol></article>';
+  });
+  h+='</div>';
+  viewEl.innerHTML=h;
+  $('#continueBtn').onclick=()=>{AE.ensure();if(nx)startLesson(nx.ui,nx.li);else startPractice('mix');};
+  const ng=$('#nudgeGo');if(ng){ng.onclick=openSignIn;$('#nudgeX').onclick=()=>{S.nudgeOff=todayStr();saveLocal();renderLearn();};}
+  $$('.node',viewEl).forEach(b=>b.onclick=()=>{AE.ensure();openLessonSheet(+b.dataset.u,+b.dataset.l);});
+  $$('[data-jump]',viewEl).forEach(b=>b.onclick=()=>openJumpSheet(+b.dataset.jump));
+}
+
+/* ================= sheets ================= */
+function openSheet(html,bind){
+  $('#sheetBody').innerHTML=html;sheetEl.hidden=false;
+  $$('[data-close]',sheetEl).forEach(x=>x.onclick=closeSheet);
+  if(bind)bind($('#sheetBody'));
+  const f=$('#sheetBody input, #sheetBody button');if(f)f.focus({preventScroll:true});
+}
+function closeSheet(){sheetEl.hidden=true;$('#sheetBody').innerHTML='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheetEl.hidden)closeSheet();});
+function openLessonSheet(ui,li){
+  const U=UNITS[ui],L=U.lessons[li],r=peek(lid(ui,li)),ok=lessonUnlocked(ui,li);
+  const n=L.n||(L.boss?12:10);
+  if(!ok){
+    openSheet(`<p class="eyebrow">Unit ${ui+1} · Week ${U.week}</p><h2>${L.t}</h2><p>${!unitUnlocked(ui)?'This unit is locked. Finish the unit before it, or take the jump-ahead test.':'Finish the lesson before this one to unlock it.'}</p>
+      <div class="row">${!unitUnlocked(ui)?`<button class="btn btn-primary" type="button" id="sjump">Jump here</button>`:''}<button class="btn btn-ghost" type="button" data-close ${unitUnlocked(ui)?'style="grid-column:1/-1"':''}>Close</button></div>`,
+      b=>{const j=$('#sjump',b);if(j)j.onclick=()=>{closeSheet();openJumpSheet(ui);};});
+    return;
+  }
+  openSheet(`<p class="eyebrow">Unit ${ui+1} · ${U.title}</p><h2>${L.t}</h2><p>${L.d}.</p>
+    <div class="sheet-badges"><span class="badge">${n} questions</span>${L.boss?'<span class="badge brass">Boss · +40 XP bonus</span>':''}<span class="badge">${ico('heart')} 3 hearts</span>${r.done?`<span class="badge brass">${[0,1,2].map(i=>ico('star',i<r.stars?'':'off')).join('')}</span>`:''}</div>
+    <div class="row"><button class="btn btn-primary" type="button" id="sgo">${r.done?'Play again':'Start'}</button><button class="btn btn-ghost" type="button" data-close>Not now</button></div>`,
+    b=>{$('#sgo',b).onclick=()=>{closeSheet();startLesson(ui,li);};});
+}
+function openJumpSheet(ui){
+  openSheet(`<p class="eyebrow">Jump ahead</p><h2>Skip to Unit ${ui+1}: ${UNITS[ui].title}?</h2><p>Pass a 10-question test on Units 1–${ui} with 3 hearts. Pass it and everything before this unit is marked complete; you can still go back for stars.</p>
+    <div class="row"><button class="btn btn-primary" type="button" id="sgo">Take the test</button><button class="btn btn-ghost" type="button" data-close>Not now</button></div>`,
+    b=>{$('#sgo',b).onclick=()=>{closeSheet();startTest(ui);};});
+}
+
+/* ================= practice view ================= */
+function doneLessons(){const out=[];UNITS.forEach((U,ui)=>U.lessons.forEach((L,li)=>{if(!L.boss&&peek(lid(ui,li)).done)out.push({ui,li,L,id:lid(ui,li)});}));return out;}
+function renderPractice(){
+  const dl=doneLessons(), ear=dl.some(x=>x.L.g.some(g=>EAR_GENS.has(g))), tune=dl.some(x=>x.L.g.some(g=>TUNE_GENS.has(g)));
+  const card=(id,icon,title,desc,on,why)=>`<div class="pcard ${on?'':'is-off'}"><div class="pcard-ico">${ico(icon)}</div><div style="min-width:0"><h3>${title}</h3><p>${on?desc:why}</p></div><button class="btn btn-small btn-primary" type="button" data-prac="${id}" ${on?'':'disabled'}>Start</button></div>`;
+  let h=`<h2 class="view-title">Practice</h2><p class="view-sub">Keep skills sharp. Practice has no hearts, so mistakes are free.</p><div class="cards">
+    ${card('mix','mix','Daily Mix','10 questions, weakest skills first',dl.length>0,'Finish a lesson to unlock')}
+    ${card('ear','ear','Ear Gym','Intervals, chord colors and chord tones by ear',ear,'Unlocks with your first ear lesson')}
+    ${card('tune','tuner','Tuning Room','Lock 3rds, 5ths and 7ths in a barbershop 7th',tune,'Unlocks with “Lock the Chord” in Unit 5')}
+  </div><h3 class="section-title">Skill strength <small>${dl.length} skill${dl.length===1?'':'s'}</small></h3>`;
+  if(!dl.length) h+='<div class="empty">Skills you finish show up here. Strength fades over about three weeks without practice.</div>';
+  else{
+    const rows=dl.map(x=>({x,s:strength(peek(x.id))})).sort((a,b)=>a.s-b.s);
+    h+='<ul class="skills">'+rows.map(({x,s})=>{const bars=Math.max(1,Math.ceil(s*4));const r=peek(x.id);
+      return `<li class="skill"><div style="min-width:0"><b>${x.L.t}</b><span>Unit ${x.ui+1} · ${r.n?Math.round(r.ok/r.n*100)+'% right':'no answers yet'}</span></div><div class="bars ${bars<=2?'weak':''}" aria-label="Strength ${bars} of 4">${[0,1,2,3].map(i=>`<i class="${i<bars?'on':''}"></i>`).join('')}</div><button class="btn btn-small btn-ghost" type="button" data-skill="${x.ui}-${x.li}">Practice</button></li>`;}).join('')+'</ul>';
+  }
+  viewEl.innerHTML=h;
+  $$('[data-prac]',viewEl).forEach(b=>b.onclick=()=>{AE.ensure();startPractice(b.dataset.prac);});
+  $$('[data-skill]',viewEl).forEach(b=>b.onclick=()=>{AE.ensure();const [u,l]=b.dataset.skill.split('-').map(Number);startPractice('skill',u,l);});
+}
+
+/* ================= trophies view ================= */
+function renderTrophies(){
+  const lv=levelOf(S.xp), st=S.stats, acc=st.answered?Math.round(st.correct/st.answered*100):0;
+  const done=Object.values(S.lessons).filter(r=>r.done).length, total=UNITS.reduce((a,u)=>a+u.lessons.length,0);
+  const got=ACH.filter(a=>S.ach[a.id]).length;
+  let h=`<h2 class="view-title">Trophies</h2><p class="view-sub">${rankOf(lv.L)} · level ${lv.L}</p>
+  <div class="stats">
+    <div class="stat"><b>${nf(S.xp)}</b><span>Total XP</span></div>
+    <div class="stat"><b>${streakNow()}</b><span>Day streak · best ${S.streak.best}</span></div>
+    <div class="stat"><b>${done}/${total}</b><span>Lessons done</span></div>
+    <div class="stat"><b>${acc}%</b><span>Accuracy</span></div>
+    <div class="stat"><b>${st.bestCombo}</b><span>Best combo</span></div>
+    <div class="stat"><b>${st.tuneBest==null?'—':fmt(st.tuneBest)+'¢'}</b><span>Closest lock</span></div>
+  </div>
+  <h3 class="section-title">Achievements <small>${got}/${ACH.length}</small></h3>
+  <div class="achs">${ACH.map(a=>`<div class="ach ${S.ach[a.id]?'':'is-locked'}"><span class="medal">${ico('medal')}</span><b>${a.name}</b><span>${a.desc}</span></div>`).join('')}</div>
+  <h3 class="section-title">Settings</h3>
+  <div class="settings">
+    <div class="setting"><div><b>Sound effects</b><p>Chimes for right answers, combos and level-ups. Lesson audio always plays.</p></div><button class="switch" type="button" role="switch" id="sfxSw" aria-checked="${S.sfx}" aria-label="Sound effects"></button></div>
+    <div class="setting"><div><b>Daily goal</b><p>XP per day to fill the pitch pipe.</p></div><div class="seg-ctl" id="goalCtl">${[[50,'Casual'],[150,'Regular'],[300,'Serious'],[500,'Intense']].map(([v,l])=>`<button type="button" data-goal="${v}" aria-pressed="${S.goal===v}">${l} · ${v}</button>`).join('')}</div></div>
+    <div class="setting" id="acctSetting"><div style="min-width:0"><b>Account</b>${CLOUD.user?'<p>Signed in as <span class="acct-email" id="acctEmail"></span></p>':''}<p id="syncStatus">${SYNC_TEXT[CLOUD.status]}</p></div><div class="setting-actions">${CLOUD.user?'<button class="btn btn-small btn-ghost" type="button" id="signOutBtn">Sign out</button>':`<button class="btn btn-small btn-primary" type="button" id="signInBtn" ${CLOUD.client?'':'disabled'}>Sign in</button>`}</div></div>
+    <div class="setting"><div><b>Start over</b><p>Erase all XP, lessons, streaks and achievements.</p></div><button class="btn btn-small btn-ghost" type="button" id="resetBtn">Reset</button></div>
+  </div>`;
+  if(CLOUD.user)h+=`<div class="settings" style="margin-top:10px"><div class="setting"><div><b>Delete account</b><p>Permanently remove your account and its saved progress.</p></div><button class="btn btn-small btn-ghost" type="button" id="delAcctBtn">Delete</button></div></div>`;
+  viewEl.innerHTML=h;
+  if(CLOUD.user)$('#acctEmail').textContent=CLOUD.user.email||'';
+  const si=$('#signInBtn');if(si)si.onclick=openSignIn;
+  const so=$('#signOutBtn');if(so)so.onclick=()=>openSheet(`<h2>Sign out?</h2><p>Your progress stays on your account. This device goes back to a fresh guest profile.</p><div class="row"><button class="btn btn-primary" type="button" id="sgo">Sign out</button><button class="btn btn-ghost" type="button" data-close>Cancel</button></div>`,b=>{$('#sgo',b).onclick=()=>{closeSheet();signOut();};});
+  const da=$('#delAcctBtn');if(da)da.onclick=()=>openSheet(`<h2>Delete your account?</h2><p>This permanently deletes your account and all saved progress on every device. It can’t be undone.</p><div class="row"><button class="btn btn-bad" type="button" id="sgo">Delete</button><button class="btn btn-ghost" type="button" data-close>Keep it</button></div>`,b=>{$('#sgo',b).onclick=()=>{closeSheet();deleteAccount();};});
+  $('#sfxSw').onclick=()=>{S.sfx=!S.sfx;save();$('#sfxSw').setAttribute('aria-checked',S.sfx);if(S.sfx)AE.correct(3);};
+  $$('[data-goal]').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.goal;save();$$('[data-goal]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+  $('#resetBtn').onclick=()=>openSheet(`<h2>Erase all progress?</h2><p>This clears XP, lessons, streaks and achievements${CLOUD.user?' on every device':''}. It can’t be undone.</p><div class="row"><button class="btn btn-bad" type="button" id="sgo">Erase</button><button class="btn btn-ghost" type="button" data-close>Keep it</button></div>`,b=>{$('#sgo',b).onclick=()=>{const keep={sfx:S.sfx,goal:S.goal,owner:S.owner};S=fresh();Object.assign(S,keep);save();closeSheet();TAB='learn';renderView();toast('Progress erased','Fresh start');};});
+}
+
+/* ================= staff rendering ================= */
+let CLEF_M=null;
+function measureClefs(){
+  try{const cv=document.createElement('canvas').getContext('2d');const m={};
+    for(const [k,ch] of [['treble','\u{1D11E}'],['bass','\u{1D122}']]){cv.font='100px "Noto Music"';const t=cv.measureText(ch);
+      if(!(t.actualBoundingBoxAscent+t.actualBoundingBoxDescent>10))return null;
+      m[k]={asc:t.actualBoundingBoxAscent,desc:t.actualBoundingBoxDescent,left:t.actualBoundingBoxLeft||0,right:t.actualBoundingBoxRight||0};}
+    return m;}catch(e){return null;}
+}
+if(document.fonts&&document.fonts.load){
+  Promise.all([document.fonts.load('100px "Noto Music"','\u{1D11E}'),document.fonts.load('100px "Noto Music"','\u{1D122}')]).then(()=>{
+    if(document.fonts.check('100px "Noto Music"','\u{1D11E}'))CLEF_M=measureClefs();
+  }).catch(()=>{});
+}
+function clefMarkup(kind,top,bot,sp){
+  const ch=kind==='bass'?'\u{1D122}':'\u{1D11E}';
+  const box=kind==='bass'?[top-.08*sp,top+3.2*sp]:[top-1.5*sp,bot+1.6*sp];
+  if(CLEF_M){const m=CLEF_M[kind],H=box[1]-box[0],fs=H/(m.asc+m.desc)*100,y=box[0]+m.asc*fs/100,x=8+m.left*fs/100;
+    return {svg:`<text class="st-clef" x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs.toFixed(1)}">${ch}</text>`,right:8+(m.left+m.right)*fs/100};}
+  return kind==='bass'?{svg:`<text class="st-clef" x="8" y="${(top+2.6*sp).toFixed(1)}" font-size="${(3.4*sp).toFixed(1)}">${ch}</text>`,right:40}
+                      :{svg:`<text class="st-clef" x="6" y="${(bot+.9*sp).toFixed(1)}" font-size="${(6.2*sp).toFixed(1)}">${ch}</text>`,right:38};
+}
+const sharpSVG=(x,y)=>`<g class="acc" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><path d="M-2.4 -10.5v22M2.4 -12v22" stroke-width="1.3"/><path d="M-5.2 -1.8 5.2 -4.6M-5.2 5.6 5.2 2.8" stroke-width="3"/></g>`;
+const flatSVG=(x,y)=>`<g class="acc" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><path d="M-3 -14.5v18" stroke-width="1.5"/><path d="M-3 3.5c3.6-1.4 7-3.4 7-6.2 0-2.4-2.6-3-4.4-1.8-1.3.9-2.2 2-2.6 3" stroke-width="1.7"/></g>`;
+function staffSVG(v){
+  const sp=12, top=40, bot=top+4*sp, multi=v.notes.length>1, W=multi?300:260, H=bot+44;
+  const bass=v.clef==='bass', ref=bass?18:30, y=dp=>bot-(dp-ref)*sp/2;
+  let s=`<svg class="staff" viewBox="0 0 ${W} ${H}" role="img" aria-label="Music staff">`;
+  for(let i=0;i<5;i++)s+=`<line class="st-line" x1="4" x2="${W-4}" y1="${top+i*sp}" y2="${top+i*sp}"/>`;
+  const cm=clefMarkup(bass?'bass':'treble',top,bot,sp);s+=cm.svg;
+  if(v.clef==='treble8')s+=`<text class="st-8" text-anchor="middle" x="${((8+cm.right)/2).toFixed(1)}" y="${(bot+2.6*sp).toFixed(1)}">8</text>`;
+  let x=Math.max(50,cm.right+10);
+  const ks=v.key||0;
+  if(ks){const seq=(ks>0?(bass?KS_SHARP_B:KS_SHARP_T):(bass?KS_FLAT_B:KS_FLAT_T)).slice(0,Math.abs(ks));seq.forEach(dp=>{s+=ks>0?sharpSVG(x,y(dp)):flatSVG(x,y(dp));x+=12;});}
+  const nx0=multi?Math.max(x+40,130):Math.max(x+46,150);
+  v.notes.forEach((n,i)=>{
+    const dp=n.oct*7+n.L, nx=nx0+i*70, ny=y(dp);
+    for(let k=ref-2;k>=dp;k-=2)s+=`<line class="st-line" x1="${nx-14}" x2="${nx+14}" y1="${y(k)}" y2="${y(k)}"/>`;
+    for(let k=ref+10;k<=dp;k+=2)s+=`<line class="st-line" x1="${nx-14}" x2="${nx+14}" y1="${y(k)}" y2="${y(k)}"/>`;
+    if(n.acc)s+=n.acc>0?sharpSVG(nx-22,ny):flatSVG(nx-22,ny);
+    s+=`<g transform="translate(${nx} ${ny}) rotate(-18)"><ellipse class="nh" rx="8.2" ry="5.8"/></g><g transform="translate(${nx} ${ny}) rotate(34)"><ellipse class="nh-hole" rx="4.6" ry="2.5"/></g>`;
+  });
+  return s+'</svg>';
+}
+function voicingHTML(v){
+  const ms=v.parts.map(p=>p.midi), lo=Math.min(...ms)-2, hi=Math.max(...ms)+2, Y=m=>150-(m-lo)/(hi-lo)*136;
+  const ab={Tenor:'T',Lead:'L',Baritone:'Br',Bass:'Bs'};
+  let lad=`<svg class="ladder" viewBox="0 0 96 160" aria-hidden="true">`;
+  for(let m=Math.ceil(lo);m<=hi;m++)if(mod(m,12)===0)lad+=`<line class="lg" x1="4" x2="92" y1="${Y(m).toFixed(1)}" y2="${Y(m).toFixed(1)}"/>`;
+  v.parts.forEach((p,i)=>{const cx=[70,46,30,54][i],cy=Y(p.midi);lad+=`<circle class="ld ${p.part==='Lead'?'lead':''} ${p.hidden?'hidden':''}" cx="${cx}" cy="${cy.toFixed(1)}" r="11"/><text x="${cx}" y="${(cy+3.2).toFixed(1)}" text-anchor="middle">${ab[p.part]}</text>`;});
+  lad+='</svg>';
+  return `<div class="voicing">${v.chord?`<div class="vchord">Chord: <b>${v.chord}</b></div>`:''}<div class="vrows">${v.parts.map(p=>`<div class="vrow ${p.part==='Lead'?'is-lead':''} ${p.hidden?'is-hidden':''}"><span class="vpart">${p.part}</span><span class="vnote">${p.hidden?'?':nstrOct(p.note)}</span></div>`).join('')}</div>${lad}<p class="vcap">Sounding pitches, top part first. The ladder shows who sits where.</p></div>`;
+}
+function renderVisual(vz){
+  const w=el('div','visual');
+  if(vz.kind==='staff')w.innerHTML=staffSVG(vz);
+  else if(vz.kind==='math')w.innerHTML=`<div class="mathblock">${vz.text}</div>`;
+  else if(vz.kind==='voicing')w.innerHTML=voicingHTML(vz);
+  return w;
+}
+
+/* ================= lesson engine ================= */
+let SES=null;
+function sigOf(q){return q.prompt+'|'+(q.correctText!=null?q.correctText:q.answer)+'|'+(q.visual?JSON.stringify(q.visual):'')+'|'+(q.audio?JSON.stringify(q.audio).slice(0,60):'')+(q.type==='tune'?q.rootHz:'');}
+function buildQuestions(cfg){
+  const out=[],seen=new Set();let bag=[];
+  for(let i=0;i<cfg.n;i++){
+    if(!bag.length)bag=shuffle(cfg.items);
+    const it=bag.pop();
+    const d=cfg.diff!=null?cfg.diff:cfg.boss?.55+.45*i/Math.max(1,cfg.n-1):i/Math.max(1,cfg.n-1);
+    let q;for(let k=0;k<8;k++){q=GEN[it.g](d);const sg=sigOf(q);if(!seen.has(sg)){seen.add(sg);break;}}
+    q.lid=it.lid;out.push(q);
+  }
+  return out;
+}
+function startLesson(ui,li){
+  const U=UNITS[ui],L=U.lessons[li];
+  const items=L.g.map(g=>({g,lid:L.boss?genOwner(ui,g):lid(ui,li)}));
+  startSession({mode:'lesson',ui,li,id:lid(ui,li),title:L.t,boss:!!L.boss,n:L.n||(L.boss?12:10),hearts:3,items});
+}
+function startTest(ui){
+  const items=[];for(let u=0;u<ui;u++)UNITS[u].lessons.forEach((L,li)=>{if(!L.boss)L.g.filter(g=>!TUNE_GENS.has(g)).forEach(g=>items.push({g,lid:lid(u,li)}));});
+  startSession({mode:'test',ui,title:`Jump to Unit ${ui+1}`,n:10,hearts:3,diff:.65,items:shuffle(items)});
+}
+function startPractice(kind,u,l){
+  const dl=doneLessons();let items=[],title='Practice',n=10;
+  if(kind==='mix'){dl.forEach(x=>{const r=peek(x.id),w=1+Math.round((1-strength(r))*4+(r.n?(1-r.ok/r.n)*4:0));x.L.g.filter(g=>!TUNE_GENS.has(g)).forEach(g=>{for(let k=0;k<w;k++)items.push({g,lid:x.id});});});title='Daily Mix';}
+  else if(kind==='ear'){dl.forEach(x=>x.L.g.filter(g=>EAR_GENS.has(g)).forEach(g=>items.push({g,lid:x.id})));title='Ear Gym';}
+  else if(kind==='tune'){const x=dl.find(x=>x.L.g.includes('u10_tuneAny'));items=[{g:x?'u10_tuneAny':'u5_tune',lid:x?x.id:'u5-4'},{g:'u5_tune',lid:'u5-4'}];if(dl.some(x=>x.L.g.includes('u10_tune7')))items.push({g:'u10_tune7',lid:'u10-1'});title='Tuning Room';n=6;}
+  else if(kind==='skill'){const L=UNITS[u].lessons[l];items=L.g.map(g=>({g,lid:lid(u,l)}));title=L.t;n=TUNE_GENS.has(L.g[0])?6:8;}
+  if(!items.length){startPractice('mix');return;}
+  startSession({mode:'practice',title,n,hearts:null,diff:kind==='skill'?null:.6,items});
+}
+function startSession(cfg){
+  AE.ensure();
+  const qs=buildQuestions(cfg);
+  SES=Object.assign({},cfg,{queue:qs.map(q=>({q,retry:false})),total:qs.length,done:0,combo:0,bestCombo:0,xp:0,mistakes:0,correct:0,answered:0,t0:Date.now(),cur:null,locked:false,fbOpen:false,keyFn:null});
+  stageEl.hidden=false;document.body.style.overflow='hidden';
+  $('#stageTitle').textContent=cfg.title;
+  $('#prog').style.width='0%';
+  renderHearts();updateCombo(false);
+  nextQ();
+}
+function renderHearts(breakIdx){
+  const h=$('#hearts');
+  if(SES.hearts==null){h.innerHTML='';return;}
+  h.innerHTML=[0,1,2].map(i=>ico('heart',(i>=SES.hearts?'lost':'')+(i===breakIdx?' breaking':''))).join('');
+  h.setAttribute('aria-label',`${SES.hearts} heart${SES.hearts===1?'':'s'} left`);
+}
+function updateCombo(bump){
+  const c=$('#combo');
+  if(SES.combo>=2){c.textContent=`${SES.combo}× combo${SES.combo>=10?' · +20':SES.combo>=5?' · +15':''}`;c.classList.add('show');if(bump){c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');}}
+  else c.classList.remove('show');
+}
+const KIND_LABEL={read:'Read',num:'Numbers',ear:'Ear',fact:'Know-how',tune:'Tune',theory:'Theory'};
+function nextQ(){
+  hideFb();AE.stopAll();
+  if(SES.done>=SES.total){finish(true);return;}
+  const item=SES.queue.shift();SES.cur=item;SES.locked=false;SES.keyFn=null;
+  const q=item.q, body=$('#qbody');body.innerHTML='';
+  const w=el('div','q');
+  w.append(el('span',`q-kind k-${item.retry?'retry':q.kind}`,item.retry?'Try again':KIND_LABEL[q.kind]||'Theory'));
+  w.append(el('h2','q-prompt',q.prompt));
+  if(q.sub)w.append(el('p','q-sub',q.sub));
+  if(q.visual)w.append(renderVisual(q.visual));
+  if(q.audio)w.append(renderPlay(q));
+  if(q.type==='mc')w.append(renderOptions(q));
+  else if(q.type==='num')w.append(renderNum(q));
+  else if(q.type==='tune')w.append(renderTune(q));
+  body.append(w);body.scrollTop=0;
+  if(q.audio)setTimeout(()=>{if(SES&&SES.cur===item)playQ(q);},380);
+}
+function playQ(q){const b=$('#playBig');const dur=AE.playSpec(q.audio);if(b&&dur){b.classList.add('is-playing');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('is-playing'),dur*1000);}}
+function renderPlay(q){
+  const w=el('div','');
+  w.innerHTML=`<div class="play-row"><button class="play-big" type="button" id="playBig" aria-label="Play the sound">${ico('speaker')}</button></div><p class="play-hint">Tap to replay · R on a keyboard</p>`;
+  $('#playBig',w).onclick=()=>playQ(q);
+  return w;
+}
+function renderOptions(q){
+  const wide=q.options.some(o=>o.replace(/<[^>]+>/g,'').length>16);
+  const g=el('div','opts'+(wide?' wide':''));
+  q.options.forEach((o,i)=>{const b=el('button','opt',`<span class="opt-key">${i+1}</span><span class="opt-text">${o}</span>`);b.type='button';b.onclick=()=>chooseOpt(q,i,b);g.append(b);});
+  SES.keyFn=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=q.options.length){const b=$$('.opt')[n-1];if(b&&!b.disabled)b.click();return true;}return false;};
+  return g;
+}
+function chooseOpt(q,i,btn){
+  if(SES.locked)return;SES.locked=true;
+  const ok=i===q.answer, bs=$$('.opt');bs.forEach(b=>b.disabled=true);
+  btn.classList.add(ok?'is-right':'is-wrong');if(!ok&&bs[q.answer])bs[q.answer].classList.add('is-right');
+  resolve(ok,q.why,ok?null:q.correctText);
+}
+function renderNum(q){
+  const w=el('div','numwrap');let val='';
+  w.innerHTML=`<div class="num-display" id="numDisp" aria-live="polite"><span id="numVal"></span><span class="num-caret"></span>${q.unit?`<span class="num-unit">${q.unit}</span>`:''}</div>
+    <div class="keypad">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button class="key" type="button" data-k="${k}" aria-label="${k==='⌫'?'Delete':k}">${k}</button>`).join('')}</div>
+    <button class="btn btn-primary btn-block" type="button" id="numCheck" disabled>Check</button>`;
+  const disp=$('#numVal',w), chk=$('#numCheck',w);
+  const press=k=>{if(SES.locked)return;if(k==='⌫')val=val.slice(0,-1);else if(k==='.'){if(!val.includes('.')&&val.length<8)val+=(val?'':'0')+'.';}else if(val.length<8)val=(val==='0'?'':val)+k;disp.textContent=val;chk.disabled=!val||val==='.';AE.tick();};
+  $$('.key',w).forEach(b=>b.onclick=()=>press(b.dataset.k));
+  const check=()=>{if(SES.locked||!val)return;SES.locked=true;const v=parseFloat(val),ok=Math.abs(v-q.answer)<=q.tol+1e-9;$('#numDisp').classList.add(ok?'is-right':'is-wrong');$$('.key').forEach(b=>b.disabled=true);chk.disabled=true;resolve(ok,q.why,ok?null:fmt(q.answer,2)+(q.unit?' '+q.unit:''));};
+  chk.onclick=check;
+  SES.keyFn=e=>{if(/^[0-9]$/.test(e.key)){press(e.key);return true;}if(e.key==='.'){press('.');return true;}if(e.key==='Backspace'){press('⌫');return true;}if(e.key==='Enter'){check();return true;}return false;};
+  return w;
+}
+function renderTune(q){
+  const w=el('div','tune');
+  w.innerHTML=`<div class="tune-voices">${q.voices.map((v,i)=>`<span class="tv ${i===q.ti?'is-you':''}">${v.n}${i===q.ti?' · you':''}</span>`).join('')}</div>
+    <div class="play-row"><button class="play-big" type="button" id="tunePlay" aria-label="Play chord">${ico('play')}</button></div>
+    <div class="tune-ctl"><button class="nudge" type="button" data-n="-1" aria-label="Lower by 1 cent">−</button><input class="tune-range" type="range" id="tuneRange" min="-60" max="60" step="0.5" value="${q.start}" aria-label="Your pitch"><button class="nudge" type="button" data-n="1" aria-label="Raise by 1 cent">+</button></div>
+    <div class="tune-scale"><span>Flatter</span><span>Sharper</span></div>
+    <div class="tune-result" id="tuneRes" hidden></div>
+    <button class="btn btn-good btn-block" type="button" id="tuneLock">Lock it in</button>`;
+  const range=$('#tuneRange',w), playB=$('#tunePlay',w);
+  let hs=null;
+  const tf=()=>q.rootHz*Math.pow(2,(q.voices[q.ti].s*100+q.center+parseFloat(range.value))/1200);
+  const stop=()=>{if(hs){hs.forEach(h=>h.stop());hs=null;}playB.innerHTML=ico('play');playB.classList.remove('is-playing');playB.setAttribute('aria-label','Play chord');};
+  const start=()=>{const c=AE.ensure();if(!c)return;AE.stopAll();const t=c.currentTime+.04,g=.1;hs=q.voices.map((v,i)=>AE.voice(i===q.ti?tf():q.rootHz*v.r,t,null,i===q.ti?.13:g));playB.innerHTML=ico('stop');playB.classList.add('is-playing');playB.setAttribute('aria-label','Stop chord');};
+  playB.onclick=()=>{if(hs)stop();else start();};
+  range.oninput=()=>{if(hs)hs[q.ti].set(tf());};
+  $$('.nudge',w).forEach(b=>b.onclick=()=>{if(SES.locked)return;range.value=Math.max(-60,Math.min(60,parseFloat(range.value)+ +b.dataset.n));range.oninput();if(!hs)start();});
+  $('#tuneLock',w).onclick=()=>{
+    if(SES.locked)return;SES.locked=true;stop();range.disabled=true;$$('.nudge').forEach(b=>b.disabled=true);playB.disabled=true;$('#tuneLock').disabled=true;
+    const you=q.center+parseFloat(range.value), err=you-q.jiOff, ok=Math.abs(err)<=q.tol;
+    const lo=q.center-60, pos=c=>((c-lo)/120*100).toFixed(1)+'%';
+    const res=$('#tuneRes');res.hidden=false;
+    res.innerHTML=`<span class="tmark ji" style="left:${pos(q.jiOff)}"><span>Just</span></span>${Math.abs(q.center)<=60?`<span class="tmark et" style="left:${pos(0)}"><span>Piano</span></span>`:''}<span class="tmark you" style="left:${pos(you)}"><span>You</span></span>`;
+    const ae=Math.abs(err);
+    if(S.stats.tuneBest==null||ae<S.stats.tuneBest)S.stats.tuneBest=Math.round(ae*10)/10;
+    q.why=`The just ${q.tone} (${TUNE_RATIO[q.tone]}) sits <b>${fmtSigned(q.jiOff)} cents</b> from the piano pitch. You landed <b>${fmt(ae)} cents ${err>0?'sharp':'flat'}</b> of it${ok?'. That’s a lock.':`; within ${q.tol} counts as locked. Listen for the slow wobble: it slows as you get close and vanishes at the lock.`}`;
+    resolve(ok,q.why,null,ok&&ae<=3?'Ringing!':null);
+  };
+  setTimeout(()=>{if(SES&&SES.cur&&SES.cur.q===q&&!SES.locked)start();},420);
+  return w;
+}
+const GOOD=['Nice!','Spot on!','That rings!','Nailed it!','Sweet!','In tune!','Yes!'], BAD=['Not quite','Close, but no','Almost'];
+function resolve(ok,why,correctText,titleOverride){
+  const s=SES,q=s.cur.q;
+  s.answered++;S.stats.answered++;
+  const r=rec(q.lid);r.n++;r.last=todayStr();
+  let gain=0;
+  if(ok){
+    s.correct++;s.done++;s.combo++;S.stats.correct++;r.ok++;
+    if(q.kind==='ear')S.stats.ear++;if(q.type==='num')S.stats.num++;
+    s.bestCombo=Math.max(s.bestCombo,s.combo);S.stats.bestCombo=Math.max(S.stats.bestCombo,s.combo);
+    gain=s.cur.retry?5:s.combo>=10?20:s.combo>=5?15:10;s.xp+=gain;
+    AE.correct(s.combo);
+    if(s.combo>0&&s.combo%5===0){AE.ring();burst(s.combo);}
+    floatXP(gain);
+  }else{
+    s.mistakes++;s.combo=0;
+    if(s.hearts!=null){s.hearts--;renderHearts(s.hearts);}
+    s.queue.push({q:s.cur.q,retry:true});
+    AE.wrong();try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}
+  }
+  $('#prog').style.width=(s.done/s.total*100)+'%';
+  updateCombo(ok);
+  const got=checkAch();got.forEach(a=>setTimeout(()=>achToast(a),600));
+  saveLocal();
+  showFb(ok,titleOverride||(ok?(s.combo>=5?`${s.combo} in a row!`:pick(GOOD)):pick(BAD)),why,correctText,gain);
+}
+function showFb(ok,title,why,correctText,gain){
+  const fb=$('#fb');fb.className='fb show '+(ok?'good':'bad');
+  $('#fbBadge').innerHTML=ico(ok?'check':'x');$('#fbTitle').textContent=title;
+  $('#fbXp').textContent=ok&&gain?`+${gain} XP`:'';
+  const a=$('#fbAnswer');if(correctText){a.hidden=false;a.innerHTML='Answer: '+correctText;}else a.hidden=true;
+  $('#fbWhy').innerHTML=why||'';
+  const b=$('#fbBtn');b.className='btn btn-block '+(ok?'btn-good':'btn-bad');
+  const out=SES.hearts!=null&&SES.hearts<=0;
+  b.textContent=out?'See results':ok&&SES.done>=SES.total?'Finish':'Continue';
+  b.onclick=()=>{if(out)finish(false);else nextQ();};
+  SES.fbOpen=true;setTimeout(()=>b.focus({preventScroll:true}),50);
+}
+function hideFb(){$('#fb').className='fb';if(SES)SES.fbOpen=false;}
+function floatXP(n){const p=$('#prog').getBoundingClientRect();const f=el('div','xp-float',`+${n} XP`);f.style.left=(p.left+p.width*Math.min(1,SES.done/SES.total)-20)+'px';f.style.top=(p.bottom+4)+'px';document.body.append(f);setTimeout(()=>f.remove(),1100);}
+function burst(n){if(reduced())return;const b=el('div','burst',`<b>${n} in a row</b><span>Combo ring</span>`);document.body.append(b);setTimeout(()=>b.remove(),1400);}
+document.addEventListener('keydown',e=>{
+  if(stageEl.hidden||!sheetEl.hidden||!SES)return;
+  if(SES.fbOpen){if(e.key==='Enter'){e.preventDefault();$('#fbBtn').click();}return;}
+  if((e.key==='r'||e.key==='R')&&SES.cur&&SES.cur.q.audio){playQ(SES.cur.q);return;}
+  if(SES.keyFn&&SES.keyFn(e))e.preventDefault();
+});
+
+function finish(passed){
+  AE.stopAll();hideFb();
+  const s=SES, secs=Math.round((Date.now()-s.t0)/1000), lvBefore=levelOf(S.xp).L, goalBefore=dayXP()>=S.goal;
+  let bonus=0,stars=null,title,sub;
+  if(passed){
+    if(s.mode==='lesson'){
+      bonus+=s.boss?40:20;if(s.mistakes===0)bonus+=20;
+      stars=s.mistakes===0?3:s.mistakes<=2?2:1;
+      const r=rec(s.id);r.done=true;r.stars=Math.max(r.stars||0,stars);r.last=todayStr();
+      S.stats.lessonsDone++;if(s.mistakes===0)S.stats.perfect++;if(s.boss)S.stats.boss++;
+      title=s.boss?'Boss beaten!':stars===3?'Flawless!':'Lesson complete!';sub=s.title;
+    }else if(s.mode==='test'){
+      bonus+=50;for(let u=0;u<s.ui;u++)UNITS[u].lessons.forEach((_,li)=>{const r=rec(lid(u,li));if(!r.done){r.done=true;r.last=r.last||todayStr();}});
+      S.tested[s.ui]=true;title='You jumped ahead!';sub=`Unit ${s.ui+1} is open. Earlier lessons are marked done; go back anytime for stars.`;
+    }else{S.stats.practice++;title='Practice complete';sub=s.title;}
+  }else{title=s.mode==='test'?'Not this time':'Out of breath';sub=s.mode==='test'?'Keep working through the path. You can retake the test anytime.':'No hearts left. The XP you earned still counts.';}
+  const total=s.xp+bonus;
+  addXP(total);if(total>0)touchStreak();
+  S.stats.seconds+=secs;
+  const now=new Date();
+  const got=checkAch({night:passed&&now.getHours()>=22,clutch:passed&&s.mode==='lesson'&&s.hearts===1});
+  save();
+  const lvAfter=levelOf(S.xp).L, goalNow=!goalBefore&&dayXP()>=S.goal;
+  const acc=s.answered?Math.round(s.correct/s.answered*100):0;
+  const body=$('#qbody');
+  body.innerHTML=`<div class="results">
+    <svg class="res-hat ${passed?'':'fail'}" viewBox="0 0 24 24" aria-hidden="true">${ICON.hat}</svg>
+    <h2 class="res-title">${title}</h2><p class="res-sub">${sub}</p>
+    ${stars!=null?`<div class="res-stars" aria-label="${stars} of 3 stars">${[0,1,2].map(i=>`<svg class="rstar ${i<stars?'on':''}" style="--i:${i}" viewBox="0 0 24 24" aria-hidden="true">${ICON.star}</svg>`).join('')}</div>`:''}
+    <div class="res-tiles">
+      <div class="tile xp"><span>XP earned</span><b>+${total}</b></div>
+      <div class="tile"><span>Accuracy</span><b>${acc}%</b></div>
+      <div class="tile"><span>Best combo</span><b>${s.bestCombo}</b></div>
+      <div class="tile"><span>Time</span><b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b></div>
+    </div>
+    <div class="res-actions">${passed?`<button class="btn btn-primary btn-block" type="button" id="resDone">Continue</button>`:`<button class="btn btn-primary btn-block" type="button" id="resRetry">Try again</button><button class="btn btn-ghost btn-block" type="button" id="resDone">Back to the path</button>`}</div>
+  </div>`;
+  $('#prog').style.width=passed?'100%':$('#prog').style.width;
+  $('#hearts').innerHTML='';$('#combo').classList.remove('show');
+  SES.keyFn=null;SES.fbOpen=false;SES.cur=null;
+  if(passed){AE.complete();confetti();if(stars)for(let i=0;i<stars;i++)setTimeout(()=>AE.star(i),550+i*350);}
+  else AE.wrong();
+  got.forEach((a,i)=>setTimeout(()=>achToast(a),1200+i*700));
+  if(goalNow)setTimeout(()=>{toast('Daily goal reached','Pitch pipe full');AE.sparkle();},900);
+  const cfg=Object.assign({},s);
+  $('#resDone').onclick=()=>{closeStage();if(lvAfter>lvBefore)levelUpSheet(lvAfter);};
+  const rr=$('#resRetry');if(rr)rr.onclick=()=>{if(cfg.mode==='lesson')startLesson(cfg.ui,cfg.li);else if(cfg.mode==='test')startTest(cfg.ui);};
+  setTimeout(()=>{const b=$('#resDone');if(b)b.focus({preventScroll:true});},80);
+}
+function closeStage(){AE.stopAll();hideFb();stageEl.hidden=true;document.body.style.overflow='';SES=null;renderView();}
+$('#quitBtn').innerHTML=ico('x');
+$('#quitBtn').onclick=()=>{
+  if(!SES||!SES.cur){closeStage();return;}
+  AE.stopAll();
+  openSheet(`<h2>Leave this ${SES.mode==='practice'?'practice':'lesson'}?</h2><p>XP from this run won’t be saved.</p><div class="row"><button class="btn btn-primary" type="button" data-close>Keep going</button><button class="btn btn-ghost" type="button" id="sgo">Leave</button></div>`,b=>{$('#sgo',b).onclick=()=>{closeSheet();closeStage();};});
+};
+function levelUpSheet(L){
+  AE.levelUp();confetti();
+  openSheet(`<div class="lvl-up" style="display:grid;gap:12px"><p class="eyebrow">Level up</p><div class="lvl-num">${L}</div><h2>${rankOf(L)}</h2><p>New rank unlocked. Keep the chords ringing.</p><button class="btn btn-brass btn-block" type="button" data-close>Sweet</button></div>`);
+}
+
+/* ================= toasts & confetti ================= */
+function toast(kicker,text){const t=el('div','toast',`<span class="medal">${ico('medal')}</span><div><b>${kicker}</b><span>${text}</span></div>`);$('#toasts').append(t);setTimeout(()=>t.remove(),3600);}
+function achToast(a){AE.sparkle();toast('Achievement unlocked',a.name);}
+function confetti(){
+  if(reduced())return;
+  const cv=$('#confetti'),ctx=cv.getContext('2d'),dpr=window.devicePixelRatio||1,W=innerWidth,H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;cv.hidden=false;
+  const cs=getComputedStyle(document.documentElement),cols=['--red','--blue','--brass-bright','--good'].map(v=>cs.getPropertyValue(v).trim());
+  const P=Array.from({length:150},()=>({x:W/2+(Math.random()-.5)*W*.5,y:H*.32,vx:(Math.random()-.5)*10,vy:-Math.random()*12-4,r:Math.random()*6.3,vr:(Math.random()-.5)*.35,w:6+Math.random()*7,h:4+Math.random()*4,c:pick(cols)}));
+  const t0=performance.now();
+  (function step(now){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+    P.forEach(p=>{p.vy+=.3;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();});
+    if(now-t0<2800)requestAnimationFrame(step);else{ctx.clearRect(0,0,W,H);cv.hidden=true;}})(t0);
+}
+
+/* ================= boot ================= */
+document.addEventListener('pointerdown',()=>AE.ensure(),{once:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)AE.stopAll();else onForeground();});
+window.addEventListener('online',onForeground);
+renderView();
+initCloud();
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>

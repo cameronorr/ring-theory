@@ -1,2 +1,62 @@
-# ring-theory
-For barbershoppers who want to improve their technique and learn music theory more deeply
+# Ring Theory
+
+For barbershoppers who want to improve their technique and learn music theory more deeply.
+
+A gamified barbershop harmony trainer: 10 units that follow the 12-week theory plan, with ear training, just-intonation tuning drills, XP, streaks, combos and achievements. It runs as an installable web app (PWA) and saves each singer's progress to their own account in Supabase.
+
+## How it fits together
+
+| Piece | What it does |
+| --- | --- |
+| `index.html` | The whole app: lessons, question generators, audio synth, game layer, sign-in and sync |
+| `config.js` | Supabase project URL and publishable key (safe to ship) |
+| `manifest.webmanifest`, `icons/` | Home-screen install: name, colors, icons |
+| `sw.js` | Service worker: offline play, network-first updates for the page |
+| `supabase/migrations/` | The database schema already applied to the project |
+
+**Supabase project:** "Ring Theory", region `ca-central-1`, ref `vsvjuwpgdmtcejaelsqc`.
+
+**Data model:** one row per user in `public.progress` (`user_id`, `state` jsonb, `updated_at`). Row-level security lets each signed-in user read and write only their own row; the `anon` role has no access. `delete_my_account()` lets a user delete their own account and, by cascade, their progress.
+
+**Sync rules:**
+- Play works without an account; progress is kept on the device.
+- Signing in merges guest progress into the account (XP added, best stars kept, achievements combined).
+- After that, whichever copy changed last wins. The app pulls when it comes to the foreground and pushes about a second after each lesson.
+- Signing out resets the device to a fresh guest profile; the account keeps everything.
+
+## One-time setup in the Supabase dashboard
+
+These settings aren't reachable from code, so they're done by hand.
+
+1. **Send a code instead of a link.** Authentication → Emails → Templates. In both **Magic Link** and **Confirm signup**, make the body show the code, for example:
+
+   ```html
+   <h2>Your Ring Theory code</h2>
+   <p>Enter this code in the app: <strong>{{ .Token }}</strong></p>
+   ```
+
+   Codes work inside a home-screen app on iPhone; links open Safari instead, which has separate storage, so the sign-in wouldn't reach the installed app.
+
+2. **Set up email sending before inviting anyone.** Supabase's built-in email only delivers to members of your Supabase organization and has a low hourly limit. For the chorus, connect an email provider (for example Resend, Postmark or Amazon SES) under Authentication → Emails → SMTP Settings, then raise the limit under Authentication → Rate Limits.
+
+3. **After deploying, set the Site URL** (Authentication → URL Configuration) to the app's public address.
+
+4. **Before real users rely on it, consider the Pro plan.** Free projects pause after a week with no activity.
+
+## Run it locally
+
+Any static server works, for example:
+
+```sh
+python3 -m http.server 8080
+```
+
+Then open http://localhost:8080. The service worker needs `localhost` or HTTPS.
+
+## Deploy
+
+It's a static site: upload the folder to any static host (Cloudflare Pages, Netlify, Vercel, Railway with a static service, GitHub Pages). No build step.
+
+## Later: app stores
+
+Wrap the same folder with Capacitor for the App Store and Google Play. That adds a store listing, push notifications for streak reminders, and an audio session that ignores the iPhone silent switch. Apple requires in-app account deletion, which is already built in.
