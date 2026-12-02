@@ -2,13 +2,18 @@
 
 For barbershoppers who want to improve their technique and learn music theory more deeply.
 
-A gamified barbershop harmony trainer: 10 units that follow the 12-week theory plan, with ear training, just-intonation tuning drills, XP, streaks, combos and achievements. It runs as an installable web app (PWA) and saves each singer's progress to their own account in Supabase.
+A gamified barbershop trainer with two tracks:
+
+- **Theory:** 10 units that follow the 12-week plan. Every lesson opens with short intro cards (with sound examples), then questions on reading, numbers, ear training and just-intonation tuning.
+- **Voice:** live-microphone exercises in four areas: Tuning & Pitch, Breath & Support, Range & Warm-ups, and Vowels & Resonance. Pitch detection runs on the device (McLeod pitch method); no audio is recorded or uploaded.
+
+XP, levels, streaks, combos, stars and achievements are shared across both tracks. It runs as an installable web app (PWA) and saves each singer's progress to their own account in Supabase.
 
 ## How it fits together
 
 | Piece | What it does |
 | --- | --- |
-| `public/index.html` | The whole app: lessons, question generators, audio synth, game layer, sign-in and sync |
+| `public/index.html` | The whole app: lessons and intros, question generators, vocal exercises and pitch detection, audio synth, game layer, sign-in and sync |
 | `public/config.js` | Supabase project URL and publishable key (safe to ship) |
 | `public/manifest.webmanifest`, `public/icons/` | Home-screen install: name, colors, icons |
 | `public/sw.js` | Service worker: offline play, network-first updates for the page |

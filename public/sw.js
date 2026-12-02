@@ -1,6 +1,6 @@
 // Ring Theory service worker: offline play, instant updates when online.
-const SHELL_CACHE = 'rt-shell-v1';
-const RUNTIME_CACHE = 'rt-runtime-v1';
+const SHELL_CACHE = 'rt-shell-v2';
+const RUNTIME_CACHE = 'rt-runtime-v2';
 const SHELL = [
   './',
   './index.html',

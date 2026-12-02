@@ -384,6 +384,95 @@ input[type=range].tune-range{-webkit-appearance:none;appearance:none;width:100%;
 @media (max-width:380px){.opts{grid-template-columns:minmax(0,1fr)}.q-prompt{font-size:1.2rem}.hero-top{grid-template-columns:minmax(0,1fr) 92px}.pipe{width:92px;height:92px}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
 
+/* ---------- theory / voice switch ---------- */
+.switcher{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface-2);border-radius:16px;padding:4px;margin:4px 0 14px}
+.switcher button{appearance:none;border:0;background:none;border-radius:12px;min-height:46px;font-weight:900;font-size:.95rem;color:var(--ink-2);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.switcher button .ico{width:20px;height:20px}
+.switcher button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(20,32,59,.12),0 2px 0 var(--line)}
+/* ---------- intro cards ---------- */
+.intro{display:grid;gap:14px}
+.intro-deck{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px}
+.intro-deck::-webkit-scrollbar{display:none}
+.icard{flex:0 0 100%;min-width:0;scroll-snap-align:start;background:var(--surface);border-radius:20px;padding:20px 18px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;gap:14px;align-content:start}
+.icard h3{font-family:var(--font-display);font-weight:400;font-size:1.4rem;line-height:1.2;margin:0;text-wrap:balance}
+.icard p{margin:0;line-height:1.55;font-size:1.02rem}
+.icard p b{color:var(--blue);font-weight:900}
+.icard .eyebrow{margin-bottom:-6px}
+.sounds{display:flex;flex-wrap:wrap;gap:8px}
+.sound{appearance:none;border:0;display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:12px;background:var(--brass-soft);color:var(--ink);font-weight:800;font-size:.9rem;cursor:pointer;text-align:left}
+.sound .ico{color:var(--brass);width:18px;height:18px}
+.sound:active{transform:translateY(2px)}
+.dots{display:flex;justify-content:center;gap:6px}
+.dots i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .2s}
+.dots i.on{background:var(--blue);width:22px}
+.intro-actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+/* ---------- voice home ---------- */
+.voice-top{background:var(--surface);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);display:grid;gap:10px;margin-top:14px}
+.vt-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.vt-text{margin:0;font-size:.9rem;color:var(--ink-2)}
+.vt-text b{color:var(--ink)}
+.vt-tip{display:flex;gap:8px;align-items:flex-start}
+.vt-tip .ico{color:var(--good);margin-top:2px}
+.area{margin-top:26px}
+.area-head{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.area-ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none}
+.area-ico .ico{width:26px;height:26px}
+.area h2{font-family:var(--font-display);font-weight:400;font-size:1.25rem;margin:0;line-height:1.2}
+.area p{margin:2px 0 0;color:var(--ink-2);font-size:.9rem}
+.ex-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ex{background:var(--surface);border-radius:16px;padding:12px 12px 12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;box-shadow:inset 0 0 0 1.5px var(--line)}
+.ex.next{box-shadow:inset 0 0 0 2.5px var(--blue)}
+.ex b{display:block;font-weight:900}
+.ex>div>span{display:block;font-size:.85rem;color:var(--ink-2);line-height:1.35}
+.ex-meta{display:flex;align-items:center;gap:8px;margin-top:6px;min-height:14px}
+.ex-meta .node-stars .ico{width:14px;height:14px}
+.ex-pb{font-size:.78rem;font-weight:800;color:var(--ink-2)}
+.mic-tag{font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:var(--surface-2);color:var(--ink-2)}
+.choice{appearance:none;border:0;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;text-align:left;padding:14px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--line);cursor:pointer}
+.choice:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--line),0 1px 0 var(--line)}
+.choice b{display:block;font-size:1.05rem;font-weight:900}
+.choice small{display:block;color:var(--ink-2);font-size:.88rem;font-weight:600;margin-top:2px}
+/* ---------- voice exercises ---------- */
+.q-kind.k-voice{background:var(--good-soft);color:var(--good)}
+.vx{display:grid;gap:14px;animation:qin .3s ease}
+.vx-step{margin:-6px 0 0;color:var(--ink-2);font-weight:800}
+.vx-hint{margin:0;text-align:center;min-height:2.8em;font-weight:700;line-height:1.4}
+.vx-read{margin:8px 0 0;text-align:center;color:var(--ink-2);font-weight:800;min-height:1.3em;font-variant-numeric:tabular-nums}
+.vx-actions{display:grid;gap:10px}
+.meter{background:var(--surface);border-radius:20px;padding:18px 16px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;gap:10px;text-align:center}
+.meter-target{font-size:.82rem;font-weight:800;color:var(--ink-2);letter-spacing:.04em;text-transform:uppercase}
+.meter-target b{color:var(--ink);font-family:var(--font-mono);font-size:1rem;text-transform:none;letter-spacing:0}
+.meter-note{font-family:var(--font-display);font-size:3.2rem;line-height:1;font-variant-numeric:tabular-nums;min-height:1em}
+.meter-note.off{color:var(--muted)}
+.meter-scale{position:relative;height:46px;border-radius:12px;background:var(--surface-2);overflow:hidden}
+.meter-zone{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);background:var(--good-soft)}
+.meter-center{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--good)}
+.meter-et{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink-2);opacity:.55}
+.meter-et span{position:absolute;bottom:2px;left:4px;font-size:.6rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.meter-needle{position:absolute;top:5px;bottom:5px;width:10px;margin-left:-5px;border-radius:5px;background:var(--blue);left:50%;opacity:0;transition:left .08s linear,opacity .15s}
+.meter-needle.on{opacity:1}
+.meter-needle.good{background:var(--good)}
+.meter-labels{display:flex;justify-content:space-between;font-size:.7rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.meter-readout{font-weight:900;min-height:1.4em}
+.holdbar{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.holdbar.big{height:18px}
+.holdbar i{display:block;height:100%;width:0;background:var(--good);border-radius:inherit;transition:width .12s linear}
+.trace{width:100%;height:230px;display:block;background:var(--surface);border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.bigtime{font-family:var(--font-display);font-size:3.4rem;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums;margin-bottom:8px}
+.breath{display:grid;place-items:center;height:270px}
+.breath-circle{width:124px;height:124px;border-radius:50%;background:var(--blue-soft);box-shadow:inset 0 0 0 3px var(--blue);display:grid;place-items:center;text-align:center;transition-property:transform;transition-timing-function:ease-in-out}
+.breath-circle b{display:block;font-family:var(--font-display);font-weight:400;font-size:1.6rem;line-height:1}
+.breath-circle span{display:block;font-size:.72rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-top:4px}
+.beat-row{display:flex;justify-content:center;gap:8px;padding-block:24px 8px}
+.beat-row i{width:24px;height:24px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--line);transition:transform .1s}
+.beat-row i.now{background:var(--brass-bright);transform:scale(1.25)}
+.beat-row i.hit{background:var(--good)}
+.beat-row i.miss{background:var(--bad-soft);box-shadow:inset 0 0 0 1.5px var(--bad)}
+.perm{display:grid;gap:14px;text-align:center;justify-items:center;padding-top:12px}
+.perm .q-sub{margin:0}
+.ico-big{width:84px;height:84px;border-radius:50%;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center}
+.ico-big .ico{width:42px;height:42px}
+
 /* ---------- accounts ---------- */
 .auth{display:grid;gap:12px}
 .field{display:grid;gap:6px;font-weight:800;font-size:.85rem;color:var(--ink-2)}
@@ -609,6 +698,9 @@ const OFF={'Root':0,'3rd':cents(5/4)-400,'5th':cents(3/2)-700,'7th':cents(7/4)-1
 const offText=x=>Math.abs(x)<.05?'right on the piano pitch':`${fmt(Math.abs(x))} cents ${x>0?'sharp':'flat'}`;
 
 /* ================= generators ================= */
+const VOWELS={ee:[270,2290,3010],ih:[390,1990,2550],eh:[530,1840,2480],ah:[730,1090,2440],aw:[570,840,2410],oh:[500,910,2460],oo:[300,870,2240]};
+const VLABEL={ee:'ee (as in “see”)',ih:'ih (as in “sit”)',eh:'eh (as in “bed”)',ah:'ah (as in “father”)',aw:'aw (as in “saw”)',oh:'oh (as in “go”)',oo:'oo (as in “food”)'};
+const VDESC={ee:'The brightest vowel: tongue high and forward, lots of high overtones.',ih:'Like ee, but more relaxed and a little darker.',eh:'Bright but open, between ee and ah.',ah:'Open and warm: low tongue and a dropped jaw.',aw:'Like ah with rounder lips: warm and full.',oh:'Rounded and tall, between ah and oo.',oo:'The darkest vowel: rounded lips and few high overtones.'};
 const GEN={
 /* ---- Unit 1 ---- */
 u1_treble(d){
@@ -960,6 +1052,35 @@ u9_lingo(d){
     ['What does the <b>pitch pipe</b> give the group?','The starting key pitch',['The tempo','The lead’s first word','The tuning for each chord'],'The pitch pipe sounds the <b>key note</b>, and the group finds its starting chord from it.']
   ]);
 },
+/* ---- Voice: vowels (formants: Peterson & Barney 1952 men's averages; oh from Hillenbrand et al. 1995) ---- */
+v_vowel_facts(d){
+  if(chance(.4)){
+    const W=[['night','ah','ee'],['day','eh','ee'],['go','oh','oo'],['now','ah','oo'],['boy','aw','ee'],['smile','ah','ee'],['home','oh','oo'],['say','eh','ee']];
+    const [w,a,b]=pick(W);
+    return mc(`On a long note, which vowel do you hold in “<b>${w}</b>”?`,a,['ee','oo','eh','ah','oh','aw'].filter(x=>x!==a&&x!==b).concat([b]),`“${w}” glides ${a}→${b}. Hold <b>${a}</b> for the whole note and turn to ${b} only at the very end, right before the next sound.`,{kind:'fact'});
+  }
+  return factQ([
+    ['Why do all four parts try to sing exactly the same vowel?','It lines up the overtones so the chord can ring',['It makes the words easier to read','It keeps the tempo steady','Judges require identical mouth shapes'],'Each vowel boosts a different set of overtones. When every part shapes the same vowel, those overtones reinforce each other and the chord <b>rings</b>; mismatched vowels fight it.'],
+    ['What is a diphthong?','Two vowels in one syllable, gliding from one to the other',['A chord with two roots','A note held over a chord change','Two singers on one part'],'A <b>diphthong</b> glides between two vowels, like “I” (ah→ee) or “go” (oh→oo).'],
+    ['How does barbershop sing a diphthong on a long note?','Hold the first vowel and turn to the second at the very end',['Glide slowly across the whole note','Hold the second vowel the whole time','Alternate between the two'],'Holding the <b>first vowel</b> keeps all four parts matched; the second vowel is a quick turn right before the next sound.'],
+    ['Which vowel usually sounds the brightest?','ee',['ah','oo','oh'],'<b>ee</b> puts a lot of energy in the high overtones, so it sounds brightest.'],
+    ['Which vowel usually sounds the darkest?','oo',['ee','eh','ah'],'<b>oo</b> rounds the lips and keeps the overtones low, so it sounds darkest.'],
+    ['On a held note in “heart”, what happens to the r?','Stay on the vowel and touch the r lightly at the end',['Sing a strong r the whole time','Leave out the vowel','Roll the r'],'A held “r” changes the vowel’s color for the whole chord. Barbershop stays on the <b>vowel</b> and adds the r lightly at the end.'],
+    ['What helps a vowel feel tall and open?','A relaxed, dropped jaw and space inside the mouth',['Smiling widely','Tightening the throat','Pushing more air'],'Space inside the mouth with a relaxed jaw gives a rounder vowel that blends easily with the other parts.']
+  ]);
+},
+v_vowel_ear(d){
+  const pool=d<.4?['ee','ah','oo']:d<.7?['ee','eh','ah','oh','oo']:['ee','ih','eh','ah','aw','oh','oo'];
+  const v=pick(pool),f0=pick([110,123.47,130.81,146.83]);
+  return mc('Which vowel is the voice singing?',VLABEL[v],pool.filter(x=>x!==v).map(x=>VLABEL[x]),`That was <b>${VLABEL[v]}</b>. ${VDESC[v]}`,{kind:'ear',n:Math.min(4,pool.length),sub:'Listen to the color of the sound.',audio:{kind:'vowel',f0,a:VOWELS[v],dur:1.4}});
+},
+v_diph(d){
+  const W=[['I','ah','ee'],['day','eh','ee'],['go','oh','oo'],['now','ah','oo'],['boy','aw','ee']];
+  const [w,a,b]=pick(W),lateFirst=chance(.5),f0=pick([110,123.47,130.81]);
+  const late={kind:'diph',f0,a:VOWELS[a],b:VOWELS[b],turn:.86,dur:1.6},early={kind:'diph',f0,a:VOWELS[a],b:VOWELS[b],turn:.3,dur:1.6};
+  const c=lateFirst?'Version 1':'Version 2';
+  return mc(`“<b>${w}</b>” sung two ways. Which uses barbershop vowel timing?`,c,['Version 1','Version 2'],`Barbershop holds the main vowel (<b>${a}</b>) for almost the whole note and turns to <b>${b}</b> right at the end, so all four parts stay on one vowel. ${c} turned late.`,{kind:'ear',n:2,sub:'Two versions, one after the other.',audio:{kind:'pair',items:lateFirst?[late,early]:[early,late]}});
+},
 /* ---- Unit 10 ---- */
 u10_tune7(d){return tuneQ('dom7','7th',d<.5?9:7);},
 u10_tuneAny(d){return tuneQ('dom7',pick(['3rd','5th','7th']),d<.5?7:5);},
@@ -1045,6 +1166,11 @@ const EAR_GENS=new Set(['u2_ear','u2_harm','u3_ear','u4_ear','u5_ear','u6_ear','
 
 /* ================= icons ================= */
 const ICON={
+  mic:'<rect x="8.6" y="2.8" width="6.8" height="11.6" rx="3.4" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.8v3.4"/>',
+  wind:'<path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" d="M3 8.5h10.5a3 3 0 1 0-3-3M3 12.5h15a3 3 0 1 1-3 3M3 16.5h7"/>',
+  range:'<path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M12 3.5v17M7.5 8 12 3.5 16.5 8M7.5 16 12 20.5 16.5 16"/>',
+  wave:'<path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" d="M2.5 12c1.6-4.5 3.2-4.5 4.8 0s3.2 4.5 4.8 0 3.2-4.5 4.8 0 3.2 4.5 4.6 0"/>',
+  book:'<path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" d="M3.5 5.5C6 4.2 9.3 4.2 12 5.8v13.6c-2.7-1.6-6-1.6-8.5-.3zM20.5 5.5C18 4.2 14.7 4.2 12 5.8v13.6c2.7-1.6 6-1.6 8.5-.3z"/>',
   flame:'<path fill="currentColor" d="M12.3 2.2c.7 3.3-1.6 5.1-3.1 6.9-1.3 1.6-2.3 3.1-2.3 5a5.2 5.2 0 0 0 10.4 0c0-2.2-1.1-3.8-2.1-4.8.1 1.6-.5 2.7-1.4 3.2.3-3.6-.6-7.1-1.5-10.3z"/>',
   bolt:'<path fill="currentColor" d="M13.4 2 4.6 13.6h6.2L10 22l9.2-12.2h-6.4z"/>',
   heart:'<path fill="currentColor" d="M12 20.6s-7.3-4.4-9.4-8.8C1 8.5 3 4.9 6.6 4.9c2.2 0 3.8 1.3 5.4 3.2 1.6-1.9 3.2-3.2 5.4-3.2 3.6 0 5.6 3.6 4 6.9-2.1 4.4-9.4 8.8-9.4 8.8z"/>',
@@ -1076,9 +1202,9 @@ const AE={ctx:null,bus:null,sfx:null,active:new Set(),
     if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
     return this.ctx;
   },
-  voice(f,t0,dur,g){
+  voice(f,t0,dur,g,curve){
     const c=this.ctx, o1=c.createOscillator(), o2=c.createOscillator(), mix=c.createGain(), lp=c.createBiquadFilter(), pk=c.createBiquadFilter(), env=c.createGain();
-    o1.type='sawtooth';o2.type='triangle';o1.frequency.setValueAtTime(f,t0);o2.frequency.setValueAtTime(f,t0);
+    o1.type='sawtooth';o2.type='triangle';if(curve){o1.frequency.setValueCurveAtTime(curve,t0,dur);o2.frequency.setValueCurveAtTime(curve,t0,dur);}else{o1.frequency.setValueAtTime(f,t0);o2.frequency.setValueAtTime(f,t0);}
     mix.gain.value=.6;lp.type='lowpass';lp.frequency.value=2300;lp.Q.value=.4;pk.type='peaking';pk.frequency.value=700;pk.Q.value=1.1;pk.gain.value=4;
     env.gain.setValueAtTime(0,t0);env.gain.linearRampToValueAtTime(g,t0+.07);
     o1.connect(lp);o2.connect(mix);mix.connect(lp);lp.connect(pk);pk.connect(env);env.connect(this.bus);
@@ -1101,6 +1227,9 @@ const AE={ctx:null,bus:null,sfx:null,active:new Set(),
     if(s.kind==='harm'){s.freqs.forEach(f=>this.voice(f,t,1.7,.13));return 2;}
     if(s.kind==='chord'){const g=.42/s.freqs.length;s.freqs.forEach(f=>this.voice(f,t,1.9,g));return 2.2;}
     if(s.kind==='ctx'){const g=.36/s.ctx.length;s.ctx.forEach(f=>this.voice(f,t,1.15,g));s.then.forEach(f=>this.voice(f,t+1.45,1.2,.17));return 3;}
+    if(s.kind==='seq'){let tt=t;s.steps.forEach(st=>{const g=(st.f.length>1?.4:.2)/Math.max(1,st.f.length>1?st.f.length:1);st.f.forEach(f=>this.voice(f,tt,st.d*.9,g));tt+=st.d;});return tt-t+.3;}
+    if(s.kind==='vowel'||s.kind==='diph'){this.vowelVoice(s,t);return s.dur+.2;}
+    if(s.kind==='pair'){let tt=t;s.items.forEach(it=>{this.vowelVoice(it,tt);tt+=it.dur+.7;});return tt-t;}
     return 0;
   },
   bell(f,t,dur=.8,g=.16){
@@ -1117,14 +1246,29 @@ const AE={ctx:null,bus:null,sfx:null,active:new Set(),
   levelUp(){if(!this.ok())return;const t=this.ctx.currentTime+.05;[1,5/4,3/2,7/4].forEach(r=>this.bell(196*r,t,.6,.1));[1,5/4,3/2,2].forEach(r=>this.bell(261.63*r,t+.5,1.9,.11));},
   star(i){if(!this.ok())return;this.bell(784*[1,5/4,3/2][i],this.ctx.currentTime+.01,.8,.13);},
   sparkle(){if(!this.ok())return;const t=this.ctx.currentTime+.01;[1568,1975.5,2349.3].forEach((f,i)=>this.bell(f,t+i*.07,.6,.07));},
-  tick(){if(!this.ok())return;this.bell(1400,this.ctx.currentTime+.005,.08,.04);}
+  tick(){if(!this.ok())return;this.bell(1400,this.ctx.currentTime+.005,.08,.04);},
+  click(t,g=.2){const c=this.ensure();if(!c)return;const o=c.createOscillator(),e=c.createGain();o.type='sine';o.frequency.value=1500;e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(g,t+.003);e.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(e);e.connect(this.bus);o.start(t);o.stop(t+.06);},
+  glide(curve,t0,dur,g=.2){const h=this.voice(curve[0],t0,dur,g,curve);return h;},
+  vowelVoice(s,t0){
+    const c=this.ctx,src=c.createOscillator(),env=c.createGain(),dur=s.dur,g=.5;
+    src.type='sawtooth';src.frequency.setValueAtTime(s.f0,t0);
+    env.gain.setValueAtTime(0,t0);env.gain.linearRampToValueAtTime(g,t0+.08);env.gain.setValueAtTime(g,t0+dur-.12);env.gain.linearRampToValueAtTime(0,t0+dur);
+    const gains=[1,.55,.3],bws=[90,110,140];
+    for(let k=0;k<3;k++){
+      const bp=c.createBiquadFilter(),gk=c.createGain();bp.type='bandpass';bp.frequency.setValueAtTime(s.a[k],t0);bp.Q.value=s.a[k]/bws[k];
+      if(s.b){const tt=t0+dur*s.turn;bp.frequency.setValueAtTime(s.a[k],tt);bp.frequency.linearRampToValueAtTime(s.b[k],tt+.16);}
+      gk.gain.value=gains[k]*5;src.connect(bp);bp.connect(gk);gk.connect(env);
+    }
+    env.connect(this.bus);src.start(t0);src.stop(t0+dur+.05);
+    const self=this,h={stop(){try{src.stop();}catch(e){}self.active.delete(h);}};this.active.add(h);src.onended=()=>self.active.delete(h);
+  }
 };
 
 /* ================= state ================= */
 const KEY='ring-theory-v1';
 const todayStr=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');};
 const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5);};
-function fresh(){return{v:1,xp:0,goal:150,day:{date:todayStr(),xp:0},streak:{count:0,best:0,last:null},lessons:{},tested:{},stats:{answered:0,correct:0,ear:0,num:0,tuneBest:null,bestCombo:0,lessonsDone:0,perfect:0,boss:0,practice:0,seconds:0},ach:{},sfx:true,updated:0};}
+function fresh(){return{v:1,xp:0,goal:150,day:{date:todayStr(),xp:0},streak:{count:0,best:0,last:null},lessons:{},tested:{},stats:{answered:0,correct:0,ear:0,num:0,tuneBest:null,bestCombo:0,lessonsDone:0,perfect:0,boss:0,practice:0,seconds:0},ach:{},sfx:true,updated:0,track:'theory',part:'lead',voice:{},seen:{},range:null,rangeHist:[],welcomed:false};}
 function migrate(o){const f=fresh();o=o||{};return Object.assign(f,o,{stats:Object.assign(f.stats,o.stats||{}),streak:Object.assign(f.streak,o.streak||{}),day:Object.assign(f.day,o.day||{}),lessons:o.lessons||{},tested:o.tested||{},ach:o.ach||{}});}
 function loadLocal(){try{const raw=localStorage.getItem(KEY);if(raw)return migrate(JSON.parse(raw));}catch(e){}return fresh();}
 let S=loadLocal();
@@ -1170,7 +1314,13 @@ const ACH=[
   {id:'xp5000',name:'Overtone Overload',desc:'Earn 5,000 XP'},
   {id:'night',name:'Afterglow',desc:'Finish a lesson after 10 p.m.'},
   {id:'clutch',name:'Last Breath',desc:'Finish a lesson on your last heart'},
-  {id:'practice',name:'Woodshed Regular',desc:'Finish 5 practice sessions'}
+  {id:'practice',name:'Woodshed Regular',desc:'Finish 5 practice sessions'},
+  {id:'voice1',name:'First Sound',desc:'Finish your first vocal exercise'},
+  {id:'steady',name:'Steady as a Post',desc:'Hold a note in tune 90% of the time for 6 seconds'},
+  {id:'pure3',name:'Pure Third',desc:'Sing a 3rd over the drone within 5 cents'},
+  {id:'range',name:'Range Finder',desc:'Measure your vocal range'},
+  {id:'lungs',name:'Iron Lungs',desc:'Hold a long tone for 20 seconds'},
+  {id:'allareas',name:'Well-Rounded',desc:'Try an exercise in all four vocal areas'}
 ];
 function checkAch(ctx={}){
   const got=[];const give=id=>{if(!S.ach[id]){S.ach[id]=Date.now();got.push(ACH.find(a=>a.id===id));}};
@@ -1186,6 +1336,9 @@ function checkAch(ctx={}){
   if(S.xp>=1000)give('xp1000');if(S.xp>=5000)give('xp5000');
   if(ctx.night)give('night');if(ctx.clutch)give('clutch');
   if(st.practice>=5)give('practice');
+  if((st.vocal||0)>=1)give('voice1');
+  (ctx.awards||[]).forEach(give);
+  if(typeof AREAS!=='undefined'&&AREAS.every(a=>a.ex.some(id=>S.voice[id]&&S.voice[id].n)))give('allareas');
   return got;
 }
 
@@ -1239,6 +1392,11 @@ function mergeStates(a,b){
     m.streak={count,best:Math.max(m.streak.best||0,sB.best||0,count),last:sB.last};
   }
   else m.streak.best=Math.max(m.streak.best||0,sB.best||0);
+  for(const [id,r] of Object.entries(b.voice||{})){const x=m.voice[id]||{stars:0,best:0,n:0,last:null};m.voice[id]={stars:Math.max(x.stars||0,r.stars||0),best:Math.max(x.best||0,r.best||0),n:(x.n||0)+(r.n||0),last:[x.last,r.last].filter(Boolean).sort().pop()||null,pb:Math.max(x.pb||0,r.pb||0)||undefined};}
+  Object.assign(m.seen,b.seen||{});
+  if(!m.range&&b.range)m.range=b.range;
+  m.rangeHist=(m.rangeHist||[]).concat(b.rangeHist||[]).slice(-20);
+  sa.vocal=(sa.vocal||0)+(sb.vocal||0);
   return m;
 }
 async function pullAndMerge(){
@@ -1377,9 +1535,10 @@ function pipeRing(frac){
 }
 const ZIG=[0,44,66,44,0,-44,-66,-44];
 function renderLearn(){
+  if(S.track==='voice'){renderVoiceHome();return;}
   const lv=levelOf(S.xp), dx=dayXP(), nx=nextLesson();
   const nxL=nx?UNITS[nx.ui].lessons[nx.li]:null;
-  let h=`<section class="hero" aria-label="Your progress">
+  let h=trackSwitch()+`<section class="hero" aria-label="Your progress">
     <div class="hero-top">
       <div style="min-width:0">
         <p class="eyebrow">Level ${lv.L}</p>
@@ -1413,6 +1572,7 @@ function renderLearn(){
   });
   h+='</div>';
   viewEl.innerHTML=h;
+  bindTrackSwitch();
   $('#continueBtn').onclick=()=>{AE.ensure();if(nx)startLesson(nx.ui,nx.li);else startPractice('mix');};
   const ng=$('#nudgeGo');if(ng){ng.onclick=openSignIn;$('#nudgeX').onclick=()=>{S.nudgeOff=todayStr();saveLocal();renderLearn();};}
   $$('.node',viewEl).forEach(b=>b.onclick=()=>{AE.ensure();openLessonSheet(+b.dataset.u,+b.dataset.l);});
@@ -1439,8 +1599,9 @@ function openLessonSheet(ui,li){
   }
   openSheet(`<p class="eyebrow">Unit ${ui+1} · ${U.title}</p><h2>${L.t}</h2><p>${L.d}.</p>
     <div class="sheet-badges"><span class="badge">${n} questions</span>${L.boss?'<span class="badge brass">Boss · +40 XP bonus</span>':''}<span class="badge">${ico('heart')} 3 hearts</span>${r.done?`<span class="badge brass">${[0,1,2].map(i=>ico('star',i<r.stars?'':'off')).join('')}</span>`:''}</div>
-    <div class="row"><button class="btn btn-primary" type="button" id="sgo">${r.done?'Play again':'Start'}</button><button class="btn btn-ghost" type="button" data-close>Not now</button></div>`,
-    b=>{$('#sgo',b).onclick=()=>{closeSheet();startLesson(ui,li);};});
+    <div class="row"><button class="btn btn-primary" type="button" id="sgo">${r.done?'Play again':'Start'}</button><button class="btn btn-ghost" type="button" data-close>Not now</button></div>
+    ${!L.boss&&introFor(ui,li).length?`<button class="btn btn-ghost btn-block" type="button" id="stips">${ico('book')}Read the intro</button>`:''}`,
+    b=>{$('#sgo',b).onclick=()=>{closeSheet();startLesson(ui,li);};const tp=$('#stips',b);if(tp)tp.onclick=()=>{closeSheet();showIntro(introFor(ui,li),{title:L.t,startLabel:'Start questions',onStart:()=>{S.seen[lid(ui,li)]=1;saveLocal();startLesson(ui,li,true);}});};});
 }
 function openJumpSheet(ui){
   openSheet(`<p class="eyebrow">Jump ahead</p><h2>Skip to Unit ${ui+1}: ${UNITS[ui].title}?</h2><p>Pass a 10-question test on Units 1–${ui} with 3 hearts. Pass it and everything before this unit is marked complete; you can still go back for stars.</p>
@@ -1482,6 +1643,8 @@ function renderTrophies(){
     <div class="stat"><b>${acc}%</b><span>Accuracy</span></div>
     <div class="stat"><b>${st.bestCombo}</b><span>Best combo</span></div>
     <div class="stat"><b>${st.tuneBest==null?'—':fmt(st.tuneBest)+'¢'}</b><span>Closest lock</span></div>
+    <div class="stat"><b>${S.range?noteName(S.range.lo)+'–'+noteName(S.range.hi):'—'}</b><span>Vocal range</span></div>
+    <div class="stat"><b>${S.voice.b2&&S.voice.b2.pb?fmtSec(S.voice.b2.pb)+' s':'—'}</b><span>Longest tone</span></div>
   </div>
   <h3 class="section-title">Achievements <small>${got}/${ACH.length}</small></h3>
   <div class="achs">${ACH.map(a=>`<div class="ach ${S.ach[a.id]?'':'is-locked'}"><span class="medal">${ico('medal')}</span><b>${a.name}</b><span>${a.desc}</span></div>`).join('')}</div>
@@ -1537,9 +1700,9 @@ function staffSVG(v){
   let x=Math.max(50,cm.right+10);
   const ks=v.key||0;
   if(ks){const seq=(ks>0?(bass?KS_SHARP_B:KS_SHARP_T):(bass?KS_FLAT_B:KS_FLAT_T)).slice(0,Math.abs(ks));seq.forEach(dp=>{s+=ks>0?sharpSVG(x,y(dp)):flatSVG(x,y(dp));x+=12;});}
-  const nx0=multi?Math.max(x+40,130):Math.max(x+46,150);
+  const many=v.notes.length>2,nx0=many?Math.max(x+30,92):multi?Math.max(x+40,130):Math.max(x+46,150),gap=many?Math.min(70,(W-nx0-24)/(v.notes.length-1)):70;
   v.notes.forEach((n,i)=>{
-    const dp=n.oct*7+n.L, nx=nx0+i*70, ny=y(dp);
+    const dp=n.oct*7+n.L, nx=nx0+i*gap, ny=y(dp);
     for(let k=ref-2;k>=dp;k-=2)s+=`<line class="st-line" x1="${nx-14}" x2="${nx+14}" y1="${y(k)}" y2="${y(k)}"/>`;
     for(let k=ref+10;k<=dp;k+=2)s+=`<line class="st-line" x1="${nx-14}" x2="${nx+14}" y1="${y(k)}" y2="${y(k)}"/>`;
     if(n.acc)s+=n.acc>0?sharpSVG(nx-22,ny):flatSVG(nx-22,ny);
@@ -1578,8 +1741,9 @@ function buildQuestions(cfg){
   }
   return out;
 }
-function startLesson(ui,li){
-  const U=UNITS[ui],L=U.lessons[li];
+function startLesson(ui,li,force){
+  const U=UNITS[ui],L=U.lessons[li],id=lid(ui,li);
+  if(!force&&!L.boss&&!S.seen[id]){const cards=introFor(ui,li);if(cards.length){showIntro(cards,{title:L.t,startLabel:'Start questions',onStart:()=>{S.seen[id]=1;saveLocal();startLesson(ui,li,true);}});return;}}
   const items=L.g.map(g=>({g,lid:L.boss?genOwner(ui,g):lid(ui,li)}));
   startSession({mode:'lesson',ui,li,id:lid(ui,li),title:L.t,boss:!!L.boss,n:L.n||(L.boss?12:10),hearts:3,items});
 }
@@ -1597,7 +1761,7 @@ function startPractice(kind,u,l){
   startSession({mode:'practice',title,n,hearts:null,diff:kind==='skill'?null:.6,items});
 }
 function startSession(cfg){
-  AE.ensure();
+  AE.ensure();vrCancel();INTRO_KEYS=null;
   const qs=buildQuestions(cfg);
   SES=Object.assign({},cfg,{queue:qs.map(q=>({q,retry:false})),total:qs.length,done:0,combo:0,bestCombo:0,xp:0,mistakes:0,correct:0,answered:0,t0:Date.now(),cur:null,locked:false,fbOpen:false,keyFn:null});
   stageEl.hidden=false;document.body.style.overflow='hidden';
@@ -1702,7 +1866,7 @@ const GOOD=['Nice!','Spot on!','That rings!','Nailed it!','Sweet!','In tune!','Y
 function resolve(ok,why,correctText,titleOverride){
   const s=SES,q=s.cur.q;
   s.answered++;S.stats.answered++;
-  const r=rec(q.lid);r.n++;r.last=todayStr();
+  const r=q.lid&&q.lid[0]==='u'?rec(q.lid):{n:0,ok:0};r.n++;r.last=todayStr();
   let gain=0;
   if(ok){
     s.correct++;s.done++;s.combo++;S.stats.correct++;r.ok++;
@@ -1740,7 +1904,8 @@ function hideFb(){$('#fb').className='fb';if(SES)SES.fbOpen=false;}
 function floatXP(n){const p=$('#prog').getBoundingClientRect();const f=el('div','xp-float',`+${n} XP`);f.style.left=(p.left+p.width*Math.min(1,SES.done/SES.total)-20)+'px';f.style.top=(p.bottom+4)+'px';document.body.append(f);setTimeout(()=>f.remove(),1100);}
 function burst(n){if(reduced())return;const b=el('div','burst',`<b>${n} in a row</b><span>Combo ring</span>`);document.body.append(b);setTimeout(()=>b.remove(),1400);}
 document.addEventListener('keydown',e=>{
-  if(stageEl.hidden||!sheetEl.hidden||!SES)return;
+  if(stageEl.hidden||!sheetEl.hidden)return;
+  if(!SES){if(INTRO_KEYS&&INTRO_KEYS(e))e.preventDefault();return;}
   if(SES.fbOpen){if(e.key==='Enter'){e.preventDefault();$('#fbBtn').click();}return;}
   if((e.key==='r'||e.key==='R')&&SES.cur&&SES.cur.q.audio){playQ(SES.cur.q);return;}
   if(SES.keyFn&&SES.keyFn(e))e.preventDefault();
@@ -1760,6 +1925,10 @@ function finish(passed){
     }else if(s.mode==='test'){
       bonus+=50;for(let u=0;u<s.ui;u++)UNITS[u].lessons.forEach((_,li)=>{const r=rec(lid(u,li));if(!r.done){r.done=true;r.last=r.last||todayStr();}});
       S.tested[s.ui]=true;title='You jumped ahead!';sub=`Unit ${s.ui+1} is open. Earlier lessons are marked done; go back anytime for stars.`;
+    }else if(s.mode==='voicequiz'){
+      stars=s.mistakes===0?3:s.mistakes<=2?2:1;
+      const r=S.voice[s.vid]||(S.voice[s.vid]={stars:0,best:0,n:0,last:null});r.n++;r.last=todayStr();r.stars=Math.max(r.stars||0,stars);r.best=Math.max(r.best||0,s.answered?s.correct/s.answered:0);
+      S.stats.vocal=(S.stats.vocal||0)+1;bonus+=10;title=stars===3?'Flawless!':'Nice work!';sub=s.title;
     }else{S.stats.practice++;title='Practice complete';sub=s.title;}
   }else{title=s.mode==='test'?'Not this time':'Out of breath';sub=s.mode==='test'?'Keep working through the path. You can retake the test anytime.':'No hearts left. The XP you earned still counts.';}
   const total=s.xp+bonus;
@@ -1792,10 +1961,10 @@ function finish(passed){
   if(goalNow)setTimeout(()=>{toast('Daily goal reached','Pitch pipe full');AE.sparkle();},900);
   const cfg=Object.assign({},s);
   $('#resDone').onclick=()=>{closeStage();if(lvAfter>lvBefore)levelUpSheet(lvAfter);};
-  const rr=$('#resRetry');if(rr)rr.onclick=()=>{if(cfg.mode==='lesson')startLesson(cfg.ui,cfg.li);else if(cfg.mode==='test')startTest(cfg.ui);};
+  const rr=$('#resRetry');if(rr)rr.onclick=()=>{if(cfg.mode==='lesson')startLesson(cfg.ui,cfg.li,true);else if(cfg.mode==='test')startTest(cfg.ui);};
   setTimeout(()=>{const b=$('#resDone');if(b)b.focus({preventScroll:true});},80);
 }
-function closeStage(){AE.stopAll();hideFb();stageEl.hidden=true;document.body.style.overflow='';SES=null;renderView();}
+function closeStage(){vrCancel();micClose();INTRO_KEYS=null;AE.stopAll();hideFb();stageEl.hidden=true;document.body.style.overflow='';SES=null;renderView();}
 $('#quitBtn').innerHTML=ico('x');
 $('#quitBtn').onclick=()=>{
   if(!SES||!SES.cur){closeStage();return;}
@@ -1822,11 +1991,868 @@ function confetti(){
     if(now-t0<2800)requestAnimationFrame(step);else{ctx.clearRect(0,0,W,H);cv.hidden=true;}})(t0);
 }
 
+/* ================= lesson intros ================= */
+const Nn=(s,oct)=>Object.assign(parseNote(s),{oct});
+const SND={
+  mel:(s,base=196)=>({kind:'mel',freqs:[base,base*Math.pow(2,s/12)]}),
+  harm:(s,base=196)=>({kind:'harm',freqs:[base,base*Math.pow(2,s/12)]}),
+  pure:(ratio,base=196)=>({kind:'harm',freqs:[base,base*ratio]}),
+  beat:(f,d)=>({kind:'harm',freqs:[f,f+d]}),
+  chord:(q,rootHz=110,ji=true)=>({kind:'chord',freqs:chordFreqs(rootHz,q,ji)}),
+  notes:(midis,d=.42)=>({kind:'seq',steps:midis.map(m=>({f:[mtof(m)],d}))}),
+  prog:(list)=>({kind:'seq',steps:list.map(([m,q])=>({f:chordFreqs(mtof(m),q),d:1.1}))}),
+  inKey:(deg)=>({kind:'ctx',ctx:[48,52,55,60].map(mtof),then:[mtof(60+MAJ[deg])]}),
+  tone:(q,t,rootHz=110)=>{const d=Q[q];let f=rootHz*d.ratios[t]/d.ratios[0];while(f<165)f*=2;while(f>330)f/=2;return{kind:'ctx',ctx:chordFreqs(rootHz,q),then:[f]};},
+  vowel:v=>({kind:'vowel',f0:130.81,a:VOWELS[v],dur:1.3}),
+  diph:(a,b,turn)=>({kind:'diph',f0:130.81,a:VOWELS[a],b:VOWELS[b],turn,dur:1.6})
+};
+const UNIT_WHY=[
+  'Every note in your music is a point on a ladder. This unit teaches you to read where a note sits on the staff and to think of pitch as a number, which turns everything that follows into simple arithmetic.',
+  'An interval is the distance between two notes. Harmony is several intervals sounding at once, so counting, naming and hearing them is the foundation of every chord you sing.',
+  'A key is the home base of a song. Knowing the key tells you which notes belong, what the sharps and flats in your chart mean, and where the melody wants to settle.',
+  'A triad is three notes stacked in 3rds. Every barbershop chord is built from one, so this is where theory turns into the chords you actually sing.',
+  'The dominant 7th is the signature sound of barbershop. Tuned to pure ratios, its overtones line up and the chord rings. This unit shows why, and lets you try tuning one.',
+  'Barbershop splits every chord among four parts. Knowing who has which note helps you tune, blend, and understand why your line moves the way it does.',
+  'Barbershop harmony loves to travel around the circle of fifths: each 7th chord pulls to the chord a 5th below. Spot this and you can see the road map in every chart.',
+  'Beyond the barbershop 7th, a handful of other chords show up again and again. Learn their shapes and you can name anything in your music.',
+  'Two practical skills: how long notes last on the page, and the words your director and quartet-mates use.',
+  'Put the ratios into your voice: lock 7ths, tighten your tuning, and learn how a held note should shift when the chord changes under it.'
+];
+const INTRO={
+ 'u1-1':[
+  {t:'The staff',b:'Music is written on five lines and four spaces. The higher a note sits, the higher it sounds. Notes are named with the letters A to G, and after G the letters start again at A.',v:{kind:'staff',clef:'treble',notes:[Nn('C',4),Nn('D',4),Nn('E',4),Nn('F',4),Nn('G',4)]},s:[['C D E F G',SND.notes([60,62,64,65,67])]]},
+  {t:'The treble clef',b:'The curly sign at the start is the treble clef. On it, the lines from the bottom up are <b>E G B D F</b> (“Every Good Boy Does Fine”) and the spaces spell <b>F A C E</b>.',v:{kind:'staff',clef:'treble',notes:[Nn('E',4),Nn('G',4),Nn('B',4),Nn('D',5),Nn('F',5)]}},
+  {t:'Your part sounds lower',b:'Tenor and lead read the treble staff, but men’s voices sound an octave lower than written. That’s what the small <b>8</b> under the clef means. Middle C sits on its own short line, a ledger line, just below the staff.',v:{kind:'staff',clef:'treble8',notes:[Nn('C',4)]}}],
+ 'u1-2':[
+  {t:'Twelve notes, then repeat',b:'An octave holds 12 different notes: 7 white keys on a piano (the letters) and 5 black keys between them. Each step to the very next note is a <b>semitone</b>.',s:[['All 12, from C',SND.notes([60,61,62,63,64,65,66,67,68,69,70,71,72],.3)]]},
+  {t:'Give them numbers',b:'Number the notes from C. This is the trick your chorus-mates use for quick math, written down.',v:{kind:'math',text:'C=0  C♯/D♭=1  D=2  E♭=3<br>E=4  F=5  F♯/G♭=6  G=7<br>A♭=8  A=9  B♭=10  B=11'}},
+  {t:'Sharps, flats and the clock',b:'A sharp (♯) raises a note one semitone and a flat (♭) lowers it one. So C♯ and D♭ are the same note with two names. Counting wraps around like a clock: 11 + 3 lands on 2, because there are only 12 notes.',v:{kind:'math',text:'(11 + 3) mod 12 = 2'}}],
+ 'u1-3':[
+  {t:'An octave doubles',b:'Every note is a vibration. Going up an octave doubles the frequency; going down halves it. The A your chorus tunes to vibrates 440 times a second (440 Hz).',v:{kind:'math',text:'A3 = 220 Hz → A4 = 440 Hz → A5 = 880 Hz'},s:[['A3 then A4',{kind:'mel',freqs:[220,440]}]]},
+  {t:'Every key has a number',b:'Computers number every piano key. Middle C (C4) is <b>60</b>, and each semitone adds 1.',v:{kind:'math',text:'MIDI = 12 × (octave + 1) + pitch class<br>G4 = 12 × 5 + 7 = 67'}},
+  {t:'Semitones from frequencies',b:'Because pitch works by multiplying, you count semitones with a logarithm. A ratio of 2 is 12 semitones; a ratio of 4 is 24.',v:{kind:'math',text:'semitones = 12 × log₂(f₂ / f₁)'}}],
+ 'u1-4':[
+  {t:'The bottom staff',b:'Baritone and bass read the <b>bass clef</b>. Its lines from the bottom up are <b>G B D F A</b> (“Good Boys Do Fine Always”) and its spaces are <b>A C E G</b> (“All Cows Eat Grass”).',v:{kind:'staff',clef:'bass',notes:[Nn('G',2),Nn('B',2),Nn('D',3),Nn('F',3),Nn('A',3)]}},
+  {t:'Meeting in the middle',b:'Middle C sits on a ledger line just above the bass staff. It’s the same note as the ledger line just below the treble staff, which is how the two staves join up in your chart.',v:{kind:'staff',clef:'bass',notes:[Nn('C',4)]}}],
+ 'u2-1':[
+  {t:'Distance is subtraction',b:'An interval’s size in semitones is just the difference between the two notes’ numbers. If you go past B, wrap around with mod 12.',v:{kind:'math',text:'E (4) up to A (9): 9 − 4 = 5<br>A (9) up to D (2): (2 − 9) mod 12 = 5'}},
+  {t:'Count every key',b:'On a piano, count every key you pass, black ones included. From E up to A you pass F, F♯, G, G♯ and land on A: five steps.',s:[['E up to A',SND.mel(5,164.81)]]}],
+ 'u2-2':[
+  {t:'Names for distances',b:'Each distance has a name. You’ll meet the bold ones in almost every barbershop chord.',v:{kind:'math',text:'1 minor 2nd · 2 major 2nd<br><b>3 minor 3rd · 4 major 3rd</b><br>5 perfect 4th · 6 tritone<br><b>7 perfect 5th</b> · 8 minor 6th<br>9 major 6th · <b>10 minor 7th</b><br>11 major 7th · 12 octave'}},
+  {t:'Reading them on the staff',b:'Count letter names, including both ends, to get the number: C up to E covers C, D, E, so it’s a 3rd. Then count semitones to decide major or minor: C to E is 4, a <b>major 3rd</b>.',v:{kind:'staff',clef:'treble',notes:[Nn('C',4),Nn('E',4)]},s:[['C up to E',SND.mel(4,261.63)]]}],
+ 'u2-3':[
+  {t:'Anchor intervals to songs',b:'The fastest way to hear an interval is to link it to a tune you know. Hum the start of the song and compare.',s:[['Major 3rd: “When the Saints”',SND.mel(4)],['Perfect 5th: “Twinkle, Twinkle”',SND.mel(7)],['Octave: “Over the Rainbow”',SND.mel(12)]]},
+  {t:'How to listen',b:'Sing the first note in your head, then the second. Small leaps feel like a step; 3rds feel sweet; 4ths and 5ths feel open and hollow; an octave feels like the same note, higher.',s:[['Minor 3rd',SND.mel(3)],['Perfect 4th',SND.mel(5)]]}],
+ 'u2-4':[
+  {t:'Intervals are ratios',b:'In tune, two notes’ frequencies form simple ratios. These come straight from the overtones inside every sung note.',v:{kind:'math',text:'octave 2:1 · 5th 3:2 · 4th 4:3<br>major 3rd 5:4 · minor 3rd 6:5'}},
+  {t:'Measuring in cents',b:'A cent is a hundredth of a piano semitone, so an octave is 1200 cents. It’s the unit tuners use, and you’ll see it all through this app.',v:{kind:'math',text:'cents = 1200 × log₂(ratio)'}},
+  {t:'The piano is slightly off',b:'A piano makes every semitone exactly equal. That’s practical, but its major 3rd is about 14 cents wider than a pure 5:4. Barbershop singers tune to the pure ratio. Listen to the difference: the piano version wobbles.',s:[['Piano major 3rd',SND.harm(4)],['Pure major 3rd (5:4)',SND.pure(5/4)]]}],
+ 'u2-5':[
+  {t:'Flip an interval',b:'Move the bottom note up an octave and you get the interval’s <b>inversion</b>. Semitones become 12 minus the original; the numbers add to 9; major and minor swap; perfect stays perfect.',v:{kind:'math',text:'major 3rd (4) ↔ minor 6th (8)<br>perfect 5th (7) ↔ perfect 4th (5)'}},
+  {t:'Hearing notes together',b:'In this lesson some intervals sound both notes at once. Listen to the blend: 3rds and 6ths sound sweet, 4ths and 5ths hollow, and 7ths tense.',s:[['Major 3rd',SND.harm(4)],['Perfect 5th',SND.harm(7)],['Minor 7th',SND.harm(10)]]}],
+ 'u3-1':[
+  {t:'The major scale',b:'Do-re-mi is the major scale: a fixed pattern of whole steps (2 semitones) and half steps (1). Start it on any note and you get that note’s major scale.',v:{kind:'math',text:'W W H W W W H<br>{0, 2, 4, 5, 7, 9, 11}'},s:[['C major scale',SND.notes([60,62,64,65,67,69,71,72])]]},
+  {t:'Do re mi works in any key',b:'Solfège names the job of a note, not its letter. <b>Do</b> is home, wherever home is. In F major: F is do, G is re, A is mi, B♭ is fa, C is sol, D is la, E is ti.'}],
+ 'u3-2':[
+  {t:'Sharps and flats up front',b:'The key signature at the start of each line lists the notes that are always sharp or flat in this song. This one has three flats: B♭, E♭ and A♭.',v:{kind:'staff',clef:'treble',notes:[],key:-3}},
+  {t:'Reading sharp keys',b:'Sharps always appear in the order F C G D A E B. The last sharp is ti, so go up a half step to find do. Two sharps (F♯, C♯) means D major.',v:{kind:'staff',clef:'treble',notes:[],key:2}},
+  {t:'Reading flat keys',b:'Flats appear in the order B E A D G C F. The second-to-last flat names the key: three flats ends B♭ E♭ A♭, so it’s E♭ major. One flat is always F major. Barbershop arrangements use flat keys a lot.'}],
+ 'u3-3':[
+  {t:'Fifths in a circle',b:'Start on C and keep going up a perfect 5th: C, G, D, A, E, B, F♯… Each step adds one sharp to the key. After 12 steps you’re back on C.',v:{kind:'math',text:'0 → 7 → 2 → 9 → 4 → 11 → 6 → 1 → 8 → 3 → 10 → 5 → 0'}},
+  {t:'Why it closes',b:'Going up a 5th adds 7 semitones. Because 7 and 12 share no factor, gcd(7, 12) = 1, adding 7 again and again visits every one of the 12 notes before returning home. Going counterclockwise adds flats instead.'}],
+ 'u3-4':[
+  {t:'Hear the home chord first',b:'Each question plays the home chord, then one note. Judge the note by how it feels against home.',s:[['do: home',SND.inKey(0)],['mi: bright',SND.inKey(2)],['sol: stable',SND.inKey(4)]]},
+  {t:'Leaning notes',b:'Some degrees want to move. <b>Ti</b> leans up to do; <b>fa</b> leans down to mi; <b>re</b> wants to fall to do. Feeling that pull is how you tell them apart.',s:[['ti',SND.inKey(6)],['fa',SND.inKey(3)],['re',SND.inKey(1)]]}],
+ 'u4-1':[
+  {t:'Stacking 3rds',b:'A triad is a root, a 3rd above it, and a 5th above that. Major stacks a major 3rd then a minor 3rd; minor does the opposite.',v:{kind:'math',text:'major = {0, 4, 7}<br>minor = {0, 3, 7}'},s:[['Major',SND.chord('maj')],['Minor',SND.chord('min')]]},
+  {t:'The other two',b:'Two minor 3rds make a <b>diminished</b> triad, {0, 3, 6}. Two major 3rds make an <b>augmented</b> triad, {0, 4, 8}. Both sound unsettled.',s:[['Diminished',SND.chord('dim')],['Augmented',SND.chord('aug')]]},
+  {t:'Spelling a triad',b:'Skip every other letter (C E G, D F A, B D F), then add sharps or flats to match the pattern. D major needs a major 3rd above D, which is F♯: <b>D F♯ A</b>.'}],
+ 'u4-2':[
+  {t:'Four colors',b:'Major sounds bright and settled. Minor is darker. Diminished is tense and squeezed. Augmented floats, like it hasn’t landed. Play each a few times before you start.',s:[['Major',SND.chord('maj')],['Minor',SND.chord('min')],['Diminished',SND.chord('dim')],['Augmented',SND.chord('aug')]]}],
+ 'u4-3':[
+  {t:'Each note has a job',b:'The <b>root</b> names the chord and grounds it. The <b>3rd</b> decides major or minor. The <b>5th</b> adds strength. In F major (F A C), A is the 3rd.',s:[['Root',SND.tone('maj',0)],['3rd',SND.tone('maj',1)],['5th',SND.tone('maj',2)]]},
+  {t:'Why leads care',b:'As lead you’re singing the melody, but every melody note is also one of these chord tones. Knowing which one tells you how to tune it: in barbershop, a 3rd sits slightly lower than the piano and a 5th slightly higher.'}],
+ 'u4-4':[
+  {t:'A chord on every step',b:'Build a triad on each note of the scale using only notes from the key. Roman numerals name them: capitals are major, lowercase are minor, and ° means diminished.',v:{kind:'math',text:'I ii iii IV V vi vii°'}},
+  {t:'Example in C',b:'In C major the seven chords are C, Dm, Em, F, G, Am and B°. The same pattern holds in every major key.',v:{kind:'math',text:'C · Dm · Em · F · G · Am · B°'},s:[['C → F → G → C',SND.prog([[48,'maj'],[53,'maj'],[55,'maj'],[48,'maj']])]]}],
+ 'u5-1':[
+  {t:'Major triad + minor 7th',b:'Add a minor 7th (10 semitones above the root) to a major triad and you get the dominant 7th, the barbershop 7th.',v:{kind:'math',text:'{0, 4, 7, 10}<br>G7 = G B D F'},s:[['G major',SND.chord('maj',98)],['G7',SND.chord('dom7',98)]]},
+  {t:'Spelling it fast',b:'Spell the major triad, then add the note a whole step below the root’s octave. C major is C E G; a whole step below C is B♭, so <b>C7 = C E G B♭</b>.'}],
+ 'u5-2':[
+  {t:'Every note has overtones',b:'A sung note isn’t one frequency. It also contains quieter overtones at 2, 3, 4, 5, 6, 7… times the main frequency. They give each voice and vowel its color.'},
+  {t:'4 : 5 : 6 : 7',b:'Overtones 4, 5, 6 and 7 of one low note are exactly the root, 3rd, 5th and 7th of a dominant 7th. Sing those ratios and the four voices behave like one big tone. That’s the ring.',v:{kind:'math',text:'root × 1 · 3rd × 5/4 · 5th × 3/2 · 7th × 7/4'},s:[['Pure barbershop 7th',SND.chord('dom7',98)],['Piano-tuned 7th',SND.chord('dom7',98,false)]]},
+  {t:'Beats',b:'Two tones that are close but not equal wobble at the difference of their frequencies: 220 Hz and 223 Hz beat 3 times a second. Locking a chord means making those wobbles disappear.',s:[['220 and 223 Hz',SND.beat(220,3)],['220 and 220 Hz',SND.beat(220,0)]]}],
+ 'u5-3':[
+  {t:'What to listen for',b:'A triad sounds finished. The 7th adds one more note that pulls the chord forward, as if it wants to go somewhere. That forward pull is the barbershop sound.',s:[['Major triad',SND.chord('maj')],['Barbershop 7th',SND.chord('dom7')],['Minor triad',SND.chord('min')]]}],
+ 'u5-4':[
+  {t:'How the tuning game works',b:'You’ll hear bass, baritone, lead and tenor sustaining a chord. Your part starts out of tune. Slide until the wobble slows and stops, then tap <b>Lock it in</b>.'},
+  {t:'Where the lock is',b:'A pure 3rd sits about 14 cents below the piano, a pure 7th about 31 below, and a pure 5th 2 above. The slider is shuffled every time, so you have to listen. Headphones help; use the + and − buttons for the last few cents.'}],
+ 'u6-1':[
+  {t:'The four parts',b:'<b>Lead</b> sings the melody. <b>Tenor</b> harmonizes above it in a light voice. <b>Baritone</b> fills in the remaining note, often crossing above or below the lead. <b>Bass</b> is the foundation, usually on the root or 5th.'},
+  {t:'One note each',b:'A barbershop 7th has four different notes, and each part takes one. If you know where three parts are, the fourth must be on whatever’s left.'}],
+ 'u6-2':[
+  {t:'Reading a voicing card',b:'These questions show the four parts top to bottom with their sounding pitches. The ladder on the right shows who sits higher, so you can see the baritone cross the lead.',v:()=>{const vv=makeVoicing('dom7');return vv?{kind:'voicing',parts:vv.parts,chord:vv.name}:{kind:'math',text:'C7 = C E G B♭'};}},
+  {t:'Find the chord tone',b:'Find the root (the bass usually has it), then count up through the chord: 3rd, 5th, 7th. Whatever letter the lead has tells you its job.'}],
+ 'u6-3':[
+  {t:'Complete the chord',b:'Spell the chord, then cross off the notes the other three parts already have. The note that’s left belongs to the missing part. For C7 (C E G B♭) with C, G and B♭ taken, the missing part sings E.'}],
+ 'u6-4':[
+  {t:'Each tone has a color',b:'The root feels settled, the 3rd bright, the 5th open and the 7th leaning. Each question plays the chord, then one note from it. Try these first.',s:[['Root',SND.tone('dom7',0)],['3rd',SND.tone('dom7',1)],['5th',SND.tone('dom7',2)],['7th',SND.tone('dom7',3)]]}],
+ 'u7-1':[
+  {t:'Down a fifth',b:'A dominant 7th wants to resolve to the chord whose root is a 5th lower (the same as a 4th higher). G7 goes to C, D7 goes to G.',s:[['G7 → C',SND.prog([[43,'dom7'],[48,'maj']])]]},
+  {t:'In numbers',b:'Down a 5th is −7 semitones, which is the same as +5 on the 12-note clock.',v:{kind:'math',text:'root r → (r − 7) mod 12<br>G (7) → C (0)'}}],
+ 'u7-2':[
+  {t:'Borrowed 7ths',b:'Any chord in the key can be approached by its own dominant 7th. In C, A7 leads to D, D7 leads to G, E7 leads to A. These are named by the scale degree they’re built on.',v:{kind:'math',text:'In C: II7 = D7 · III7 = E7 · VI7 = A7'}},
+  {t:'Spot the accidental',b:'These chords use a note from outside the key. A7 in the key of C contains C♯. When you see an unexpected sharp or flat in your chart, it’s often one of these chords.'}],
+ 'u7-3':[
+  {t:'7th down, 3rd up',b:'In G7 → C, the 7th (F) falls a half step to E, and the 3rd (B) rises a half step to C. Those tiny moves are why the resolution feels so satisfying.',s:[['G7 → C',SND.prog([[43,'dom7'],[48,'maj']])]]}],
+ 'u7-4':[
+  {t:'The barbershop road map',b:'Chain dominant 7ths, each a 5th above the next, and you get the classic progression. You’ll find it in nearly every chart.',v:{kind:'math',text:'E7 → A7 → D7 → G7 → C<br>III7 → VI7 → II7 → V7 → I'},s:[['Hear the chain',SND.prog([[40,'dom7'],[45,'dom7'],[38,'dom7'],[43,'dom7'],[48,'maj']])]]}],
+ 'u8-1':[
+  {t:'The 7th family',b:'Measure each note above the root in semitones and every common chord gets a fingerprint.',v:{kind:'math',text:'dominant 7th {0,4,7,10}<br>minor 7th {0,3,7,10}<br>half-diminished {0,3,6,10}<br>diminished 7th {0,3,6,9}<br>major 6th {0,4,7,9} · minor 6th {0,3,7,9}<br>major 7th {0,4,7,11}'}},
+  {t:'Barbershop favorites',b:'The dominant 7th rules, with major 6ths, minor 7ths, half-diminished and diminished 7ths close behind. The major 7th is rare in the style.'}],
+ 'u8-2':[
+  {t:'Name it from its notes',b:'With the chord in root position, the bottom note is the root. Measure the others above it, match the set, and you have the name. B D F A gives {0, 3, 6, 10}: B half-diminished, written Bø7.'},
+  {t:'Same notes, different name',b:'C6 (C E G A) has the same notes as Am7 (A C E G). The bass note decides which name fits.'}],
+ 'u8-3':[
+  {t:'Hear the colors',b:'Play each one a few times before you start.',s:[['Barbershop 7th',SND.chord('dom7')],['Minor 7th',SND.chord('m7')],['Diminished 7th',SND.chord('dim7')],['Major 6th',SND.chord('maj6')]]}],
+ 'u8-4':[
+  {t:'Chords that repeat',b:'A diminished 7th is four minor 3rds, so it repeats every 3 semitones: only 3 different ones exist. An augmented triad repeats every 4, so there are 4. A dominant 7th has no symmetry, so all 12 are different.',v:{kind:'math',text:'{0,3,6,9} + 3 = {3,6,9,0}'}}],
+ 'u9-1':[
+  {t:'Note lengths',b:'Each note shape is half the length of the one before. A dot makes a note 1.5 times as long, and a tie joins two notes into one.',v:{kind:'math',text:'whole 4 · half 2 · quarter 1 · eighth ½ · 16th ¼ beats'}},
+  {t:'Time signatures',b:'The top number is how many beats are in a bar; the bottom number is which note gets the beat (4 = quarter, 8 = eighth). 4/4 has four quarter notes per bar.'}],
+ 'u9-2':[
+  {t:'Talk like a barbershopper',b:'A <b>swipe</b> changes chords on one held word. A <b>post</b> is one voice holding while the others move. A <b>bell chord</b> builds the chord one part at a time. The <b>tag</b> is the ending, and a favorite thing to sing for fun.'}],
+ 'u10-1':[
+  {t:'The 31-cent stretch',b:'The pure 7th sits about 31 cents below the piano, almost a third of a semitone. The tenor usually has it. Listen for the slow wobble against the bass and keep easing down until it stops.'}],
+ 'u10-2':[
+  {t:'Tighter tolerance',b:'Now the 3rd, 5th or 7th can be the part to tune, and you need to land within 5 to 7 cents. The 5th barely moves from the piano (+2), the 3rd drops 14, the 7th drops 31.'}],
+ 'u10-3':[
+  {t:'When the chord changes under you',b:'If you hold one note while the chord changes, your note’s job changes, so its pure pitch changes too. Move from being the 5th to being the 7th and you need to drop about 33 cents.',v:{kind:'math',text:'root 0 · 3rd −13.7 · 5th +2.0 · 7th −31.2<br>5th → 7th: −31.2 − 2.0 = −33.2'}}]
+};
+function introFor(ui,li){
+  const cards=(INTRO[lid(ui,li)]||[]).slice();
+  if(li===0&&UNIT_WHY[ui])cards.unshift({eyebrow:`Unit ${ui+1} · Week ${UNITS[ui].week}`,t:UNITS[ui].title,b:UNIT_WHY[ui]});
+  return cards;
+}
+let INTRO_KEYS=null;
+function resetStageChrome(title){
+  AE.stopAll();hideFb();SES=null;INTRO_KEYS=null;
+  stageEl.hidden=false;document.body.style.overflow='hidden';
+  $('#stageTitle').textContent=title||'';$('#prog').style.width='0%';$('#hearts').innerHTML='';$('#combo').classList.remove('show');
+}
+function showIntro(cards,{title,startLabel='Start',onStart}){
+  if(typeof vrCancel==='function')vrCancel();
+  resetStageChrome(title||'Before you start');
+  const body=$('#qbody');body.innerHTML='';
+  const w=el('div','intro');
+  const deck=el('div','intro-deck');
+  cards.forEach((c,i)=>{
+    const card=el('section','icard');card.setAttribute('aria-label',`Card ${i+1} of ${cards.length}`);
+    card.innerHTML=`${c.eyebrow?`<p class="eyebrow">${c.eyebrow}</p>`:''}<h3>${c.t}</h3><p>${c.b}</p>`;
+    if(c.v)card.append(renderVisual(typeof c.v==='function'?c.v():c.v));
+    if(c.s&&c.s.length){const sw=el('div','sounds');c.s.forEach(([label,spec])=>{const b=el('button','sound',ico('speaker')+`<span>${label}</span>`);b.type='button';b.onclick=()=>AE.playSpec(typeof spec==='function'?spec():spec);sw.append(b);});card.append(sw);}
+    deck.append(card);
+  });
+  const dots=el('div','dots',cards.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join(''));
+  const act=el('div','intro-actions');
+  const back=el('button','btn btn-ghost','Back');back.type='button';
+  const next=el('button','btn btn-primary btn-block','Next');next.type='button';
+  act.append(back,next);
+  w.append(deck,dots,act);body.append(w);body.scrollTop=0;
+  let idx=0;
+  const sync=()=>{$$('i',dots).forEach((d,j)=>d.classList.toggle('on',j===idx));back.disabled=idx===0;next.textContent=idx===cards.length-1?startLabel:'Next';$('#prog').style.width=((idx+1)/cards.length*100)+'%';};
+  const go=i=>{idx=Math.max(0,Math.min(cards.length-1,i));deck.scrollTo({left:deck.children[idx].offsetLeft-deck.offsetLeft,behavior:reduced()?'auto':'smooth'});sync();};
+  deck.addEventListener('scroll',()=>{const cw=deck.children[0]?deck.children[0].offsetWidth+12:1;const i=Math.round(deck.scrollLeft/cw);if(i!==idx&&i>=0&&i<cards.length){idx=i;sync();}},{passive:true});
+  back.onclick=()=>go(idx-1);
+  next.onclick=()=>{if(idx<cards.length-1)go(idx+1);else{INTRO_KEYS=null;AE.stopAll();onStart();}};
+  INTRO_KEYS=e=>{if(e.key==='ArrowRight'){go(idx+1);return true;}if(e.key==='ArrowLeft'){go(idx-1);return true;}if(e.key==='Enter'){next.click();return true;}return false;};
+  sync();
+  setTimeout(()=>next.focus({preventScroll:true}),60);
+}
+
+/*DSP-START*/
+/* McLeod pitch method: normalized square difference, first strong peak. */
+function detectPitch(buf,sr,minF=60,maxF=1100){
+  const N=buf.length,W=Math.floor(N/2);
+  let ss=0;for(let i=0;i<N;i++)ss+=buf[i]*buf[i];
+  const rms=Math.sqrt(ss/N),db=20*Math.log10(rms+1e-9);
+  const none={f:0,clarity:0,rms,db};
+  if(rms<0.006)return none;
+  const maxLag=Math.min(W-1,Math.ceil(sr/minF)),minLag=Math.max(2,Math.floor(sr/maxF));
+  const nsdf=new Float32Array(maxLag+2);
+  for(let t=0;t<=maxLag+1;t++){let ac=0,m=0;for(let j=0;j<W;j++){const a=buf[j],b=buf[j+t];ac+=a*b;m+=a*a+b*b;}nsdf[t]=m>0?2*ac/m:0;}
+  const peaks=[];let t=1;
+  while(t<=maxLag&&nsdf[t]>0)t++;
+  while(t<=maxLag){
+    while(t<=maxLag&&nsdf[t]<=0)t++;
+    let bi=-1,bv=-Infinity;
+    while(t<=maxLag&&nsdf[t]>0){if(nsdf[t]>bv){bv=nsdf[t];bi=t;}t++;}
+    if(bi>0)peaks.push(bi);
+  }
+  if(!peaks.length)return none;
+  let mx=0;for(const p of peaks)if(p>=minLag)mx=Math.max(mx,nsdf[p]);
+  if(mx<=0)return none;
+  let pick=-1;for(const p of peaks){if(p>=minLag&&nsdf[p]>=0.88*mx){pick=p;break;}}
+  if(pick<0)return none;
+  const a=nsdf[pick-1],b=nsdf[pick],c=nsdf[pick+1],den=a-2*b+c;
+  const shift=den!==0?0.5*(a-c)/den:0;
+  const f=sr/(pick+(Math.abs(shift)<1?shift:0));
+  return {f:(f>=minF&&f<=maxF)?f:0,clarity:b,rms,db};
+}
+function spectralCentroid(freqDb,sr,fftSize,lo=150,hi=5000){
+  const bin=sr/fftSize;let num=0,den=0;
+  for(let i=Math.max(1,Math.floor(lo/bin));i<=Math.min(freqDb.length-1,Math.ceil(hi/bin));i++){const p=Math.pow(10,freqDb[i]/10);num+=p*i*bin;den+=p;}
+  return den>0?num/den:0;
+}
+function pearson(x,y){const n=Math.min(x.length,y.length);if(n<3)return 0;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i];}mx/=n;my/=n;let sxy=0,sx=0,sy=0;for(let i=0;i<n;i++){const dx=x[i]-mx,dy=y[i]-my;sxy+=dx*dy;sx+=dx*dx;sy+=dy*dy;}return sx>0&&sy>0?sxy/Math.sqrt(sx*sy):0;}
+const midiOfF=f=>69+12*Math.log2(f/440);
+const foldCents=c=>(((c%1200)+1800)%1200)-600;
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const stdev=a=>{if(a.length<2)return 0;const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)*(x-m))));};
+const median=a=>{if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);return s[s.length>>1];};
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const scoreFrom=(err,best,worst)=>clamp01(1-(err-best)/(worst-best));
+const starsFrom=s=>s>=.85?3:s>=.65?2:s>=.4?1:0;
+/* Pulse timing: match onsets to beats after removing the constant latency. */
+function scorePulses(onsets,beats,period){
+  const half=period/2,offs=[];
+  for(const o of onsets){let best=null;for(const b of beats){const d=o-b;if(Math.abs(d)<=half&&(best==null||Math.abs(d)<Math.abs(best)))best=d;}if(best!=null)offs.push(best);}
+  const lat=median(offs);
+  const hit=beats.map(b=>onsets.some(o=>Math.abs(o-b-lat)<=100));
+  const used=onsets.filter(o=>beats.some(b=>Math.abs(o-b-lat)<=100)).length;
+  const extras=Math.max(0,onsets.length-used);
+  const hits=hit.filter(Boolean).length;
+  return {hits,extras,hit,lat,score:clamp01((hits-0.5*extras)/beats.length)};
+}
+/*DSP-END*/
+
+/* ================= voice: parts, microphone, runner ================= */
+const VPART={tenor:{name:'Tenor',lo:58,hi:72,comfy:[62,70]},lead:{name:'Lead',lo:48,hi:67,comfy:[52,62]},bari:{name:'Baritone',lo:45,hi:65,comfy:[50,60]},bass:{name:'Bass',lo:38,hi:58,comfy:[43,53]}};
+const noteName=m=>midiName(Math.round(m),'f');
+function comfy(){
+  const p=VPART[S.part]||VPART.lead;
+  if(S.range&&S.range.hi-S.range.lo>=10)return [S.range.lo+3,S.range.hi-4];
+  return p.comfy.slice();
+}
+const fmtSec=x=>(Math.round(x*10)/10).toFixed(1);
+
+const MIC={stream:null,src:null,an:null,buf:null,fbuf:null,sr:48000,on:false};
+async function micOpen(){
+  if(MIC.on)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){const e=new Error('unsupported');e.name='Unsupported';throw e;}
+  const c=AE.ensure();if(!c){const e=new Error('no audio');e.name='Unsupported';throw e;}
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  MIC.stream=stream;MIC.src=c.createMediaStreamSource(stream);MIC.an=c.createAnalyser();MIC.an.fftSize=2048;MIC.an.smoothingTimeConstant=0;
+  MIC.src.connect(MIC.an);const z=c.createGain();z.gain.value=0;MIC.an.connect(z);z.connect(c.destination);if(!S.micOk){S.micOk=true;saveLocal();}MIC.buf=new Float32Array(MIC.an.fftSize);MIC.fbuf=new Float32Array(MIC.an.frequencyBinCount);MIC.sr=c.sampleRate;MIC.on=true;
+  stream.getTracks().forEach(t=>t.addEventListener('ended',()=>{MIC.on=false;}));
+}
+function micClose(){if(!MIC.on&&!MIC.stream)return;try{MIC.stream&&MIC.stream.getTracks().forEach(t=>t.stop());MIC.src&&MIC.src.disconnect();}catch(e){}MIC.on=false;MIC.stream=null;}
+function micFrame(withSpec){
+  MIC.an.getFloatTimeDomainData(MIC.buf);
+  const r=detectPitch(MIC.buf,MIC.sr);
+  r.voiced=r.f>0&&r.clarity>=0.8;r.midi=r.voiced?midiOfF(r.f):null;
+  if(withSpec&&r.voiced){MIC.an.getFloatFrequencyData(MIC.fbuf);r.centroid=spectralCentroid(MIC.fbuf,MIC.sr,MIC.an.fftSize);}
+  return r;
+}
+
+class Cancel extends Error{}
+let VR={cancel:true,pending:new Set()};
+function vrReset(id){VR={id,cancel:false,raf:0,frameFn:null,listen:false,lastP:null,lastDetect:0,fresh:false,spec:false,muteUntil:0,pending:new Set(),awards:[],t0:Date.now()};}
+function vrFrame(now){
+  if(VR.cancel)return;
+  VR.raf=requestAnimationFrame(vrFrame);
+  if(!VR.frameFn)return;
+  let p=null,fresh=false;
+  if(VR.listen&&MIC.on){
+    if(now-VR.lastDetect>=28){VR.lastP=micFrame(VR.spec);VR.lastDetect=now;fresh=true;}
+    p=now<VR.muteUntil?null:VR.lastP;
+  }
+  VR.frameFn(now,p,fresh);
+}
+function vrCancel(){
+  if(!VR||VR.cancel)return;
+  VR.cancel=true;cancelAnimationFrame(VR.raf);VR.frameFn=null;VR.listen=false;
+  for(const o of VR.pending){clearTimeout(o.t);o.rej(new Cancel());}
+  VR.pending.clear();AE.stopAll();
+}
+function vrSleep(ms){return new Promise((res,rej)=>{if(VR.cancel)return rej(new Cancel());const o={rej};o.t=setTimeout(()=>{VR.pending.delete(o);res();},ms);VR.pending.add(o);});}
+function vrListen(fn,timeout,{mic=true}={}){
+  return new Promise((res,rej)=>{
+    if(VR.cancel)return rej(new Cancel());
+    const o={rej:e=>{VR.frameFn=null;VR.listen=false;rej(e);}};VR.pending.add(o);
+    const t0=performance.now();VR.listen=mic;
+    VR.frameFn=(now,p,fresh)=>{
+      const el=now-t0,out=fn(now,p,el,fresh);
+      const end=v=>{VR.frameFn=null;VR.listen=false;VR.pending.delete(o);res(v);};
+      if(out!==undefined)end(out);else if(timeout&&el>=timeout)end(null);
+    };
+  });
+}
+async function baselineRms(ms){const v=[];await vrListen((now,p,el,fresh)=>{if(fresh&&p)v.push(p.rms);if(el>=ms)return true;},ms+500);return Math.max(0.012,Math.min(0.05,avg(v)*2));}
+
+/* ---------- on-screen pieces ---------- */
+function makeX(){
+  const st=$('#vxStage'),hint=$('#vxHint'),step=$('#vxStep'),act=$('#vxActions');
+  const X={
+    step:t=>{step.textContent=t;},hint:t=>{hint.innerHTML=t;},progress:f=>{$('#prog').style.width=(clamp01(f)*100)+'%';},
+    stage:html=>{st.innerHTML=html;return st;},
+    buttons:list=>{act.innerHTML='';return list.map(b=>{const x=el('button',`btn btn-block ${b.cls||'btn-ghost'}`,b.label);x.type='button';x.onclick=b.fn;act.append(x);return x;});},
+    tap:(label,cls='btn-primary')=>new Promise((res,rej)=>{if(VR.cancel)return rej(new Cancel());const o={rej};VR.pending.add(o);act.innerHTML='';const x=el('button',`btn btn-block ${cls}`,label);x.type='button';x.onclick=()=>{VR.pending.delete(o);act.innerHTML='';res();};act.append(x);setTimeout(()=>x.focus({preventScroll:true}),40);}),
+    sleep:vrSleep,
+    ref:async(f,d=1.3)=>{const c=AE.ensure();if(!c)return;VR.muteUntil=performance.now()+d*1000+300;AE.voice(f,c.currentTime+.05,d,.2);await vrSleep(d*1000+350);},
+    sustain:(freqs,gain=.32)=>{const c=AE.ensure();if(!c)return()=>{};const g=gain/Math.max(1,freqs.length);const hs=freqs.map(f=>AE.voice(f,c.currentTime+.05,null,g));return()=>hs.forEach(h=>h.stop());},
+    award:id=>{if(!VR.awards.includes(id))VR.awards.push(id);}
+  };
+  return X;
+}
+function makeMeter(st,{tol=15}={}){
+  st.innerHTML=`<div class="meter"><div class="meter-target" data-k="target"></div><div class="meter-note off" data-k="note">—</div>
+    <div class="meter-scale"><div class="meter-zone" style="width:${2*tol}%"></div><div class="meter-center"></div><div class="meter-et" data-k="et" hidden><span>Piano</span></div><div class="meter-needle" data-k="needle"></div></div>
+    <div class="meter-labels"><span>Flat</span><span>In tune</span><span>Sharp</span></div>
+    <div class="meter-readout" data-k="read">Listening…</div><div class="holdbar"><i data-k="hold"></i></div></div>`;
+  const q=k=>st.querySelector(`[data-k="${k}"]`);let sm=null;
+  return {
+    target(html){q('target').innerHTML=html;},
+    et(c){const e=q('et');if(c==null){e.hidden=true;return;}e.hidden=false;e.style.left=(50+Math.max(-50,Math.min(50,c)))+'%';},
+    update(p,c){
+      const n=q('note'),nd=q('needle'),rd=q('read');
+      if(p&&p.voiced){n.textContent=noteName(p.midi);n.classList.remove('off');}else{n.textContent='—';n.classList.add('off');}
+      if(c==null){nd.classList.remove('on');rd.textContent=p&&p.voiced?'Hearing you…':'Listening…';sm=null;return;}
+      sm=sm==null?c:sm*.55+c*.45;
+      nd.classList.add('on');nd.style.left=(50+Math.max(-50,Math.min(50,sm)))+'%';
+      const ok=Math.abs(sm)<=tol;nd.classList.toggle('good',ok);
+      rd.textContent=ok?'In tune':Math.abs(sm)>=50?(sm>0?'Too high':'Too low'):`${Math.round(Math.abs(sm))}¢ ${sm>0?'sharp':'flat'}`;
+    },
+    hold(f){q('hold').style.width=(clamp01(f)*100)+'%';},
+    reset(){sm=null;this.hold(0);this.update(null,null);}
+  };
+}
+function cssVar(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function makeTrace(host,{lo,hi,span=6}){
+  host.innerHTML='';const cv=el('canvas','trace');cv.setAttribute('aria-hidden','true');host.append(cv);
+  const ctx=cv.getContext('2d'),pts=[];let targets=null,t0=performance.now(),R=null;
+  const C={line:cssVar('--line'),ink2:cssVar('--ink-2'),blue:cssVar('--blue'),good:cssVar('--good'),font:'700 10px '+cssVar('--font-body')};
+  const size=()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));ctx.setTransform(d,0,0,d,0,0);R=r;};
+  const api={lo,hi,
+    reset(){pts.length=0;t0=performance.now();},
+    setRange(a,b){api.lo=a;api.hi=b;},
+    setTargets(fn,dur){targets={fn,dur};},
+    push(m){pts.push([(performance.now()-t0)/1000,m]);if(pts.length>2000)pts.shift();},
+    draw(){
+      if(!R||R.width<2)size();
+      const w=R.width,h=R.height;ctx.clearRect(0,0,w,h);
+      const y=m=>h-10-(m-api.lo)/(api.hi-api.lo)*(h-20);
+      ctx.font=C.font;ctx.textBaseline='middle';
+      for(let m=Math.ceil(api.lo);m<=api.hi;m++){const c=mod(m,12)===0;ctx.strokeStyle=c?C.ink2:C.line;ctx.globalAlpha=c?.45:.5;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(30,y(m));ctx.lineTo(w-4,y(m));ctx.stroke();if(c){ctx.globalAlpha=.9;ctx.fillStyle=C.ink2;ctx.fillText(noteName(m),4,y(m));}}
+      ctx.globalAlpha=1;
+      const now=(performance.now()-t0)/1000,fixed=!!targets;
+      const x=t=>fixed?34+(t/targets.dur)*(w-42):w-6-(now-t)/span*(w-40);
+      if(fixed){
+        ctx.strokeStyle=C.good;ctx.globalAlpha=.3;ctx.lineWidth=12;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();let first=true;
+        for(let i=0;i<=240;i++){const t=targets.dur*i/240,m=targets.fn(t);if(m==null){first=true;continue;}const X=x(t),Y=y(m);if(first){ctx.moveTo(X,Y);first=false;}else ctx.lineTo(X,Y);}
+        ctx.stroke();ctx.globalAlpha=1;
+        const ct=Math.min(Math.max(now,0),targets.dur);ctx.strokeStyle=C.ink2;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x(ct),4);ctx.lineTo(x(ct),h-4);ctx.stroke();
+      }
+      ctx.fillStyle=C.blue;
+      for(const [t,m] of pts){if(m==null)continue;const X=x(t);if(X<30||X>w)continue;ctx.beginPath();ctx.arc(X,y(m),3.2,0,6.2832);ctx.fill();}
+    }
+  };
+  requestAnimationFrame(()=>{size();api.draw();});
+  return api;
+}
+async function countIn(n,interval){const c=AE.ensure();if(!c)return;const t=c.currentTime+.1;for(let k=0;k<n;k++)AE.click(t+k*interval,.22);await vrSleep((t-c.currentTime)*1000+n*interval*1000);}
+
+/* Listen until the singer holds near the target, then average their error. */
+function measureHold(meter,tf,o){
+  let inSince=null,lastGood=0,measuring=false,mStart=0,vals=[];
+  return vrListen((now,p,el,fresh)=>{
+    let c=null;
+    if(p&&p.voiced&&(!o.gate||p.rms>o.gate))c=foldCents(1200*Math.log2(p.f/tf));
+    meter.update(p&&(!o.gate||p.rms>o.gate)?p:null,c);
+    if(!fresh)return;
+    const near=c!=null&&Math.abs(c)<=o.win;
+    if(near){lastGood=now;if(inSince==null)inSince=now;if(!measuring&&now-inSince>=o.settle){measuring=true;mStart=now;vals=[];}if(measuring)vals.push(c);}
+    else if(now-lastGood>260){inSince=null;if(measuring){measuring=false;vals=[];}}
+    meter.hold(measuring?(now-mStart)/o.hold:0);
+    if(measuring&&now-mStart>=o.hold&&vals.length>=5)return {ae:avg(vals.map(Math.abs)),mean:avg(vals)};
+  },o.timeout);
+}
+function holdHint(r,best){
+  const word=r.ae<=best?'Spot on!':r.ae<=best*2.5?'Close.':'Getting there.';
+  return `${word} You averaged ${fmt(r.ae)}¢ from the target${Math.abs(r.mean)>=5?`, a little ${r.mean>0?'sharp':'flat'}`:''}.`;
+}
+
+/* ---------- exercises ---------- */
+const CT_CFG={
+  tenor:[{tone:'7th',me:3.5,semis:22,oth:[1,1.5,2.5]},{tone:'5th',me:3,semis:19,oth:[1,1.75,2.5]}],
+  lead:[{tone:'3rd',me:2.5,semis:16,oth:[1,1.5,3.5]},{tone:'5th',me:1.5,semis:7,oth:[1,2.5,3.5]}],
+  bari:[{tone:'5th',me:1.5,semis:7,oth:[1,2.5,3.5]},{tone:'7th',me:1.75,semis:10,oth:[1,2.5,3]}],
+  bass:[{tone:'root',me:1,semis:0,oth:[1.5,2.5,3.5]},{tone:'5th',me:1.5,semis:7,oth:[2,2.5,3.5]}]
+};
+const VEX={
+ t1:{title:'Match the Pitch',desc:'Hear a note, sing it back, hold it in the green.',mic:true,
+  intro:[{t:'How it works',b:'You’ll hear a note. Sing it back on “ah” or “oo” and hold it. The needle shows how far off you are in cents (100 cents is one piano key). Keep it in the green until the bar fills.'},
+         {t:'Tips',b:'Headphones help, and hold the phone about an arm’s length away. If the needle jumps around, sing a little louder and steadier. Singing in a different octave is fine: it checks the note, not the octave.'}],
+  async run(X){
+    const R=5,res=[],meter=makeMeter(X.stage(''),{tol:15});
+    for(let i=0;i<R;i++){
+      X.progress(i/R);meter.reset();
+      const [lo,hi]=comfy(),m=lo+rnd(hi-lo+1),tf=mtof(m);
+      meter.target(`Target <b>${noteName(m)}</b>`);
+      X.step(`Round ${i+1} of ${R}: listen`);X.hint('Listen to the note.');X.buttons([]);
+      await X.ref(tf,1.3);
+      X.step(`Round ${i+1} of ${R}: your turn`);X.hint('Sing it back and hold it until the bar fills.');
+      X.buttons([{label:'Hear it again',fn:()=>{const c=AE.ensure();VR.muteUntil=performance.now()+1300;AE.voice(tf,c.currentTime+.02,1,.18);}}]);
+      const r=await measureHold(meter,tf,{settle:350,hold:1500,win:80,timeout:12000});
+      X.buttons([]);
+      if(!r){res.push(0);X.hint('I didn’t catch a steady note. Try singing a little louder.');AE.wrong();}
+      else{const s=scoreFrom(r.ae,6,40);res.push(s);X.hint(holdHint(r,6));s>=.5?AE.correct(i+1):AE.wrong();}
+      await X.sleep(1600);
+    }
+    X.progress(1);const sc=avg(res);
+    return {score:sc,detail:`Pitch match score: ${Math.round(sc*100)}%.`};
+  }},
+ t2:{title:'Hold It Steady',desc:'Sustain a note for 6 seconds without drifting.',mic:true,
+  intro:[{t:'Why it matters',b:'A barbershop chord only locks when every voice holds still. A wobble or drift of even 15 cents makes the chord beat.'},
+         {t:'How it works',b:'Sing the note and hold it for 6 seconds. Your score is the share of time you stay within 15 cents of the target. Keep the breath flowing evenly and the vibrato light.'}],
+  async run(X){
+    const R=3,res=[],meter=makeMeter(X.stage(''),{tol:15});
+    for(let i=0;i<R;i++){
+      X.progress(i/R);meter.reset();
+      const [lo,hi]=comfy(),m=lo+1+rnd(Math.max(1,hi-lo-1)),tf=mtof(m);
+      meter.target(`Hold <b>${noteName(m)}</b>`);
+      X.step(`Round ${i+1} of ${R}: listen`);X.hint('Listen to the note.');
+      await X.ref(tf,1.3);
+      X.step(`Round ${i+1} of ${R}: hold for 6 seconds`);X.hint('Sing the note and keep the needle in the green.');
+      let started=null,lastV=0,tot=0,inn=0,nearSince=null;
+      const r=await vrListen((now,p,el,fresh)=>{
+        const c=p&&p.voiced?foldCents(1200*Math.log2(p.f/tf)):null;meter.update(p,c);
+        if(!fresh)return;
+        if(c!=null)lastV=now;
+        if(started==null){if(c!=null&&Math.abs(c)<=60){if(nearSince==null)nearSince=now;if(now-nearSince>=300)started=now;}else nearSince=null;return;}
+        if(c!=null){tot++;if(Math.abs(c)<=15)inn++;}
+        meter.hold((now-started)/6000);
+        if(now-started>=6000)return {frac:tot?inn/tot:0,dur:6000};
+        if(now-lastV>450)return {frac:tot?inn/tot:0,dur:lastV-started};
+      },16000);
+      if(!r){res.push(0);X.hint('I didn’t hear a steady note. Try again a little louder.');AE.wrong();}
+      else{const s=r.frac*Math.min(1,r.dur/6000);res.push(s);if(r.frac>=.9&&r.dur>=5900)X.award('steady');
+        X.hint(`In tune ${Math.round(r.frac*100)}% of the time${r.dur<5900?`, held for ${fmtSec(r.dur/1000)} s`:''}.`);s>=.6?AE.correct(i+1):AE.wrong();}
+      await X.sleep(1600);
+    }
+    X.progress(1);const sc=avg(res);
+    return {score:sc,detail:`Steadiness score: ${Math.round(sc*100)}%.`};
+  }},
+ t3:{title:'Lock to the Drone',desc:'Sing pure 5ths, 3rds and 7ths above a held note.',mic:true,
+  intro:[{t:'Pure intervals',b:'A drone holds one low note. You sing a 5th, 3rd or 7th above it. The green centre is the pure pitch; the grey mark shows where a piano would put the same note. For 3rds and 7ths they’re noticeably different.',s:[['Pure 3rd over a drone',SND.pure(5/2,110)],['Pure 7th over a drone',SND.pure(7/2,110)]]},
+         {t:'Listen for the lock',b:'Close to the target you’ll hear a slow wobble between your voice and the drone. Ease toward the pitch that makes it stop. Headphones make a big difference here.'}],
+  async run(X){
+    const rounds=[['5th',3/2,7],['3rd',5/4,4],['7th',7/4,10],['3rd',5/4,4]],res=[],meter=makeMeter(X.stage(''),{tol:12});
+    for(let i=0;i<rounds.length;i++){
+      const [tn,ratio,semis]=rounds[i];X.progress(i/rounds.length);meter.reset();
+      const [lo,hi]=comfy(),m=lo+1+rnd(Math.max(1,hi-lo-1)),d=m-12-semis,dF=mtof(d),tf=dF*2*ratio;
+      meter.target(`Pure <b>${tn}</b> above ${noteName(d)}`);meter.et(1200*Math.log2(mtof(m)/tf));
+      X.step(`Round ${i+1} of ${rounds.length}: listen`);X.hint(`The drone plays ${noteName(d)}. Then you’ll hear the pure ${tn} above it.`);
+      const stop=X.sustain([dF],.16);
+      await X.sleep(300);const gate=await baselineRms(800);await X.ref(tf,1.6);
+      X.step(`Round ${i+1} of ${rounds.length}: your turn`);X.hint('Sing the note you just heard. Ease toward the pitch where the wobble stops.');
+      const r=await measureHold(meter,tf,{settle:400,hold:1800,win:90,timeout:14000,gate});
+      stop();
+      if(!r){res.push(0);X.hint('I couldn’t pick out your voice. Try headphones, or sing a little louder.');AE.wrong();}
+      else{const s=scoreFrom(r.ae,6,35);res.push(s);if(tn==='3rd'&&r.ae<=5)X.award('pure3');X.hint(holdHint(r,6));s>=.5?AE.correct(i+1):AE.wrong();}
+      await X.sleep(1700);
+    }
+    X.progress(1);const sc=avg(res);
+    return {score:sc,detail:`Lock score: ${Math.round(sc*100)}%.`};
+  }},
+ t4:{title:'Sing Your Chord Tone',desc:'Add your part to a ringing barbershop 7th.',mic:true,
+  intro:[{t:'Sing inside the chord',b:'The other three parts hold a barbershop 7th. You add your part’s note, tuned to the chord rather than the piano. Change your part at the top of the Voice page to practise the other parts’ notes.'},
+         {t:'What gets checked',b:'The app hears your note and measures it against the pure pitch for your chord tone. Headphones help it hear you over the chord.'}],
+  async run(X){
+    const cfgs=CT_CFG[S.part]||CT_CFG.lead,res=[],meter=makeMeter(X.stage(''),{tol:12}),R=4;
+    for(let i=0;i<R;i++){
+      const cf=cfgs[i%cfgs.length];X.progress(i/R);meter.reset();
+      const [lo,hi]=comfy(),m=lo+1+rnd(Math.max(1,hi-lo-1)),rootM=m-cf.semis,rootF=mtof(rootM),tf=rootF*cf.me;
+      const ch=noteName(rootM).replace(/-?\d+$/,'')+'7';
+      meter.target(`Your note: the <b>${cf.tone}</b> of ${ch}`);meter.et(1200*Math.log2(mtof(m)/tf));
+      X.step(`Round ${i+1} of ${R}: listen`);X.hint(`The quartet holds ${ch}. Then you’ll hear your note.`);
+      const stop=X.sustain(cf.oth.map(r=>rootF*r),.3);
+      await X.sleep(300);const gate=await baselineRms(800);await X.ref(tf,1.5);
+      X.step(`Round ${i+1} of ${R}: your turn`);X.hint('Sing your note into the chord and hold it.');
+      const r=await measureHold(meter,tf,{settle:400,hold:1800,win:90,timeout:14000,gate});
+      stop();
+      if(!r){res.push(0);X.hint('I couldn’t pick out your voice over the chord. Headphones help.');AE.wrong();}
+      else{const s=scoreFrom(r.ae,6,35);res.push(s);X.hint(holdHint(r,6));s>=.5?AE.correct(i+1):AE.wrong();}
+      await X.sleep(1700);
+    }
+    X.progress(1);const sc=avg(res);
+    return {score:sc,detail:`Chord-tone score: ${Math.round(sc*100)}%.`};
+  }},
+ b1:{title:'Breathe & Release',desc:'Guided breathing with a longer hiss each round. No mic.',mic:false,
+  intro:[{t:'A low, quiet breath',b:'Breathe in through your nose or mouth and let your belly and lower ribs expand while your shoulders stay down. Then release the air on a steady “sss”.'},
+         {t:'How it works',b:'Follow the circle: breathe in for 4, hold for 2, then hiss out as it shrinks. Each round the hiss gets longer. No microphone needed.'}],
+  async run(X){
+    const ex=[8,10,12,15];
+    X.stage(`<div class="breath"><div class="breath-circle" id="bc"><div><b id="bcN">•</b><span id="bcL">Get ready</span></div></div></div>`);
+    const bc=$('#bc'),bn=$('#bcN'),bl=$('#bcL');
+    const phase=async(label,secs,scale,hint)=>{bl.textContent=label;X.hint(hint);bc.style.transitionDuration=secs+'s';bc.style.transform=`scale(${scale})`;for(let s=secs;s>0;s--){bn.textContent=s;await X.sleep(1000);}};
+    X.step('Get ready');X.hint('Sit or stand tall, shoulders relaxed.');
+    await X.tap('Start breathing');
+    for(let i=0;i<ex.length;i++){
+      X.step(`Round ${i+1} of ${ex.length}`);X.progress(i/ex.length);
+      await phase('Breathe in',4,1.9,'Low and quiet: let your belly and lower ribs expand.');
+      await phase('Hold',2,1.9,'Stay open and relaxed. Don’t lock your throat.');
+      await phase('Hiss out',ex[i],1,'Release on a steady “sss”. Keep it even right to the end.');
+    }
+    X.progress(1);bl.textContent='Done';bn.textContent='✓';
+    return {score:1,detail:`Four rounds, up to a ${ex[ex.length-1]}-second hiss.`};
+  }},
+ b2:{title:'Long Tone',desc:'Hold one easy note as long as you can.',mic:true,
+  intro:[{t:'Fuel for long phrases',b:'Ballads and tags need long, even notes. This builds the control to make your air last.'},
+         {t:'How it works',b:'Take a full breath, sing the note on “oo”, and hold it as long as it stays easy and steady. The timer stops when you stop. Never push to the point of strain.'}],
+  async run(X){
+    const [lo,hi]=comfy(),m=Math.round((lo+hi)/2),tf=mtof(m);
+    X.stage(`<div class="bigtime" id="ltT">0.0 s</div><p class="vx-read" id="ltR"></p><div id="trWrap"></div>`);
+    const tr=makeTrace($('#trWrap'),{lo:m-6,hi:m+6,span:8});
+    let best=0;
+    for(let i=0;i<2;i++){
+      X.progress(i/2);X.step(`Try ${i+1} of 2`);X.hint(`Your note is ${noteName(m)}.`);
+      await X.ref(tf,1.3);
+      X.hint('Take a full breath, then sing “oo” and hold it as long as it stays easy.');
+      let started=null,lastV=0;const vals=[];tr.reset();
+      const dur=await vrListen((now,p,el,fresh)=>{
+        if(fresh){const v=p&&p.voiced;tr.push(v?p.midi:null);if(v){lastV=now;if(started==null)started=now;vals.push(p.midi*100);}}
+        tr.draw();
+        if(started!=null){$('#ltT').textContent=fmtSec(((now-lastV<300?now:lastV)-started)/1000)+' s';
+          if(now-lastV>600&&lastV-started>800)return (lastV-started)/1000;
+          if(now-started>60000)return 60;}
+        if(started==null&&el>20000)return 0;
+      },0);
+      const st=stdev(vals.slice(5));
+      if(!dur){X.hint('I didn’t hear a held note. Try again a little louder.');AE.wrong();}
+      else{best=Math.max(best,dur);$('#ltR').textContent=`${fmtSec(dur)} s, pitch wavered about ${Math.round(st)}¢`;X.hint(dur>=20?'Excellent breath control.':dur>=14?'Good, steady hold.':'Nice start. It grows with practice.');AE.correct(i+2);}
+      await X.sleep(1800);
+    }
+    X.progress(1);if(best>=20)X.award('lungs');
+    return {score:Math.min(1,best/20),detail:`Longest hold: ${fmtSec(best)} seconds.`,pb:best};
+  }},
+ b3:{title:'Swell & Fade',desc:'Grow from soft to strong and back, holding pitch.',mic:true,
+  intro:[{t:'Support is control',b:'A well-supported voice can get louder and softer without the pitch or tone wobbling. Barbershop uses this all the time in swells and fades.'},
+         {t:'How it works',b:'Sing one note on “ah” and follow the curve: start soft, swell to strong in the middle, fade back to soft. Your score is how closely your volume follows the shape.'}],
+  async run(X){
+    const [lo,hi]=comfy(),m=Math.round((lo+hi)/2)-1,tf=mtof(m),T=8,res=[];
+    X.stage(`<canvas class="trace" id="swC" aria-hidden="true"></canvas><p class="vx-read" id="swR"></p>`);
+    const cv=$('#swC'),ctx=cv.getContext('2d');let R=null;
+    const draw=(pts,tnow)=>{
+      if(!R||R.width<2){R=cv.getBoundingClientRect();const d=window.devicePixelRatio||1;cv.width=Math.max(1,Math.round(R.width*d));cv.height=Math.max(1,Math.round(R.height*d));ctx.setTransform(d,0,0,d,0,0);}
+      const w=R.width,h=R.height,x=t=>12+t/T*(w-24),y=v=>h-14-v*(h-28);ctx.clearRect(0,0,w,h);
+      ctx.strokeStyle=cssVar('--good');ctx.globalAlpha=.3;ctx.lineWidth=12;ctx.lineCap='round';ctx.beginPath();
+      for(let i=0;i<=120;i++){const t=T*i/120,v=Math.sin(Math.PI*t/T);i?ctx.lineTo(x(t),y(v)):ctx.moveTo(x(t),y(v));}ctx.stroke();ctx.globalAlpha=1;
+      if(tnow!=null){ctx.strokeStyle=cssVar('--ink-2');ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x(Math.min(tnow,T)),4);ctx.lineTo(x(Math.min(tnow,T)),h-4);ctx.stroke();}
+      if(pts.length){const ds=pts.map(p=>p[1]);let a=Math.min(...ds),b=Math.max(...ds);if(b-a<12)b=a+12;ctx.fillStyle=cssVar('--blue');for(const [t,db] of pts){ctx.beginPath();ctx.arc(x(t),y((db-a)/(b-a)),3.2,0,6.2832);ctx.fill();}}
+    };
+    for(let i=0;i<3;i++){
+      X.progress(i/3);X.step(`Round ${i+1} of 3`);X.hint(`Your note is ${noteName(m)}.`);draw([],null);
+      await X.ref(tf,1.2);
+      X.hint('Start soft, swell to strong, fade back to soft. Begin after the clicks.');
+      await countIn(2,.6);
+      const pts=[];
+      await vrListen((now,p,el,fresh)=>{const t=el/1000;if(fresh&&p&&p.voiced)pts.push([t,p.db]);draw(pts,t);if(t>=T+.2)return true;},0);
+      const voicedFrac=pts.length/(T*33);
+      if(pts.length<40){res.push(0);$('#swR').textContent='';X.hint('I didn’t hear enough. Sing through the whole curve.');AE.wrong();}
+      else{const r=pearson(pts.map(p=>Math.sin(Math.PI*p[0]/T)),pts.map(p=>p[1]));const s=scoreFrom(1-r,0.12,0.75)*Math.min(1,voicedFrac/0.6);res.push(s);
+        $('#swR').textContent=`Shape match ${Math.round(Math.max(0,r)*100)}%`;X.hint(s>=.8?'Beautiful control.':s>=.5?'Good shape. Make the peak a little stronger and the ends softer.':'Exaggerate it: start barely audible, peak clearly loud.');s>=.5?AE.correct(i+1):AE.wrong();}
+      await X.sleep(1800);
+    }
+    X.progress(1);const sc=avg(res);
+    return {score:sc,detail:`Swell control: ${Math.round(sc*100)}%.`};
+  }},
+ b4:{title:'Pulse Support',desc:'Short “ha” pulses in time with the beat.',mic:true,
+  intro:[{t:'Engage your core',b:'Short, voiced “ha” pulses wake up the muscles that support your sound. Each pulse should come from a quick inward kick of the belly, not a push from the throat.'},
+         {t:'How it works',b:'After four clicks, sing a short “ha” on each of the next 8 beats. The app listens for each pulse and checks your timing.'}],
+  async run(X){
+    const tempos=[80,100],res=[];
+    X.stage(`<div class="beat-row" id="beats">${'<i></i>'.repeat(8)}</div><p class="vx-read" id="puR"></p>`);
+    const dots=$$('#beats i');
+    for(let i=0;i<tempos.length;i++){
+      const bpm=tempos[i],per=60/bpm;dots.forEach(d=>d.className='');$('#puR').textContent='';
+      X.progress(i/tempos.length);X.step(`Round ${i+1} of ${tempos.length}: ${bpm} beats per minute`);X.hint('Four clicks, then a short “ha” on every beat.');
+      await X.sleep(900);
+      const c=AE.ensure();const t0=c.currentTime+.3;for(let k=0;k<12;k++)AE.click(t0+k*per,k<4?.25:.14);
+      const beat0=performance.now()+(t0-c.currentTime)*1000+4*per*1000;
+      const beats=[...Array(8).keys()].map(k=>beat0+k*per*1000);
+      let floor=0,armedSince=null,pending=null;const onsets=[],hist=[];
+      await vrListen((now,p,el,fresh)=>{
+        const k=Math.floor((now-beat0)/(per*1000));dots.forEach((d,j)=>d.classList.toggle('now',j===k));
+        if(fresh&&p){
+          hist.push([now,p.db]);while(hist.length&&now-hist[0][0]>1600)hist.shift();floor=Math.min(...hist.map(h=>h[1]));
+          if(p.db<floor+8){if(armedSince==null)armedSince=now;}
+          else{if(p.db>floor+16&&armedSince!=null&&now-armedSince>=60&&now>beat0-per*500)pending={t:now,until:now+170};armedSince=null;}
+          if(pending){if(p.voiced){onsets.push(pending.t);pending=null;}else if(now>pending.until)pending=null;}
+        }
+        if(now>beats[7]+per*1000*.8)return true;
+      },0);
+      const sc=scorePulses(onsets,beats,per*1000);
+      dots.forEach((d,j)=>{d.classList.remove('now');d.classList.add(sc.hit[j]?'hit':'miss');});
+      res.push(sc.score);$('#puR').textContent=`${sc.hits} of 8 beats${sc.extras?`, ${sc.extras} extra`:''}`;
+      X.hint(sc.score>=.85?'Right in the pocket.':sc.score>=.5?'Good. Keep each pulse short and crisp.':'Keep it short: one quick “ha” per click.');sc.score>=.5?AE.correct(i+1):AE.wrong();
+      await X.sleep(2000);
+    }
+    X.progress(1);const s=avg(res);
+    return {score:s,detail:`Timing score: ${Math.round(s*100)}%.`};
+  }},
+ r1:{title:'Find Your Range',desc:'Measure your lowest and highest comfortable notes.',mic:true,
+  intro:[{t:'Know your instrument',b:'Your range is the span from your lowest to your highest comfortable note. Knowing it helps you understand your part, and the other exercises use it to pick notes that suit you.'},
+         {t:'How it works',b:'Slide down on “ah” to your lowest comfortable note and hold it briefly, then slide up to your highest. Comfortable means no reaching or squeezing.'}],
+  async run(X){
+    X.stage(`<div id="trWrap"></div><p class="vx-read" id="rgR"></p>`);
+    const P=VPART[S.part]||VPART.lead,tr=makeTrace($('#trWrap'),{lo:P.lo-6,hi:P.hi+6,span:6}),found={};
+    for(const dir of ['low','high']){
+      X.progress(dir==='low'?0:.5);
+      X.step(dir==='low'?'Step 1 of 2: lowest note':'Step 2 of 2: highest note');
+      X.hint(dir==='low'?'Slide down on “ah” to your lowest comfortable note and hold it for a second.':'Now slide up to your highest comfortable note and hold it for a second. No straining.');
+      let done=false,best=null,win=[];X.buttons([{label:'Done',cls:'btn-primary',fn:()=>{done=true;}}]);tr.reset();
+      await vrListen((now,p,el,fresh)=>{
+        if(fresh){const mm=p&&p.voiced?p.midi:null;tr.push(mm);
+          if(mm!=null){win.push([now,mm]);while(win.length&&now-win[0][0]>450)win.shift();
+            if(mm<tr.lo+1)tr.setRange(mm-3,tr.hi);if(mm>tr.hi-1)tr.setRange(tr.lo,mm+3);
+            if(win.length>=8&&now-win[0][0]>=380){const ms=win.map(x=>x[1]);if(Math.max(...ms)-Math.min(...ms)<=0.6){const md=median(ms);if(best==null||(dir==='low'?md<best:md>best))best=md;}}}
+          else win=[];
+          $('#rgR').textContent=`${mm!=null?`Now ${noteName(mm)} · `:''}${dir==='low'?'Lowest':'Highest'} so far: ${best!=null?noteName(best):'—'}`;}
+        tr.draw();if(done)return true;
+      },25000);
+      found[dir]=best;X.buttons([]);
+    }
+    X.progress(1);
+    if(found.low!=null&&found.high!=null&&found.high-found.low>=3){
+      const lo=Math.round(found.low),hi=Math.round(found.high),prev=S.range;
+      S.range={lo,hi,date:todayStr()};S.rangeHist=(S.rangeHist||[]).concat([{lo,hi,date:todayStr()}]).slice(-20);X.award('range');
+      const grew=prev?(prev.lo-lo)+(hi-prev.hi):0;
+      return {score:1,detail:`Your range: ${noteName(lo)} to ${noteName(hi)}, ${hi-lo} semitones${grew>0?`, ${grew} more than last time`:''}. Exercises now use notes that suit it.`};
+    }
+    return {score:0,detail:'I couldn’t catch a steady low and high note. Try again, holding each one for a second.'};
+  }},
+ r2:{title:'Siren Glide',desc:'Glide up a 5th and back, following the line.',mic:true,
+  intro:[{t:'Loosen up',b:'Smooth glides warm the voice up gently. Try them on a lip trill (“brrr”) or on “oo”.'},
+         {t:'How it works',b:'Listen to the glide, then copy it after the clicks as the line moves across the screen: up a 5th and back down. Each round starts a little higher.'}],
+  async run(X){
+    X.stage(`<div id="trWrap"></div>`);
+    const [lo,hi]=comfy(),T=4.2,res=[];
+    for(let i=0;i<3;i++){
+      const base=Math.min(lo+i,hi-7),g=t=>t<0||t>T?null:base+7*(1-Math.cos(2*Math.PI*t/T))/2;
+      const tr=makeTrace($('#trWrap'),{lo:base-4,hi:base+11});tr.setTargets(g,T);
+      X.progress(i/3);X.step(`Round ${i+1} of 3: listen`);X.hint('Listen to the glide: up a 5th and back down.');
+      const c=AE.ensure();const curve=new Float32Array(128).map((_,k)=>mtof(g(T*k/127)));AE.glide(curve,c.currentTime+.1,T,.2);
+      tr.reset();await vrListen((now,p,el)=>{tr.draw();if(el>=T*1000+300)return true;},0,{mic:false});
+      X.step(`Round ${i+1} of 3: your turn`);X.hint('Start on the first note after the two clicks.');
+      await countIn(2,.6);
+      tr.reset();const errs=[];
+      await vrListen((now,p,el,fresh)=>{const t=el/1000;
+        if(fresh){let mm=p&&p.voiced?p.midi:null;if(mm!=null){const gt=g(Math.max(0,Math.min(T,t-.12)));mm+=12*Math.round((gt-mm)/12);if(t>.25&&t<T)errs.push(Math.abs(mm-gt)*100);}tr.push(mm);}
+        tr.draw();if(t>=T+.3)return true;},0);
+      if(errs.length<25){res.push(0);X.hint('I didn’t hear enough of the glide. Sing it all the way through.');AE.wrong();}
+      else{const ae=avg(errs),cover=Math.min(1,errs.length/((T-.25)*30)),s=scoreFrom(ae,35,180)*cover;res.push(s);X.hint(`You stayed about ${Math.round(ae)}¢ from the line on average.`);s>=.5?AE.correct(i+1):AE.wrong();}
+      await X.sleep(1500);
+    }
+    X.progress(1);const sc=avg(res);
+    return {score:sc,detail:`Glide accuracy: ${Math.round(sc*100)}%.`};
+  }},
+ r3:{title:'Five-Note Scale',desc:'Do-re-mi-fa-sol and back, moving up each round.',mic:true,
+  intro:[{t:'A classic warm-up',b:'Do-re-mi-fa-sol-fa-mi-re-do trains accurate steps. Each round moves up a whole step.',s:[['Hear the pattern',SND.notes([52,54,56,57,59,57,56,54,52],.5)]]},
+         {t:'How it works',b:'Listen once. Then, after two clicks, sing it back one note per click while the line moves across the screen. The app checks every note.'}],
+  async run(X){
+    X.stage(`<div id="trWrap"></div><p class="vx-read" id="scR"></p>`);
+    const pat=[0,2,4,5,7,5,4,2,0],step=.62,T=pat.length*step,[lo,hi]=comfy(),res=[];
+    for(let i=0;i<3;i++){
+      const base=Math.min(lo+2*i,hi-7),g=t=>t<0||t>=T?null:base+pat[Math.min(pat.length-1,Math.floor(t/step))];
+      const tr=makeTrace($('#trWrap'),{lo:base-4,hi:base+11});tr.setTargets(g,T);$('#scR').textContent='';
+      X.progress(i/3);X.step(`Round ${i+1} of 3: listen`);X.hint(`Starting on ${noteName(base)}.`);
+      AE.playSpec({kind:'seq',steps:pat.map(s=>({f:[mtof(base+s)],d:step}))});
+      tr.reset();await vrListen((now,p,el)=>{tr.draw();if(el>=T*1000+250)return true;},0,{mic:false});
+      X.step(`Round ${i+1} of 3: your turn`);X.hint('Sing one note per click, starting after the first two.');
+      const c=AE.ensure();const t0=c.currentTime+.15;for(let k=0;k<2+pat.length;k++)AE.click(t0+k*step,k<2?.22:.08);
+      await vrSleep((t0-c.currentTime)*1000+2*step*1000);
+      tr.reset();const buckets=pat.map(()=>[]);
+      await vrListen((now,p,el,fresh)=>{const t=el/1000;
+        if(fresh){let mm=p&&p.voiced?p.midi:null;const k=Math.floor(t/step);
+          if(mm!=null&&k>=0&&k<pat.length){const gt=base+pat[k];mm+=12*Math.round((gt-mm)/12);const into=t-k*step;if(into>=.23&&into<=step-.05)buckets[k].push((mm-gt)*100);}
+          tr.push(mm);}
+        tr.draw();if(t>=T+.25)return true;},0);
+      const meds=buckets.map(b=>b.length>=2?median(b):null),hits=meds.filter(v=>v!=null&&Math.abs(v)<=50),ae=avg(hits.map(Math.abs));
+      const s=.6*hits.length/pat.length+(hits.length?.4*Math.max(0,1-ae/50):0);res.push(s);
+      $('#scR').textContent=`${hits.length} of ${pat.length} notes in tune${hits.length?`, about ${Math.round(ae)}¢ off on average`:''}`;
+      X.hint(s>=.8?'Clean and accurate.':s>=.5?'Good. Aim for the centre of each step.':'Listen again and match each step before moving on.');s>=.5?AE.correct(i+1):AE.wrong();
+      await X.sleep(1600);
+    }
+    X.progress(1);const sc=avg(res);
+    return {score:sc,detail:`Scale accuracy: ${Math.round(sc*100)}%.`};
+  }},
+ v1:{title:'Vowel Basics',desc:'Why matched vowels make chords ring.',mic:false,quiz:{gens:['v_vowel_facts'],n:8},
+  intro:[{t:'Why vowels matter',b:'The vowel decides which overtones your voice makes. When all four parts sing the same vowel, those overtones line up and the chord rings. Mismatched vowels are one of the most common reasons a chord won’t lock.',s:[['ee',SND.vowel('ee')],['ah',SND.vowel('ah')],['oo',SND.vowel('oo')]]},
+         {t:'Diphthongs',b:'Many words glide between two vowels: “I” is ah→ee, “day” is eh→ee. Barbershop holds the first vowel and turns to the second only at the very end of the note.',s:[['“I”, turned late',SND.diph('ah','ee',.86)],['“I”, turned early',SND.diph('ah','ee',.3)]]}]},
+ v2:{title:'Hear the Vowel',desc:'Pick the vowel a synthesized voice is singing.',mic:false,quiz:{gens:['v_vowel_ear'],n:10},
+  intro:[{t:'Train your ear for vowels',b:'You’ll hear a synthesized voice sing one vowel. Pick which one. ee is the brightest, oo the darkest, ah the most open. It starts with three and adds more as you go.',s:[['ee',SND.vowel('ee')],['ah',SND.vowel('ah')],['oo',SND.vowel('oo')],['eh',SND.vowel('eh')],['oh',SND.vowel('oh')]]}]},
+ v3:{title:'Diphthong Timing',desc:'Hear when a singer turns to the second vowel.',mic:false,quiz:{gens:['v_diph'],n:8},
+  intro:[{t:'Late turns',b:'You’ll hear the same word sung two ways. Pick the version that holds the main vowel and turns to the second vowel at the very end: that’s how all four parts stay matched.',s:[['“day”, turned late',SND.diph('eh','ee',.86)],['“day”, turned early',SND.diph('eh','ee',.3)]]}]},
+ v4:{title:'Hold the Vowel',desc:'Sustain ah, oh and ee without the shape drifting.',mic:true,
+  intro:[{t:'One vowel, one color',b:'A held vowel should keep the same shape the whole time. If your jaw or tongue drifts, the tone color changes and the chord loses its lock.'},
+         {t:'How it works',b:'Sing the note on the vowel shown and hold it for 5 seconds. The app tracks how steady your tone color and pitch stay. Keep the jaw relaxed and still.'}],
+  async run(X){
+    const vw=[['ah','“ah” as in “father”'],['oh','“oh” as in “go”, without the “oo” at the end'],['ee','“ee” as in “see”']];
+    const [lo,hi]=comfy(),m=Math.round((lo+hi)/2)-1,tf=mtof(m),res=[];
+    X.stage(`<div class="meter"><div class="meter-target">Tone color steadiness</div><div class="holdbar big"><i id="vsBar"></i></div><div class="meter-readout" id="vsRead">Listening…</div><div class="meter-target">Time</div><div class="holdbar"><i id="vsT"></i></div></div>`);
+    VR.spec=true;
+    for(let i=0;i<vw.length;i++){
+      X.progress(i/vw.length);X.step(`Round ${i+1} of ${vw.length}: ${vw[i][0]}`);X.hint(`Your note is ${noteName(m)}.`);$('#vsBar').style.width='0%';$('#vsT').style.width='0%';
+      await X.ref(tf,1.2);
+      X.hint(`Sing ${vw[i][1]} and hold it for 5 seconds without changing the shape.`);
+      let started=null,lastV=0;const cents=[],cen=[],recent=[];
+      const r=await vrListen((now,p,el,fresh)=>{
+        if(!fresh)return;
+        if(p&&p.voiced&&p.centroid){lastV=now;if(started==null)started=now;cents.push(p.midi*100);cen.push(p.centroid);recent.push([now,p.centroid]);while(recent.length&&now-recent[0][0]>1000)recent.shift();
+          if(recent.length>5){const v=recent.map(x=>x[1]),cv=stdev(v)/avg(v),sv=clamp01(1-(cv-.04)/.2);$('#vsBar').style.width=(sv*100)+'%';$('#vsRead').textContent=sv>=.8?'Steady':sv>=.5?'A little drift':'Shape is changing';}}
+        if(started!=null){$('#vsT').style.width=(clamp01((now-started)/5000)*100)+'%';if(now-started>=5000)return 5000;if(now-lastV>500)return lastV-started;}
+        if(started==null&&el>15000)return 0;
+      },0);
+      if(!r||cen.length<15){res.push(0);X.hint('I didn’t hear a held vowel. Try again a little louder.');AE.wrong();}
+      else{const cv=stdev(cen.slice(3))/avg(cen.slice(3)),ps=stdev(cents.slice(3)),s=scoreFrom(cv,.05,.3)*scoreFrom(ps,8,60)*Math.min(1,r/5000);res.push(s);
+        X.hint(s>=.8?'Rock steady. That vowel will blend.':s>=.5?'Good. Keep the jaw and tongue still to the end.':'Try a relaxed, dropped jaw and keep it still.');s>=.5?AE.correct(i+1):AE.wrong();}
+      await X.sleep(1600);
+    }
+    VR.spec=false;X.progress(1);const sc=avg(res);
+    return {score:sc,detail:`Vowel steadiness: ${Math.round(sc*100)}%.`};
+  }}
+};
+const AREAS=[
+  {id:'tune',title:'Tuning & Pitch',blurb:'Sing in tune, hold it steady, and lock to the chord.',icon:'tuner',bg:'var(--blue)',fg:'var(--on-color)',ex:['t1','t2','t3','t4']},
+  {id:'breath',title:'Breath & Support',blurb:'Fuel long phrases and steady, supported tone.',icon:'wind',bg:'var(--good)',fg:'var(--on-color)',ex:['b1','b2','b3','b4']},
+  {id:'range',title:'Range & Warm-ups',blurb:'Find your range and loosen up before rehearsal.',icon:'range',bg:'var(--red)',fg:'var(--on-color)',ex:['r1','r2','r3']},
+  {id:'vowel',title:'Vowels & Resonance',blurb:'Match vowels so the chord can ring.',icon:'wave',bg:'var(--brass-bright)',fg:'var(--on-brass)',ex:['v1','v2','v3','v4']}
+];
+const AREA_OF={};AREAS.forEach(a=>a.ex.forEach(id=>AREA_OF[id]=a));
+function nextVoiceEx(){
+  for(const a of AREAS)for(const id of a.ex)if(!(S.voice[id]&&S.voice[id].n))return id;
+  let best=null;for(const a of AREAS)for(const id of a.ex){const r=S.voice[id];if(!best||r.stars<S.voice[best].stars)best=id;}
+  return best||'t1';
+}
+
+/* ---------- start / permission / finish ---------- */
+function startVoice(id,force){
+  const e=VEX[id];AE.ensure();
+  if(!force&&!S.seen['v-'+id]){showIntro(e.intro,{title:e.title,startLabel:e.quiz?'Start questions':'Start',onStart:()=>{S.seen['v-'+id]=1;saveLocal();startVoice(id,true);}});return;}
+  if(e.quiz){startSession({mode:'voicequiz',vid:id,title:e.title,n:e.quiz.n||8,hearts:null,items:e.quiz.gens.map(g=>({g,lid:'v-'+id}))});return;}
+  openExercise(id);
+}
+async function openExercise(id){
+  const e=VEX[id];
+  if(typeof vrCancel==='function')vrCancel();
+  resetStageChrome(e.title);
+  if(e.mic&&!MIC.on&&S.micOk){try{await micOpen();}catch(err){S.micOk=false;saveLocal();}}
+  if(e.mic&&!MIC.on){const ok=await micPermission(e);if(!ok)return;}
+  runExercise(id);
+}
+function micPermission(e){
+  return new Promise(res=>{
+    const body=$('#qbody');
+    body.innerHTML=`<div class="perm"><span class="ico-big">${ico('mic')}</span><h2 class="q-prompt">${e.title} listens to you sing</h2>
+      <p class="q-sub">Ring Theory uses your microphone to measure your pitch while this exercise is open. The audio stays on your device: nothing is recorded or uploaded.</p>
+      <p class="q-sub">Headphones work best, so the app hears your voice and not its own sounds.</p>
+      <p class="auth-msg err" id="permErr"></p>
+      <button class="btn btn-primary btn-block" type="button" id="permGo">Turn on microphone</button>
+      <button class="btn btn-ghost btn-block" type="button" id="permBack">Not now</button></div>`;
+    $('#permBack').onclick=()=>{closeStage();res(false);};
+    $('#permGo').onclick=async()=>{
+      const b=$('#permGo');b.disabled=true;
+      try{await micOpen();res(true);}
+      catch(err){
+        const n=err&&err.name;
+        $('#permErr').textContent=n==='NotAllowedError'||n==='SecurityError'?'Microphone access is blocked. Allow it for this site in your browser or phone settings, then try again.':n==='NotFoundError'?'No microphone was found on this device.':'This browser can’t use the microphone here. Try Safari or Chrome.';
+        b.disabled=false;b.textContent='Try again';
+      }
+    };
+  });
+}
+async function runExercise(id){
+  const e=VEX[id],area=AREA_OF[id];
+  vrReset(id);
+  const body=$('#qbody');body.innerHTML='';
+  const wrap=el('div','vx');
+  wrap.innerHTML=`<span class="q-kind k-voice">${area.title}</span><h2 class="q-prompt">${e.title}</h2><p class="vx-step" id="vxStep"></p><div id="vxStage"></div><p class="vx-hint" id="vxHint" aria-live="polite"></p><div class="vx-actions" id="vxActions"></div>`;
+  body.append(wrap);body.scrollTop=0;
+  const X=makeX();
+  VR.raf=requestAnimationFrame(vrFrame);
+  try{const res=await e.run(X);const id2=VR.id;const awards=VR.awards.slice();vrCancel();voiceFinish(id2,res,awards);}
+  catch(err){vrCancel();if(!(err instanceof Cancel)){console.error(err);const h=$('#vxHint');if(h)h.textContent='Something went wrong with the audio. Close the exercise and try again.';}}
+}
+function voiceFinish(id,res,awards){
+  const e=VEX[id],secs=Math.round((Date.now()-VR.t0)/1000),lvBefore=levelOf(S.xp).L,goalBefore=dayXP()>=S.goal;
+  const score=clamp01(res.score||0),stars=starsFrom(score),xp=Math.round(10+30*score);
+  const r=S.voice[id]||(S.voice[id]={stars:0,best:0,n:0,last:null});
+  r.n++;r.last=todayStr();r.stars=Math.max(r.stars||0,stars);r.best=Math.max(r.best||0,score);if(res.pb!=null)r.pb=Math.max(r.pb||0,res.pb);
+  addXP(xp);touchStreak();S.stats.vocal=(S.stats.vocal||0)+1;S.stats.seconds+=secs;
+  const got=checkAch({awards,night:new Date().getHours()>=22});save();
+  const lvAfter=levelOf(S.xp).L,goalNow=!goalBefore&&dayXP()>=S.goal;
+  $('#qbody').innerHTML=`<div class="results">
+    <svg class="res-hat ${stars?'':'fail'}" viewBox="0 0 24 24" aria-hidden="true">${ICON.hat}</svg>
+    <h2 class="res-title">${stars>=3?'Beautiful!':stars>=1?'Nice work!':'Keep at it'}</h2><p class="res-sub">${res.detail||e.title}</p>
+    <div class="res-stars" aria-label="${stars} of 3 stars">${[0,1,2].map(i=>`<svg class="rstar ${i<stars?'on':''}" style="--i:${i}" viewBox="0 0 24 24" aria-hidden="true">${ICON.star}</svg>`).join('')}</div>
+    <div class="res-tiles"><div class="tile xp"><span>XP earned</span><b>+${xp}</b></div><div class="tile"><span>Score</span><b>${Math.round(score*100)}%</b></div><div class="tile"><span>Best stars</span><b>${r.stars}/3</b></div><div class="tile"><span>Time</span><b>${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}</b></div></div>
+    <div class="res-actions"><button class="btn btn-primary btn-block" type="button" id="resDone">Continue</button><button class="btn btn-ghost btn-block" type="button" id="resAgain">Go again</button></div></div>`;
+  $('#prog').style.width='100%';
+  if(stars){AE.complete();confetti();for(let i=0;i<stars;i++)setTimeout(()=>AE.star(i),550+i*350);}
+  got.forEach((a,i)=>setTimeout(()=>achToast(a),1200+i*700));
+  if(goalNow)setTimeout(()=>{toast('Daily goal reached','Pitch pipe full');AE.sparkle();},900);
+  $('#resDone').onclick=()=>{closeStage();if(lvAfter>lvBefore)levelUpSheet(lvAfter);};
+  $('#resAgain').onclick=()=>startVoice(id,true);
+  setTimeout(()=>{const b=$('#resDone');if(b)b.focus({preventScroll:true});},80);
+}
+
+/* ---------- learn tab: track switch, voice home, welcome ---------- */
+function trackSwitch(){
+  return `<div class="switcher" role="tablist" aria-label="What to work on"><button role="tab" type="button" data-track="theory" aria-selected="${S.track!=='voice'}">${ico('note')}Theory</button><button role="tab" type="button" data-track="voice" aria-selected="${S.track==='voice'}">${ico('mic')}Voice</button></div>`;
+}
+function bindTrackSwitch(){$$('[data-track]',viewEl).forEach(b=>b.onclick=()=>{if(S.track===b.dataset.track)return;S.track=b.dataset.track;saveLocal();renderLearn();window.scrollTo({top:0});});}
+function heroBlock(label){
+  const lv=levelOf(S.xp),dx=dayXP();
+  return `<section class="hero" aria-label="Your progress"><div class="hero-top"><div style="min-width:0"><p class="eyebrow">Level ${lv.L}</p><p class="rank">${rankOf(lv.L)}</p>
+    <div class="track" role="progressbar" aria-valuenow="${lv.into}" aria-valuemax="${lv.need}" aria-label="XP to next level"><div class="pole-fill" style="width:${(lv.into/lv.need*100).toFixed(1)}%"></div></div>
+    <div class="xpnums">${nf(lv.into)} / ${nf(lv.need)} XP to level ${lv.L+1}</div></div>
+    <div class="pipe ${dx>=S.goal?'goal-met':''}" title="Daily goal">${pipeRing(dx/S.goal)}<div class="pipe-center"><b>${nf(dx)}</b><span>of ${S.goal} XP<br>today</span></div></div></div>
+    <button class="btn btn-primary btn-block" id="continueBtn" type="button">${ico('play')}${label}</button></section>`;
+}
+function renderVoiceHome(){
+  const nx=nextVoiceEx(),[lo,hi]=comfy(),P=VPART[S.part]||VPART.lead;
+  let h=trackSwitch()+heroBlock('Continue: '+VEX[nx].title);
+  h+=`<section class="voice-top" aria-label="Your voice"><div class="vt-row"><p class="eyebrow">Your part</p><div class="seg-ctl">${Object.entries(VPART).map(([k,p])=>`<button type="button" data-part="${k}" aria-pressed="${S.part===k}">${p.name}</button>`).join('')}</div></div>
+    <p class="vt-text">${S.range?`Your range: <b>${noteName(S.range.lo)}–${noteName(S.range.hi)}</b>. Exercises use ${noteName(lo)}–${noteName(hi)}.`:`Exercises use ${noteName(lo)}–${noteName(hi)}, a typical ${P.name.toLowerCase()} range. Run <b>Find Your Range</b> to fit them to your voice.`}</p>
+    <p class="vt-text vt-tip">${ico('mic')}<span>Best with headphones. The mic is on only while an exercise is open, and nothing is recorded.</span></p></section>`;
+  AREAS.forEach(a=>{
+    h+=`<section class="area"><header class="area-head"><span class="area-ico" style="background:${a.bg};color:${a.fg}">${ico(a.icon)}</span><div style="min-width:0"><h2>${a.title}</h2><p>${a.blurb}</p></div></header><ul class="ex-list">`;
+    a.ex.forEach(id=>{const e=VEX[id],r=S.voice[id],did=r&&r.n;
+      h+=`<li class="ex ${id===nx?'next':''}"><div style="min-width:0"><b>${e.title}</b><span>${e.desc}</span><div class="ex-meta">${e.mic?'<span class="mic-tag">Mic</span>':''}${did?`<span class="node-stars">${[0,1,2].map(i=>ico('star',i<r.stars?'':'off')).join('')}</span>`:''}${id==='b2'&&r&&r.pb?`<span class="ex-pb">Best ${fmtSec(r.pb)} s</span>`:''}</div></div><button class="btn btn-small ${id===nx?'btn-primary':'btn-ghost'}" type="button" data-ex="${id}">${did?'Again':'Start'}</button></li>`;});
+    h+='</ul></section>';
+  });
+  viewEl.innerHTML=h;
+  bindTrackSwitch();
+  $('#continueBtn').onclick=()=>startVoice(nx);
+  $$('[data-ex]',viewEl).forEach(b=>b.onclick=()=>startVoice(b.dataset.ex));
+  $$('[data-part]',viewEl).forEach(b=>b.onclick=()=>{S.part=b.dataset.part;saveLocal();renderVoiceHome();});
+}
+function maybeWelcome(){
+  if(S.welcomed)return;
+  if(S.xp>0){S.welcomed=true;saveLocal();return;}
+  openSheet(`<p class="eyebrow">Welcome to Ring Theory</p><h2>What would you like to work on?</h2><p>You can switch any time at the top of the Learn tab.</p>
+    <button class="choice" type="button" data-pick="theory"><span class="area-ico" style="background:var(--blue);color:var(--on-color)">${ico('note')}</span><span><b>Music theory</b><small>Understand every chord in your charts, one short lesson at a time.</small></span></button>
+    <button class="choice" type="button" data-pick="voice"><span class="area-ico" style="background:var(--good);color:var(--on-color)">${ico('mic')}</span><span><b>Vocal technique</b><small>Tuning, breath, range and vowels, with live feedback on your pitch.</small></span></button>`,
+    b=>{$$('[data-pick]',b).forEach(x=>x.onclick=()=>{S.track=x.dataset.pick;S.welcomed=true;saveLocal();closeSheet();TAB='learn';renderView();});});
+}
+
 /* ================= boot ================= */
 document.addEventListener('pointerdown',()=>AE.ensure(),{once:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)AE.stopAll();else onForeground();});
 window.addEventListener('online',onForeground);
 renderView();
+maybeWelcome();
 initCloud();
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
