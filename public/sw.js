@@ -1,17 +1,18 @@
 // Ring Theory service worker: offline play, instant updates when online.
-const SHELL_CACHE = 'rt-shell-v5';
-const RUNTIME_CACHE = 'rt-runtime-v5';
+const SHELL_CACHE = 'rt-shell-v6';
+const RUNTIME_CACHE = 'rt-runtime-v6';
 const SHELL = [
   './',
   './index.html',
   './config.js',
+  './songs.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-64.png'
 ];
-const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
+const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -34,9 +35,9 @@ self.addEventListener('fetch', event => {
   if (url.hostname.endsWith('.supabase.co')) return;
 
   const sameOrigin = url.origin === self.location.origin;
-  const isPage = req.mode === 'navigate' || (sameOrigin && /(\/|\.html|config\.js)$/.test(url.pathname));
+  const isPage = req.mode === 'navigate' || (sameOrigin && /(\/|\.html|config\.js|songs\.js)$/.test(url.pathname));
 
-  // The app page and its config: network first so updates land right away, cache when offline.
+  // The app page, its config and the songs module: network first so updates land right away, cache when offline.
   if (isPage) {
     event.respondWith(
       fetch(req)
@@ -49,7 +50,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Icons, fonts and the Supabase client library: serve from cache, refresh in the background.
+  // Icons, fonts, the Supabase client and the PDF viewer: serve from cache, refresh in the background.
   if (sameOrigin || CDN_HOSTS.includes(url.hostname)) {
     event.respondWith(
       caches.match(req).then(hit => {

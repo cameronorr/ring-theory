@@ -2,18 +2,21 @@
 
 For barbershoppers who want to improve their technique and learn music theory more deeply.
 
-A gamified barbershop trainer with two tracks:
+A gamified barbershop trainer with two tracks, plus a song learner:
 
 - **Theory:** 10 units that follow the 12-week plan. Every lesson opens with short intro cards (with sound examples), then questions on reading, numbers, ear training and just-intonation tuning.
 - **Voice:** live-microphone exercises in five areas: Tuning & Pitch, Ring & Posts, Breath & Support, Range & Warm-ups, and Vowels & Resonance. Map Your Vowels and Match the Vowel estimate vowel formants (LPC, order 12, on a 12 kHz decimated signal) and place the singer on a personal vowel map with live coaching. Ring Check and Post Coach analyze a held note (tuning, onset, drift and vibrato, volume support, breathiness, upper-overtone ring) and give a coaching report with one focus tip. Pitch detection runs on the device (McLeod pitch method); no audio is recorded or uploaded.
 
-XP, levels, streaks, combos, stars and achievements are shared across both tracks. It runs as an installable web app (PWA) and saves each singer's progress to their own account in Supabase.
+- **Songs:** add a song's sheet music (MusicXML or PDF) and learning tracks, sing along with your part scrolling past as a line of notes, and get a bar-by-bar (or phrase-by-phrase) map of where you were flat, sharp, late or missed, with one-tap loops of the trouble spots.
+
+XP, levels, streaks, combos, stars and achievements are shared across all of it. It runs as an installable web app (PWA) and saves each singer's progress to their own account in Supabase.
 
 ## How it fits together
 
 | Piece | What it does |
 | --- | --- |
 | `public/index.html` | The whole app: lessons and intros, question generators, vocal exercises and pitch detection, audio synth, game layer, sign-in and sync |
+| `public/songs.js` | The Songs tab: MusicXML parsing, learning-track analysis, score-to-track alignment, sing-along screen and scoring |
 | `public/config.js` | Supabase project URL and publishable key (safe to ship) |
 | `public/manifest.webmanifest`, `public/icons/` | Home-screen install: name, colors, icons |
 | `public/sw.js` | Service worker: offline play, network-first updates for the page |
@@ -29,6 +32,16 @@ XP, levels, streaks, combos, stars and achievements are shared across both track
 - Signing in merges guest progress into the account (XP added, best stars kept, achievements combined).
 - After that, whichever copy changed last wins. The app pulls when it comes to the foreground and pushes about a second after each lesson.
 - Signing out resets the device to a fresh guest profile; the account keeps everything.
+
+## Songs: how it works
+
+Songs and their files are stored on the device in IndexedDB (`ring-theory-songs`), not in Supabase. Run summaries live with the song; XP and achievements sync with the rest of the progress.
+
+- **MusicXML** (`.musicxml`, `.xml`, zipped `.mxl`) is parsed without a library: parts and staves are split into singing lines (two voices or shared-stem chords on a staff become tenor/lead or bari/bass), ties are merged, repeats, 1st/2nd endings, D.S., D.C., To Coda and Fine are played out in performance order, and tempo marks plus fermatas build the timing map.
+- **PDF** is shown with pdf.js (loaded from cdnjs on first use) for reading along. Notes can't be read from a PDF image, so with a PDF the target notes come from the learning track.
+- **Learning tracks** are decoded at 12 kHz and analyzed once, then saved. The part's line is followed with NSDF period candidates scored by harmonic salience in the spectrum, because a locked barbershop chord also repeats at the root's sub-period and plain autocorrelation would follow that instead. Stereo tracks pick the side where the part is clearest. A 12-bin chroma is stored too.
+- **Alignment:** sheet music is lined up with a track by subsequence DTW on pitch plus chroma, then each onset snaps to where the part's predominant track actually arrives on the pitch. A part-missing or full-mix track borrows the timing of the predominant track when the lengths match. Charts that don't match the track (different repeats, tags or arrangement) are flagged before singing.
+- **Scoring:** the singer's usual delay (audio output, mic and reaction) is estimated from each run and removed. Each note is graded in tune (within 30 cents), flat or sharp, a different note (over 70 cents), late (over 0.25 s) or missed, octave-folded so any octave counts. Bars or phrases roll up into a map, and runs of weak bars become loopable trouble spots.
 
 ## One-time setup in the Supabase dashboard
 
