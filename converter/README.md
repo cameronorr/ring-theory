@@ -21,7 +21,9 @@ app (Songs tab) ──POST PDF──▶ Worker (sign-in check, daily limit, CORS
   Object after a day. A conversion is stopped after 30 minutes.
 - **What's inside:** Ubuntu 24.04, Audiveris 5.11.0 and English OCR data for lyrics, downloaded from the official
   GitHub sources and checked against pinned SHA-256 hashes in the `Dockerfile`.
-- **Speed:** on the `standard-2` instance (1 vCPU, 6 GiB), about 15 seconds a page for a PDF exported from notation software and about 50 for a 300-dpi scan. A scanned chart peaks at about 1.7 GB of memory.
+- **Speed:** on the `standard-2` instance (1 vCPU, 6 GiB), about 20 seconds a page: a 14-page 300-dpi scan took
+  just under 5 minutes, plus about 10 seconds to start a sleeping container. A scanned chart peaks at about 1.7 GB
+  of memory.
 
 ## Deploy (one time)
 

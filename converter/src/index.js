@@ -13,7 +13,7 @@ const PORT = 8080;
 const POOL = 2;                         // container instances (each converts one chart at a time)
 const INACTIVITY_TIMEOUT_MS = 3 * 60 * 1000;
 const MAX_PDF_BYTES = 40 * 1024 * 1024;
-const INSTANCE = "standard-2";          // 1 vCPU, 6 GiB: 15–50 s a page, about 1.7 GB peak for a scan
+const INSTANCE = "standard-2";          // 1 vCPU, 6 GiB: about 20 s a page, 1.7 GB peak for a scan
 
 const CHECK_IN_MS = 60 * 1000;          // while a chart is converting, look in this often (well under the timeout)
 const KEEP_RESULTS_MS = 24 * 60 * 60 * 1000;
