@@ -1,15 +1,27 @@
 # Ring Theory converter
 
-Turns PDF sheet music into MusicXML for the Songs tab, using [Audiveris](https://github.com/Audiveris/audiveris)
-(open-source optical music recognition) in a Cloudflare Container.
+Turns PDF sheet music into MusicXML for the Songs tab, two ways:
+
+- **PDFs exported from notation software** (Finale, MuseScore, Sibelius…) are read in the Worker itself by the
+  vector reader in `vector/`, in well under a second, with no container. See `vector/README.md`.
+- **Everything else** (scans, or a chart the vector reader isn't sure about) goes to
+  [Audiveris](https://github.com/Audiveris/audiveris) (open-source optical music recognition) in a Cloudflare
+  Container.
 
 ```
-app (Songs tab) ──POST PDF──▶ Worker (sign-in check, daily limit, CORS) ──▶ container: job server + Audiveris
-                ◀─progress / .mxl──
+app (Songs tab) ──POST PDF──▶ Worker (sign-in check, CORS) ──▶ vector reader ──done──▶ saved, like a finished job
+                ◀─progress / MusicXML──             │ not vector, or not sure
+                                                    └──▶ daily limit ──▶ container: job server + Audiveris
 ```
+
+The Worker uses the vector reader's result only if it found four parts and at most 10% of the bars (all parts
+counted) don't add up, the PDF is under 15 MB and the result under 1.9 MB. Its result is stored in the Durable
+Object exactly like a finished Audiveris job, so the app fetches it the same way; the job's status says
+`engine: "vector"`, and its `warnings` are the reader's notes. Vector reads don't count toward the daily limit,
+since they don't start a container.
 
 - **Who can use it:** only people signed in to Ring Theory. The Worker checks the Supabase session token,
-  allows 15 conversions per person per day (`DAILY_LIMIT`), and refuses other websites (`ALLOWED_ORIGINS`).
+  allows 15 Audiveris conversions per person per day (`DAILY_LIMIT`), and refuses other websites (`ALLOWED_ORIGINS`).
 - **Cost control:** at most two container instances ever run (`POOL` in `src/index.js`), each converting one chart
   at a time. While a chart is converting, the Durable Object in front checks in once a minute, which keeps the
   container awake even if the singer locks their phone. Once nothing is left to do, it sleeps three minutes later.
@@ -42,19 +54,19 @@ The app already points at `https://ring-theory-converter.orrca14.workers.dev` (`
 
 | Path | What it does |
 | --- | --- |
-| `src/index.js` | Worker: sign-in check, daily limit, CORS, routes jobs to the two container instances |
+| `src/index.js` | Worker: sign-in check, vector reader first, daily limit, CORS, routes jobs to the two container instances |
 | `container/server.py` | Job server in the container: queues PDFs, runs Audiveris, reports page progress, returns `.mxl` |
 | `Dockerfile` | The container image |
 | `wrangler.jsonc` | Worker, container and Durable Object configuration |
-| `vector/` | Prototype, not deployed: reads born-digital PDFs in plain JS (no container); see `vector/README.md` |
+| `vector/` | Reads born-digital PDFs in plain JS, bundled into the Worker; see `vector/README.md` |
 
 ## API
 
 | Request | Answer |
 | --- | --- |
-| `POST /jobs` with the PDF as the body | `202` with `{ id, state }` |
+| `POST /jobs` with the PDF as the body | `202` with `{ id, state }`, or `200` with `state: "done"` when the vector reader read it |
 | `GET /jobs/:id` | `{ state: queued \| running \| done \| error, page, pages, step, progress }` |
-| `GET /jobs/:id/result` | the MusicXML (`.mxl`) |
+| `GET /jobs/:id/result` | the MusicXML: zipped `.mxl` from Audiveris, plain from the vector reader |
 | `GET /health` | `{ ok: true }`, no sign-in needed |
 
 All but `/health` need `Authorization: Bearer <Supabase access token>`.

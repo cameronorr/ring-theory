@@ -1,4 +1,7 @@
-// Ring Theory converter: PDF sheet music → MusicXML with Audiveris, running in Cloudflare Containers.
+// Ring Theory converter: PDF sheet music → MusicXML.
+// Born-digital PDFs (exported from a notation program) are read right here in the Worker by the vector reader
+// (../vector), in well under a second. Anything else (scans, or a chart the reader isn't sure about) goes to
+// Audiveris, running in Cloudflare Containers.
 //
 //   POST /jobs              (signed in) body: the PDF       → { id, state, ... }
 //   GET  /jobs/:id          (signed in) conversion progress
@@ -8,6 +11,7 @@
 // Only people signed in to Ring Theory (Supabase) can convert, each with a daily limit, and at most
 // POOL containers ever run, so the bill stays bounded. Containers sleep after a few idle minutes.
 import { DurableObject } from "cloudflare:workers";
+import { readVectorPdf } from "../vector/index.js";
 
 const PORT = 8080;
 const POOL = 2;                         // container instances (each converts one chart at a time)
@@ -18,6 +22,11 @@ const INSTANCE = "standard-2";          // 1 vCPU, 6 GiB: about 20 s a page, 1.7
 const CHECK_IN_MS = 60 * 1000;          // while a chart is converting, look in this often (well under the timeout)
 const KEEP_RESULTS_MS = 24 * 60 * 60 * 1000;
 const MAX_SAVED_RESULT_BYTES = 1.9 * 1024 * 1024;
+
+// Vector reader: only for PDFs small enough to parse in a Worker's memory (exported charts are rarely over 1 MB),
+// and only when the result looks right: four parts, and nearly every bar adds up. Otherwise Audiveris has a go.
+const VECTOR_MAX_BYTES = 15 * 1024 * 1024;
+const VECTOR_MAX_BAD_BARS = 0.1;        // share of the bars (of all four parts) whose notes don't add up
 
 // Lifetime: the container sleeps INACTIVITY_TIMEOUT_MS after this Durable Object was last active. Requests and
 // alarms count; nothing else may hold the object open (a pending ctx.container.monitor() would, for up to
@@ -63,6 +72,13 @@ export class Converter extends DurableObject {
 		return res;
 	}
 
+	// A chart the Worker read itself: kept like a finished Audiveris job, so the app fetches it the same way.
+	async saveResult(id, owner, view, data) {
+		await this.ctx.storage.put(`result:${id}`, data);
+		await this.ctx.storage.put(`job:${id}`, { owner, view, at: Date.now() });
+		if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + KEEP_RESULTS_MS + 60 * 1000);
+	}
+
 	async savedResponse(id, saved, wantResult) {
 		if (!wantResult) return new Response(JSON.stringify(saved.view), { headers: { "Content-Type": "application/json" } });
 		const data = saved.view.state === "done" ? await this.ctx.storage.get(`result:${id}`) : null;
@@ -102,6 +118,11 @@ export class Converter extends DurableObject {
 		const old = [...(await this.ctx.storage.list({ prefix: "job:" }))].filter(([, v]) => Date.now() - v.at > KEEP_RESULTS_MS);
 		if (old.length) await this.ctx.storage.delete(old.flatMap(([k]) => [k, "result:" + k.slice(4)]));
 		if (busy > 0 && container.running) await this.ctx.storage.setAlarm(Date.now() + CHECK_IN_MS);
+		else {
+			// come back to clear out the saved results that are left, once the oldest is a day old
+			const left = [...(await this.ctx.storage.list({ prefix: "job:" })).values()];
+			if (left.length) await this.ctx.storage.setAlarm(Math.min(...left.map((v) => v.at)) + KEEP_RESULTS_MS + 60 * 1000);
+		}
 	}
 
 	async startAndWaitForPort() {
@@ -184,6 +205,25 @@ function slotOf(id) {
 	return m && +m[1] < POOL ? +m[1] : null;
 }
 
+// Read the chart in the Worker if it's a born-digital PDF. Returns the MusicXML and the reader's notes, or null.
+async function readHere(body) {
+	if (body.byteLength > VECTOR_MAX_BYTES) return null;
+	const t0 = Date.now();
+	try {
+		const r = await readVectorPdf(new Uint8Array(body));
+		if (!r.ok) return null;
+		const parts = r.issues.some((i) => /voices in a system/.test(i));
+		const bad = r.issues.filter((i) => /add up/.test(i)).length / Math.max(1, r.bars * 4);
+		const data = new TextEncoder().encode(r.xml);
+		const good = !parts && bad <= VECTOR_MAX_BAD_BARS && data.byteLength <= MAX_SAVED_RESULT_BYTES;
+		console.log(`Vector reader: ${r.bars} bars, ${r.notes} notes, ${Math.round(bad * 100)}% bars off, ${Date.now() - t0} ms: ${good ? "used" : "passed to Audiveris"}`);
+		return good ? { data, issues: r.issues, bars: r.bars } : null;
+	} catch (error) {
+		console.error("Vector reader failed, passing to Audiveris:", error);
+		return null;
+	}
+}
+
 async function toContainer(env, slot, path, init) {
 	const stub = env.CONVERTER.getByName(`slot-${slot}`);
 	return stub.fetch(new Request(`http://converter${path}`, init));
@@ -202,11 +242,18 @@ export default {
 			if (request.method === "POST" && url.pathname === "/jobs") {
 				const len = +(request.headers.get("Content-Length") || 0);
 				if (len > MAX_PDF_BYTES) return json({ error: "The PDF must be under 40 MB." }, 413, cors);
-				const quota = await env.QUOTA.getByName("global").take(user.id, +env.DAILY_LIMIT || 15);
-				if (!quota.ok) return json({ error: `You’ve converted ${quota.limit} charts today. Try again tomorrow.` }, 429, cors);
 				const body = await request.arrayBuffer();
 				if (body.byteLength > MAX_PDF_BYTES) return json({ error: "The PDF must be under 40 MB." }, 413, cors);
 				const slot = Math.floor(Math.random() * POOL), id = `s${slot}-${crypto.randomUUID()}`;
+				// born-digital: done here and now, without a container (and without using up the daily limit)
+				const here = await readHere(body);
+				if (here) {
+					const view = { id, state: "done", page: 0, pages: 0, step: "", progress: 1, queue: 0, error: null, kind: null, engine: "vector", bars: here.bars, warnings: here.issues.slice(0, 20) };
+					await env.CONVERTER.getByName(`slot-${slot}`).saveResult(id, user.id, view, here.data);
+					return json(view, 200, cors);
+				}
+				const quota = await env.QUOTA.getByName("global").take(user.id, +env.DAILY_LIMIT || 15);
+				if (!quota.ok) return json({ error: `You’ve converted ${quota.limit} charts today. Try again tomorrow.` }, 429, cors);
 				const res = await toContainer(env, slot, `/jobs/${id}`, {
 					method: "POST",
 					body,

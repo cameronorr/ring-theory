@@ -7,6 +7,9 @@
 		"deploy": "wrangler deploy",
 		"dev": "wrangler dev"
 	},
+	"dependencies": {
+		"unpdf": "2.2.3"
+	},
 	"devDependencies": {
 		"wrangler": "4.136.1"
 	}

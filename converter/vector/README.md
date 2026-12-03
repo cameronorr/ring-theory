@@ -1,4 +1,4 @@
-# Vector PDF reader (prototype)
+# Vector PDF reader
 
 Reads barbershop charts from **born-digital PDFs** (exported from a notation program) straight into MusicXML,
 in plain JavaScript that runs inside a Cloudflare Worker. No container, no Java, no image recognition: in such a
@@ -12,7 +12,8 @@ const r = await readVectorPdf(pdfBytes);   // Uint8Array
 // { ok: true, xml, issues, title, bars, notes }   or   { ok: false, reason: 'no-vector-music', issues }
 ```
 
-`node cli.mjs chart.pdf out.musicxml` converts one file locally.
+`node cli.mjs chart.pdf out.musicxml` converts one file locally. The converter Worker (`../src/index.js`) tries
+it first on every upload and falls back to Audiveris when it says no or isn't sure.
 
 ## How it works
 

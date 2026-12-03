@@ -1,4 +1,4 @@
-/* Ring Theory vector reader (prototype): PDF bytes → { xml, issues }.
+/* Ring Theory vector reader: PDF bytes → { xml, issues }.
    Works only on born-digital PDFs (exported from a notation program); scans have no vector symbols,
    and readVectorPdf says so (ok: false) so the caller can send them to Audiveris instead. */
 import { extractPdf } from './extract.js';

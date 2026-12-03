@@ -12,7 +12,7 @@ export function toMusicXML(score) {
 	x.push('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">');
 	x.push('<score-partwise version="4.0">');
 	if (title) x.push(`<work><work-title>${esc(title)}</work-title></work>`);
-	x.push('<identification>' + (arranger ? `<creator type="arranger">${esc(arranger)}</creator>` : '') + '<encoding><software>Ring Theory vector reader (prototype)</software></encoding></identification>');
+	x.push('<identification>' + (arranger ? `<creator type="arranger">${esc(arranger)}</creator>` : '') + '<encoding><software>Ring Theory vector reader</software></encoding></identification>');
 	x.push('<part-list>' + parts.map((p, i) => `<score-part id="P${i + 1}"><part-name>${p.name}</part-name></score-part>`).join('') + '</part-list>');
 	parts.forEach((p, pi) => {
 		x.push(`<part id="P${pi + 1}">`);

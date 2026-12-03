@@ -18,11 +18,22 @@ const mul = (A, B) => [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2
 const app = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 const m6 = a => [a[0], a[1], a[2], a[3], a[4], a[5]];
 
-export async function extractPdf(bytes) {
+// maxPages: read no further. A first page with no music symbols means a scan: stop there rather than walk
+// (and decode the images of) every page.
+export async function extractPdf(bytes, { maxPages = 40 } = {}) {
 	const { OPS } = await getResolvedPDFJS();
 	const pdf = await getDocumentProxy(bytes, { disableFontFace: true, fontExtraProperties: true, isEvalSupported: false });
 	const pages = [];
-	for (let n = 1; n <= pdf.numPages; n++) pages.push(await extractPage(await pdf.getPage(n), OPS));
+	try {
+		for (let n = 1; n <= Math.min(pdf.numPages, maxPages); n++) {
+			const page = await pdf.getPage(n);
+			pages.push(await extractPage(page, OPS));
+			page.cleanup();
+			if (n === 1 && pages[0].glyphs.length < 10) break;
+		}
+	} finally {
+		await (pdf.loadingTask ? pdf.loadingTask.destroy() : pdf.cleanup?.());
+	}
 	return pages;
 }
 
