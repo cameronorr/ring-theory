@@ -1,0 +1,13 @@
+{
+	"name": "ring-theory-vector-reader",
+	"description": "Prototype: read barbershop charts from vector (born-digital) PDFs into MusicXML, no image recognition",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"read": "node cli.mjs",
+		"test": "node test/score.mjs && node test/app-check.mjs"
+	},
+	"dependencies": {
+		"unpdf": "2.2.3"
+	}
+}

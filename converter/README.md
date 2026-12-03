@@ -46,6 +46,7 @@ The app already points at `https://ring-theory-converter.orrca14.workers.dev` (`
 | `container/server.py` | Job server in the container: queues PDFs, runs Audiveris, reports page progress, returns `.mxl` |
 | `Dockerfile` | The container image |
 | `wrangler.jsonc` | Worker, container and Durable Object configuration |
+| `vector/` | Prototype, not deployed: reads born-digital PDFs in plain JS (no container); see `vector/README.md` |
 
 ## API
 
