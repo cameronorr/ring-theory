@@ -19,6 +19,9 @@ export function toMusicXML(score) {
 		const ly = new Set();
 		p.measures.forEach((m, mi) => {
 			x.push(`<measure number="${mi + 1}">`);
+			const ts = score.times && score.times[mi], prevTs = score.times && score.times[mi - 1];
+			if (mi > 0 && ts && prevTs && (ts[0] !== prevTs[0] || ts[1] !== prevTs[1]))
+				x.push(`<attributes><time><beats>${ts[0]}</beats><beat-type>${ts[1]}</beat-type></time></attributes>`);
 			if (mi === 0) {
 				const clef = clefs[pi] === 'clefF' ? '<clef><sign>F</sign><line>4</line></clef>' : '<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>';
 				x.push(`<attributes><divisions>${DIV}</divisions><key><fifths>${fifths}</fifths></key><time><beats>${time[0]}</beats><beat-type>${time[1]}</beat-type></time>${clef}</attributes>`);

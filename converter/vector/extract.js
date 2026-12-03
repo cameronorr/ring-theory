@@ -9,6 +9,9 @@ import { getDocumentProxy, getResolvedPDFJS } from 'unpdf';
 
 // Fonts that hold music symbols. Subset fonts often lose their Unicode map, so a font is also
 // treated as music when its glyphs map to nothing or to the private-use area (where SMuFL lives).
+// handwritten-style *letter* fonts that come with some music fonts (lyrics, tuplet numbers). They often have no
+// Unicode mapping, so pdf.js gives private-use codes; the original character codes are plain ASCII.
+const TEXT_FONT = /(broadwaycopyist|jazz|helsinki)\s*text|engravertext/i;
 const MUSIC_FONT = /maestro|opus|petrucci|jazz|bravura|leland|emmentaler|mscore|feta|sonata|engraver|november|broadway|helsinki|kousaku|golden|reprise|tamburo|toccata|finale|musescore|sebastian|norfolk|ekmelos|musisync|music/i;
 
 const mul = (A, B) => [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3], A[4] * B[0] + A[5] * B[2] + B[4], A[4] * B[1] + A[5] * B[3] + B[5]];
@@ -71,7 +74,8 @@ async function extractPage(page, OPS) {
 	const fontInfo = id => {
 		let f;
 		try { f = page.commonObjs.get(id); } catch { return { music: false, name: '' }; }
-		return { f, name: f.name || '', music: MUSIC_FONT.test(f.name || '') };
+		const name = f.name || '';
+		return { f, name, music: MUSIC_FONT.test(name) && !TEXT_FONT.test(name), text: TEXT_FONT.test(name) };
 	};
 	const fonts = new Map();
 
@@ -91,9 +95,10 @@ async function extractPage(page, OPS) {
 			if (typeof g === 'number') { tx -= g * fsize / 1000 * hs; if (Math.abs(g) > 50) { run++; tj = true; } continue; } // a positioned gap starts a new piece
 			if (!g) continue;
 			const full = mul(tm, ctm);
-			const uni = g.unicode || '';
+			let uni = g.unicode || '';
+			if (fi && fi.text && (!uni || /[\ue000-\uf8ff]/.test(uni)) && g.originalCharCode >= 0x20 && g.originalCharCode < 0x7f) uni = String.fromCharCode(g.originalCharCode);
 			const cp = uni ? uni.codePointAt(0) : 0;
-			const musical = fi && (fi.music || !uni || (cp >= 0xe000 && cp <= 0xf8ff));
+			const musical = fi && !fi.text && (fi.music || !uni || (cp >= 0xe000 && cp <= 0xf8ff));
 			const [ox, oy] = flip(...app(full, tx, rise));
 			if (musical && fi.f) {
 				const key = fi.f.loadedName + '|' + g.fontChar;

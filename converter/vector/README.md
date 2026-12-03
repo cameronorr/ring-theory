@@ -68,25 +68,30 @@ comparison (`test/app-check.mjs`).
 
 525 tag PDFs from barbershoptags.com, run locally (not committed: they're the arrangers' work).
 
-| made with | PDFs | read | refused (scans) | every bar adds up | ≥90% of bars add up | bars adding up, mean |
+| made with | PDFs | read | refused (scans) | every bar adds up | ≥90% of bars add up | bars adding up, mean (before Finale fixes) |
 | --- | --- | --- | --- | --- | --- | --- |
-| MuseScore | 183 | 174 | 9 | 68 | 100 | 87% |
-| Sibelius | 63 | 63 | 0 | 22 | 41 | 90% |
-| Finale | 75 | 75 | 0 | 5 | 23 | 77% |
-| Dorico / LilyPond | 5 | 5 | 0 | 1 | 2 | 85% |
-| unknown (mostly scans) | 199 | 90 | 109 | 18 | 43 | 84% |
+| MuseScore | 183 | 174 | 9 | 73 | 107 | 89% (87%) |
+| Sibelius | 63 | 63 | 0 | 26 | 47 | 93% (90%) |
+| Finale | 75 | 75 | 0 | 53 | 68 | 97% (77%) |
+| Dorico / LilyPond | 5 | 5 | 0 | 1 | 3 | 85% |
+| unknown (mostly scans) | 199 | 90 | 109 | 51 | 74 | 94% (84%) |
 
 "Adds up" is only a sanity check (no reference answer). 19 tags have the arranger's own MusicXML on the site; against
 those, 1,285 notes: **pitch 92.9%, rhythm 94.9%**. Ten of the 19 are 100%; two low scores are file mismatches
 (a source with chords in one voice, and a PDF with a different number of bars).
 
-Fixed from real charts: triplets (a "3" with brackets or over three notes), brackets around courtesy accidentals,
-the note in a metronome mark, and off-centre symbols the size of a notehead.
+Fixed from real charts: triplets (a "3" with brackets, or centred on a beam over three notes), brackets around
+courtesy accidentals, the note in a metronome mark, off-centre symbols the size of a notehead; for Finale: its whole
+notes (narrower than other fonts'), wide whole rests, half rests outside the staff, double sharps and X noteheads
+(snaps), lyrics in handwritten letter fonts with no Unicode mapping (Broadway Copyist Text, Jazz Text), filled-in
+handwritten flats, and three-staff layouts (two parts on one staff). Time signature changes mid-piece: where one is
+printed, the meter of the next stretch is worked out from its bars and written into the MusicXML.
 
 ## Not handled yet
 
-- **Finale** is the weakest (most published barbershop charts use it): a fifth of its bars don't add up yet.
-- Repeats, voltas, D.S./coda, key and time changes mid-piece, grace notes, 16th rests, cue notes,
+- No Finale chart on the site has MusicXML to score against, so Finale's figures are bar sums, not note accuracy.
+- A treble clef without the small 8 is still read an octave down (women's and mixed charts are written that way too).
+- Repeats, voltas, D.S./coda, key changes mid-piece, grace notes, 16th rests, cue notes,
   C clefs, a third voice on one staff, text-only parts ("Bari: hum").
-- Time signatures are inferred, not read (e.g. 2/2 comes out as 4/4, which plays the same).
+- Time signatures are inferred, not read (e.g. 2/2 comes out as 4/4, which plays the same); a change is noticed where one is printed.
 - Tempo marks and dynamics are ignored.

@@ -57,11 +57,15 @@ function shapeClass(g, sp) {
 	if (h >= 2.6 && h < 4.8 && w >= 2.0 && w < 3.8) return Math.abs(up - dn) < 0.6 ? 'clefC' : 'clefF';
 	// noteheads sit centred on their staff position (their origin); same-sized symbols that don't aren't heads
 	const centred = Math.abs(up - dn) < 0.3;
+	// an X (two ink runs at top and bottom, one where the strokes cross): a double sharp, or an X notehead (a snap)
+	if (centred && h >= 0.75 && h <= 1.25 && w >= 0.75 && w <= 1.25 && g.s.rTop >= 2 && g.s.rMid === 1 && g.s.rLow >= 2) return 'xshape';
+	// hollow heads: half notes are ~1.2–1.35 sp wide, whole notes ~1.55–2 (Finale's Maestro whole is 1.68)
+	if (centred && h >= 0.7 && h <= 1.5 && w >= 1.5 && w < 2.25 && g.s.rMid >= 2) return 'headWhole';
 	if (centred && h >= 0.7 && h <= 1.45 && w >= 0.95 && w < 1.7) return g.s.rMid >= 2 ? 'headHollow' : 'headBlack';
 	if (centred && h >= 0.7 && h <= 1.5 && w >= 1.7 && w < 2.25) return 'headWhole';
 	if (h >= 0.9 && h <= 2.2 && w >= 2.2 && w < 3.4) return 'fermata';
 	if (h < 0.75 && w < 0.75 && w / h > 0.6 && w / h < 1.6) return 'dot';
-	if (h <= 0.8 && w >= 0.8 && w <= 1.8) return 'blockRest';
+	if (h <= 0.8 && w >= 0.8 && w <= 2.1) return 'blockRest';
 	if (h >= 1.4 && h <= 2.5 && w >= 1.3 && w <= 2.2) return 'digit';
 	if (h >= 1.2 && h <= 4.2 && w >= 0.55 && w <= 1.45) return 'tall'; // accidental, rest or flag: decided by context
 	// (narrower: brackets around courtesy accidentals, small notes in metronome marks)
@@ -82,6 +86,9 @@ export function readPage(page, ctx) {
 
 	// glyphs
 	const G = page.glyphs.map(g => ({ ...g, cls: shapeClass(g, sp), cx: (g.x0 + g.x1) / 2, cy: (g.y0 + g.y1) / 2 }));
+	// a wide hollow head could be a whole note (Maestro's is 1.68 sp) or a half note in a broad handwritten font
+	// (Jazz: 1.56–1.82): the stem decides
+	G.forEach(g => { if (g.cls === 'headWhole' && (g.x1 - g.x0) / sp < 1.95) g.maybeHalf = true; });
 	// noteheads; a unison is often drawn as two identical heads on top of each other (one per voice)
 	const heads = [];
 	for (const g of G.filter(g => g.cls.startsWith('head'))) {
@@ -96,7 +103,7 @@ export function readPage(page, ctx) {
 	const stems = [];
 	for (const v of vert) {
 		if (v.t > 0.35 * sp) continue;
-		const att = heads.filter(h => h.cls !== 'headWhole' && (Math.abs(h.x1 - v.x) < 0.3 * sp || Math.abs(h.x0 - v.x) < 0.3 * sp) && h.cy >= v.top - 0.7 * sp && h.cy <= v.bot + 0.7 * sp);
+		const att = heads.filter(h => (h.cls !== 'headWhole' || (h.maybeHalf && v.bot - v.top > 2.5 * sp)) && (Math.abs(h.x1 - v.x) < 0.3 * sp || Math.abs(h.x0 - v.x) < 0.3 * sp) && h.cy >= v.top - 0.7 * sp && h.cy <= v.bot + 0.7 * sp);
 		if (!att.length) continue;
 		// a line from exactly the top staff line to the bottom one is a bar line, unless a head sits at one end
 		// (heads right next to a bar line touch it, but sit somewhere along it)
@@ -111,6 +118,7 @@ export function readPage(page, ctx) {
 	for (const h of heads) {
 		if (!h.cand) continue;
 		const nat = h.cand.filter(c => c.natural);
+		if (h.maybeHalf) { if (!nat.length) continue; h.cls = 'headHollow'; }
 		for (const c of (nat.length ? nat : h.cand)) { const st = stems.find(t => t.x === c.v.x && t.top === c.v.top); st.heads.push(h); h.stems.push(st); }
 	}
 	const isStem = new Set(stems.map(s => s.x.toFixed(2) + '|' + s.top.toFixed(2)));
@@ -146,8 +154,14 @@ export function readPage(page, ctx) {
 		}
 	}
 	for (const g of G) {
+		if (g.cls !== 'xshape') continue;
+		const h = heads.find(h => h.x0 - g.x1 > -0.3 * sp && h.x0 - g.x1 < 2.5 * sp && Math.abs(h.cy - g.oy) < 0.4 * sp);
+		if (h) { g.cls = 'acc'; g.alter = 2; (h.accs = h.accs || []).push(g); } else g.cls = 'other'; // snaps aren't sung
+	}
+	for (const g of G) {
 		if (g.cls !== 'tall') continue;
-		const acc = (g.s.rMid >= 2 || g.s.rLow >= 2) && heads.filter(h => h.x0 - g.x1 > -0.3 * sp && h.x0 - g.x1 < 3.5 * sp && Math.abs(h.cy - g.oy) < 0.4 * sp)
+		const acc = (g.s.rMid >= 2 || g.s.rLow >= 2 || g.s.contours >= 2) // an open shape (a filled-in handwritten flat may cross once)
+			 && heads.filter(h => h.x0 - g.x1 > -0.3 * sp && h.x0 - g.x1 < 3.5 * sp && Math.abs(h.cy - g.oy) < 0.4 * sp)
 			.sort((a, b) => a.x0 - b.x0)[0];
 		if (acc) { g.cls = 'acc'; g.alter = accType(g, sp); (acc.accs = acc.accs || []).push(g); continue; }
 		const flagOf = stems.find(st => Math.abs(g.x0 - st.x) < 0.4 * sp &&
@@ -164,8 +178,12 @@ export function readPage(page, ctx) {
 			if (!s) continue;
 			const onLine = y => s.lines.some(l => Math.abs(l - y) < 0.2 * sp);
 			g.cls = 'rest';
-			g.dur = onLine(g.y0) ? 4 : onLine(g.y1) ? 2 : 4; // whole rests hang from a line, half rests sit on one
-			g.whole = onLine(g.y0);
+			// whole rests hang from a line, half rests sit on one. Above or below the staff there's no staff line to
+			// test, so trust the origin when it's on an edge: at the bottom for a half rest, at the top for a whole.
+			const atBot = Math.abs(g.y1 - g.oy) < 0.1 * sp;
+			const whole = onLine(g.y0) ? true : onLine(g.y1) ? false : atBot ? false : true;
+			g.dur = whole ? 4 : 2;
+			g.whole = whole;
 		}
 	}
 
@@ -244,6 +262,10 @@ export function readPage(page, ctx) {
 		let start = S[0].x0;
 		for (const [a, b] of bl) { bounds.push([start, a]); start = b; }
 		if (S[0].x1 - start > 3 * sp) bounds.push([start, S[0].x1]);
+		// time signatures: two digits stacked on a staff (only where they are printed matters: the meter of each
+		// stretch between them is worked out from the bars themselves, since digits can't be told apart by shape)
+		const digits = G.filter(g => g.cls === 'digit' && S.includes(staffOf(g.cy)));
+		const tsX = digits.filter(d => digits.some(o => o !== d && Math.abs(o.cx - d.cx) < 0.5 * sp && Math.abs(o.cy - d.cy) > 1.2 * sp && staffOf(o.cy) === staffOf(d.cy))).map(d => d.cx);
 
 		const sysStaves = S.map((s, si) => {
 			const clef = clefs.filter(c => staffOf(c.cy) === s && c.x0 < s.x0 + 6 * sp).sort((a, b) => a.x0 - b.x0)[0];
@@ -255,9 +277,18 @@ export function readPage(page, ctx) {
 		});
 		ctx.fifths = ctx.fifths ?? sysStaves[0].fifths;
 
+		// three staves (e.g. S/A, Tenor, Bass): the staff where stems go both ways at the same time holds two parts
+		let shared = null;
+		if (S.length === 3) {
+			const both = s => {
+				const st = stems.filter(t => t.heads.some(h => h.staff === s));
+				return st.filter(t => st.some(o => o.dir !== t.dir && Math.abs(o.x - t.x) < 2 * sp)).length / (st.length || 1);
+			};
+			shared = S.reduce((b, s) => (both(s) > both(b) ? s : b), S[0]);
+		}
 		for (const st of sysStaves) {
 			const { s } = st;
-			const nVoices = S.length === 2 ? 2 : S.length === 4 ? 1 : Math.max(1, Math.round(4 / S.length));
+			const nVoices = S.length === 2 ? 2 : S.length === 4 ? 1 : S.length === 3 ? (s === shared ? 2 : 1) : Math.max(1, Math.round(4 / S.length));
 			const diat = h => st.base + Math.round((s.bot - h.cy) / (sp / 2));
 			const keyAlter = d => {
 				const step = STEP_NAMES[((d % 7) + 7) % 7];
@@ -311,7 +342,8 @@ export function readPage(page, ctx) {
 					e.dur = (e.head.cls === 'headBlack' ? 1 / 2 ** e.beams : 2) * (e.head.dotted || (same.length === e.heads.length && same.some(h => h.dotted)) ? 1.5 : 1);
 				}));
 				V.forEach(v => v.sort((a, b) => a.x - b.x));
-				return { x0, x1, voices: V };
+				const firstX = Math.min(x1, ...V.flat().map(e => e.x));
+				return { x0, x1, voices: V, ts: tsX.some(x => x >= x0 - 0.5 * sp && x < firstX) };
 			});
 
 			// pitches, with accidentals carrying through the bar
@@ -355,27 +387,36 @@ export function readPage(page, ctx) {
 		const cand = heads.filter(h => h.staff === s && Math.abs(h.cx - f.cx) < 1.5 * sp);
 		cand.forEach(h => { h.ferm = true; });
 	}
-	// triplets: a "3" (with a bracket either side, or over three beamed notes) makes its notes two-thirds as long
+	// triplets: a "3" with a bracket either side, or centred on a beam over three notes, makes its notes two-thirds as long
 	const scaled = new Set();
 	for (const w of page.words.filter(w => /^3$/.test(w.text))) {
 		const cy = w.y - w.size * 0.35, cx = (w.x0 + w.x1) / 2;
 		// the staff whose edge it is nearest; above the middle line means the upper part
 		let best = null, bd = Infinity;
 		for (const o of out) { const s = o.staff.s; const d = cy < s.top ? s.top - cy : cy > s.bot ? cy - s.bot : 0; if (d < bd) { bd = d; best = o; } }
-		if (!best || bd > 6 * sp) continue;
+		if (!best || bd > 8 * sp) continue; // a bracket over notes on ledger lines sits well clear of the staff
 		const s = best.staff.s, vi = best.measures[0] && best.measures[0].voices.length > 1 && cy > (s.top + s.bot) / 2 ? 1 : 0;
 		const m = best.measures.find(m => cx >= m.x0 - sp && cx < m.x1);
 		if (!m) continue;
 		const v = m.voices[vi];
-		const hz = page.segs.map(norm).filter(g => Math.abs(g.y1 - g.y2) < 0.2 * sp && Math.abs(g.y1 - cy) < 1.2 * sp && g.t < 0.3 * sp);
-		const left = hz.filter(g => g.x2 <= w.x0 + 0.3 * sp && g.x2 > w.x0 - 1.5 * sp).sort((a, b) => b.x2 - a.x2)[0];
-		const right = hz.filter(g => g.x1 >= w.x1 - 0.3 * sp && g.x1 < w.x1 + 1.5 * sp).sort((a, b) => a.x1 - b.x1)[0];
+		// bracket arms: thin, nearly level (they follow the notes' slope a little), level with the 3 where they meet it
+		const hz = page.segs.map(norm).filter(g => g.t < 0.3 * sp && g.x2 - g.x1 > 1.5 * sp && Math.abs(g.y2 - g.y1) < 0.3 * (g.x2 - g.x1));
+		const left = hz.filter(g => g.x2 <= w.x0 + 0.3 * sp && g.x2 > w.x0 - 1.5 * sp && Math.abs(g.y2 - cy) < 1.2 * sp).sort((a, b) => b.x2 - a.x2)[0];
+		const right = hz.filter(g => g.x1 >= w.x1 - 0.3 * sp && g.x1 < w.x1 + 1.5 * sp && Math.abs(g.y1 - cy) < 1.2 * sp).sort((a, b) => a.x1 - b.x1)[0];
 		let grp;
 		if (left && right) grp = v.filter(e => e.x >= left.x1 - 0.8 * sp && e.x <= right.x2 + 0.8 * sp);
 		else {
-			const i = v.reduce((b, e, k) => (Math.abs(e.x - cx) < Math.abs(v[b].x - cx) ? k : b), 0);
-			grp = v.slice(Math.max(0, i - 1), i + 2);
+			// no bracket: it must sit centred just over (or under) a beam; a bare "3" elsewhere is likely a bar number
+			const beam = page.segs.map(norm).find(g => g.t >= 0.3 * sp && g.t <= 0.9 * sp && g.x2 - g.x1 > 1.5 * sp &&
+				Math.abs((g.x1 + g.x2) / 2 - cx) < 1.0 * sp && Math.abs((g.y1 + g.y2) / 2 - cy) < 2.0 * sp);
+			if (!beam) continue;
+			grp = v.filter(e => e.x >= beam.x1 - 0.5 * sp && e.x <= beam.x2 + 0.5 * sp);
+			if (grp.length !== 3) continue;
 		}
+		// the other part on the staff joins in when it shares those stems (notes at every one of the same places)
+		const other = m.voices[1 - vi];
+		const twin = other && grp.length >= 2 ? grp.map(e => other.find(o => Math.abs(o.x - e.x) < 0.3 * sp)) : [];
+		if (twin.length && twin.every(Boolean)) grp = grp.concat(twin);
 		for (const e of grp) if (!scaled.has(e)) { scaled.add(e); e.dur = e.dur * 2 / 3; e.tuplet = true; }
 	}
 
@@ -433,6 +474,7 @@ export function readPage(page, ctx) {
 export function buildScore(pages) {
 	const ctx = { issues: [], fifths: null, stavesPerSystem: 0 };
 	const parts = PARTS.map(name => ({ name, measures: [] }));
+	const tsAt = []; // per bar: is a time signature printed at its start?
 	let title = '', arranger = '', clefs = ['clefG', 'clefG', 'clefF', 'clefF'];
 	pages.forEach((page, pi) => {
 		const staffRows = readPage(page, ctx);
@@ -456,6 +498,7 @@ export function buildScore(pages) {
 			if (lanes.length !== 4) ctx.issues.push(`Found ${lanes.length} voices in a system instead of 4.`);
 			lanes.slice(0, 4).forEach((ln, k) => { clefs[k] = ln.r.staff.clef; });
 			for (let mi = 0; mi < n; mi++) {
+				tsAt.push(rows.some(r => r.measures[mi] && r.measures[mi].ts));
 				lanes.slice(0, 4).forEach((ln, k) => {
 					const m = ln.r.measures[mi];
 					parts[k].measures.push(m ? m.voices[ln.vi] : []);
@@ -474,19 +517,35 @@ export function buildScore(pages) {
 			prev = e;
 		}
 	}
-	// meter: the most common bar length
+	// meter: the most common bar length, worked out separately for each stretch between printed time signatures
+	const nBars = parts[0].measures.length;
 	const lens = parts[0].measures.map((_, mi) => Math.max(...parts.map(p => (p.measures[mi] || []).reduce((a, e) => a + (e.whole ? 0 : e.dur), 0))));
-	const counts = new Map();
-	lens.forEach(l => counts.set(l, (counts.get(l) || 0) + 1));
-	const nominal = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || 4;
-	const time = Number.isInteger(nominal) ? [nominal, 4] : [nominal * 2, 8];
+	const commonest = ls => {
+		const counts = new Map();
+		ls.filter(l => l > 0).forEach(l => counts.set(l, (counts.get(l) || 0) + 1));
+		return [...counts].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] || 4;
+	};
+	const starts = [0, ...tsAt.map((t, i) => (t && i > 0 ? i : -1)).filter(i => i > 0)];
+	const barLen = new Array(nBars);
+	starts.forEach((a, k) => {
+		const b = starts[k + 1] ?? nBars;
+		// a pickup bar at the very start doesn't vote unless it's all there is
+		const ls = lens.slice(a, b), vote = a === 0 && ls.length > 1 ? ls.slice(1) : ls;
+		const len = commonest(vote);
+		for (let i = a; i < b; i++) barLen[i] = len;
+	});
+	const nominal = commonest(barLen);
+	const timeOf = len => (Number.isInteger(len) ? [len, 4] : [len * 2, 8]);
+	const time = timeOf(barLen[0] ?? nominal);
+	const times = barLen.map(timeOf);
 	// whole-bar rests take the bar's length; check every bar adds up
 	parts.forEach(p => p.measures.forEach((m, mi) => {
-		m.forEach(e => { if (e.whole) e.dur = nominal; });
+		const want = barLen[mi];
+		m.forEach(e => { if (e.whole) e.dur = want; });
 		const tot = m.reduce((a, e) => a + e.dur, 0);
 		const last = mi === p.measures.length - 1, first = mi === 0;
-		if (Math.abs(tot - nominal) > 1e-6 && !((first || last) && tot < nominal))
-			ctx.issues.push(`${p.name}, bar ${mi + 1}: notes add up to ${tot} beats, expected ${nominal}.`);
+		if (Math.abs(tot - want) > 1e-6 && !((first || last) && tot < want))
+			ctx.issues.push(`${p.name}, bar ${mi + 1}: notes add up to ${tot} beats, expected ${want}.`);
 	}));
-	return { title, arranger, parts, clefs, fifths: ctx.fifths || 0, time, nominal, issues: ctx.issues };
+	return { title, arranger, parts, clefs, fifths: ctx.fifths || 0, time, times, nominal, issues: ctx.issues };
 }
