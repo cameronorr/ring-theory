@@ -1,0 +1,38 @@
+// Ring Theory converter: a separate Worker from the app, so a failed converter build never blocks app deploys.
+// Needs the Workers Paid plan (Containers). Deployed by Workers Builds with root directory "converter".
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "ring-theory-converter",
+	"main": "src/index.js",
+	"compatibility_date": "2026-11-01",
+	"observability": {
+		"enabled": true
+	},
+	"vars": {
+		"SUPABASE_URL": "https://vsvjuwpgdmtcejaelsqc.supabase.co",
+		"SUPABASE_KEY": "sb_publishable_FjzXrPrBBIis_-t6zfKJkg_mxpXDDN9",
+		"ALLOWED_ORIGINS": "https://ring-theory.orrca14.workers.dev",
+		"DAILY_LIMIT": "15"
+	},
+	"containers": [
+		{
+			"class_name": "Converter",
+			"scheduling_policy": "durable_object",
+			"images": {
+				"base": {
+					"dockerfile": "./Dockerfile"
+				}
+			}
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{ "class_name": "Converter", "name": "CONVERTER" },
+			{ "class_name": "Quota", "name": "QUOTA" }
+		]
+	},
+	"exports": {
+		"Converter": { "type": "durable-object", "storage": "sqlite" },
+		"Quota": { "type": "durable-object", "storage": "sqlite" }
+	}
+}

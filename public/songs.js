@@ -778,6 +778,8 @@ const songsAll=()=>sgReq('songs','readonly',s=>s.getAll()).then(a=>(a||[]).sort(
 const songGet=id=>sgReq('songs','readonly',s=>s.get(id));
 const songPut=o=>{o.updated=Date.now();return sgReq('songs','readwrite',s=>s.put(o));};
 const songDel=id=>sgReq('songs','readwrite',s=>s.delete(id));
+/* change the stored copy (not a possibly stale one in memory), e.g. while a conversion finishes in the background */
+async function songPatch(id,fn){const s=await songGet(id);if(!s)return null;fn(s);await songPut(s);return s;}
 const fileGet=id=>sgReq('files','readonly',s=>s.get(id));
 const filePut=o=>sgReq('files','readwrite',s=>s.put(o));
 const fileDel=id=>id?sgReq('files','readwrite',s=>s.delete(id)):Promise.resolve();
@@ -1056,7 +1058,8 @@ function renderSongPage(s){
       ${s.pdf?`<div class="sg-file"><span class="sg-fico">PDF</span><div style="min-width:0"><b>${sgEsc(s.pdf.name)}</b><span>For reading along</span></div><span class="sg-fbtns"><button class="btn btn-small btn-ghost" type="button" id="sgPdf">Open</button><button class="icon-btn" type="button" data-rm="pdf" aria-label="Remove the PDF">${ico('trash')}</button></span></div>`:''}
       ${sc?`<div class="sg-file"><span class="sg-fico xml">XML</span><div style="min-width:0"><b>${sgEsc(s.xml.name)}</b><span>${sc.lines.map(l=>sgEsc(l.name)).join(', ')}</span></div><span class="sg-fbtns"><button class="icon-btn" type="button" data-rm="xml" aria-label="Remove the MusicXML">${ico('trash')}</button></span></div>
         ${bad.length?`<button class="sg-warnbtn ${bad.some(x=>x.lv==='bad')?'bad':''}" type="button" id="sgIssues"><b>${bad.some(x=>x.lv==='bad')?'This file has problems':'Check this file'}</b><span>${sgEsc(bad[0].text.split('. ')[0])}. Tap for details.</span></button>`:''}`:''}
-      ${!sc?`<p class="sg-note">Add MusicXML for bar-by-bar feedback and a synth that plays any part. <button class="linkish" type="button" id="sgHelp2">How do I get it?</button></p>`:''}
+      ${convertBlock(s)}
+      ${!sc&&!(s.pdf&&converterUrl())?`<p class="sg-note">Add MusicXML for bar-by-bar feedback and a synth that plays any part. <button class="linkish" type="button" id="sgHelp2">How do I get it?</button></p>`:''}
       <button class="btn btn-small btn-ghost" type="button" id="sgAddSheet">${ico('plus')}${s.pdf||sc?'Add or replace':'Add sheet music'}</button>
     </section>
     <section class="sg-card"><p class="eyebrow">Learning tracks</p>
@@ -1077,12 +1080,97 @@ function renderSongPage(s){
   $('#sgGo').onclick=()=>{if(plan.needLine){linePicker(s);return;}songPreviewStop();startSongRun(s.id);};
   $$('[data-loop]',viewEl).forEach(b=>b.onclick=()=>{songPreviewStop();const [a,c]=b.dataset.loop.split(',').map(Number);startSongRun(s.id,{loop:[a,c]});});
   const pb=$('#sgPdf');if(pb)pb.onclick=()=>{songPreviewStop();openPdfViewer(s);};
+  const cv=$('#sgConvert');if(cv)cv.onclick=()=>{if(convertActive(s))convertSheet(s);else startConvert(s);};
+  if(convertActive(s)&&!CONV.polls[s.id])pollConvert(s.id,true);
   const h2=$('#sgHelp2');if(h2)h2.onclick=helpSheet;
   $('#sgAddSheet').onclick=async()=>{const f=await filePicker('sheet');if(f.length)addFiles(s,{sheet:f[0],tracks:[]});};
   $('#sgAddTracks').onclick=async()=>{const f=await filePicker('tracks',{multiple:true,accept:'audio/*,.mp3,.m4a,.wav,.aac'});if(f.length)addFiles(s,{sheet:null,tracks:f});};
   $$('[data-prev]',viewEl).forEach(b=>b.onclick=()=>songPreview(s,b.dataset.prev));
   $$('[data-edit]',viewEl).forEach(b=>b.onclick=()=>trackSheet(s,s.tracks.find(t=>t.id===b.dataset.edit)));
   $('#sgDelete').onclick=()=>deleteSheet(s);
+}
+/* ---------- PDF → MusicXML on Ring Theory's converter (Audiveris in Cloudflare Containers) ---------- */
+const CONV={polls:{},state:{}};
+const converterUrl=()=>((window.RT_CONFIG||{}).converterUrl||'').replace(/\/$/,'');
+const convertActive=s=>!!(s.convertJob&&Date.now()-s.convertJob.ts<20*60*1000);
+function convertBlock(s){
+  if(!s.pdf||!converterUrl())return '';
+  const sc=s.xml&&s.xml.score,st=CONV.state[s.id];
+  if(convertActive(s))return `<button class="sg-convert busy" type="button" id="sgConvert"><b>Converting the PDF…</b><span>${sgEsc(st&&st.text||'Working on it')}. Tap to see progress.</span></button>`;
+  return `<button class="sg-convert" type="button" id="sgConvert"><b>${sc?'Convert the PDF again':'Convert the PDF to MusicXML'}</b><span>${sc?'Replaces the MusicXML above.':'Unlocks bar-by-bar feedback and the synth.'} Runs on Ring Theory’s server, about 20 seconds a page.</span></button>`;
+}
+async function convToken(){
+  if(!CLOUD.client||!CLOUD.user)return null;
+  try{const {data}=await CLOUD.client.auth.getSession();return data&&data.session?data.session.access_token:null;}catch(e){return null;}
+}
+async function convFetch(path,init={}){
+  const token=await convToken();if(!token)throw sgErr('Sign in to convert sheet music.');
+  let res;
+  try{res=await fetch(converterUrl()+path,Object.assign({},init,{headers:Object.assign({Authorization:'Bearer '+token},init.headers||{})}));}
+  catch(e){throw sgErr('Couldn’t reach the converter. Check your connection, or it may not be set up yet.');}
+  if(!res.ok){let msg='';try{msg=(await res.json()).error;}catch(e){}const err=sgErr(msg||`The converter answered with an error (${res.status}).`);err.status=res.status;throw err;}
+  return res;
+}
+async function startConvert(s){
+  if(!CLOUD.user){
+    openSheet(`<h2>Sign in to convert</h2><p>Converting runs Audiveris, an open-source sheet music reader, on Ring Theory’s server. Signing in keeps it to singers with an account.</p><button class="btn btn-primary btn-block" type="button" id="cvSignIn">Sign in</button><button class="btn btn-ghost btn-block" type="button" data-close>Not now</button>`,b=>{$('#cvSignIn',b).onclick=()=>{closeSheet();setTimeout(openSignIn,250);};});
+    return;
+  }
+  CONV.state[s.id]={text:'Uploading the PDF',p:0};convertSheet(s);
+  try{
+    const f=await fileGet(s.pdf.fileId);if(!f)throw sgErr('The PDF is missing from this song. Add it again.');
+    const res=await convFetch('/jobs',{method:'POST',headers:{'Content-Type':'application/pdf'},body:f.data});
+    const job=await res.json();
+    const fresh=await songGet(s.id)||s;fresh.convertJob={id:job.id,ts:Date.now(),name:s.pdf.name};await songPut(fresh);s.convertJob=fresh.convertJob;
+    pollConvert(s.id);
+  }catch(e){console.error(e);CONV.state[s.id]=null;convertFailed(s,e);}
+}
+function convertSheet(s){
+  const st=CONV.state[s.id]||{text:'Working on it',p:0};
+  openSheet(`<h2>Converting your PDF</h2><p class="sg-busy-text" id="cvText">${sgEsc(st.text)}…</p><div class="holdbar big"><i id="cvBar" style="width:${Math.round((st.p||0)*100)}%"></i></div>
+    <p class="sg-note">Audiveris, an open-source sheet music reader, is reading your chart on Ring Theory’s server. It takes about 20 seconds a page. You can close this: it keeps going and the MusicXML is added to the song when it’s done.</p>
+    <button class="btn btn-ghost btn-block" type="button" data-close>Hide</button>`);
+}
+function convUpdate(id,text,p){
+  CONV.state[id]={text,p};
+  const t=$('#cvText'),b=$('#cvBar');if(t)t.textContent=text+'…';if(b)b.style.width=Math.round(clamp01(p)*100)+'%';
+}
+async function pollConvert(id,quiet){
+  if(CONV.polls[id])return;CONV.polls[id]=true;
+  const stop=()=>{delete CONV.polls[id];};
+  try{
+    for(let i=0;i<600;i++){
+      const s=await songGet(id);if(!s||!s.convertJob){stop();return;}
+      if(!convertActive(s)){s.convertJob=null;await songPut(s);stop();return;}
+      let st;
+      try{st=await (await convFetch(`/jobs/${s.convertJob.id}`)).json();}
+      catch(e){if(e.status===404||e.status===401){s.convertJob=null;await songPut(s);stop();CONV.state[id]=null;if(!quiet)convertFailed(s,e);if(SG.open===id&&TAB==='songs')renderSongs();return;}await new Promise(r=>setTimeout(r,4000));continue;}
+      if(st.state==='queued')convUpdate(id,st.queue>1?`Waiting for another chart to finish (${st.queue-1} ahead)`:'Starting the converter',.02);
+      else if(st.state==='running')convUpdate(id,st.pages?`Page ${Math.max(1,st.page)} of ${st.pages}${st.step?': '+st.step:''}`:'Opening the PDF',Math.max(.04,st.progress||0));
+      else if(st.state==='error'){s.convertJob=null;await songPut(s);stop();CONV.state[id]=null;convertFailed(s,sgErr(`Audiveris couldn’t read this PDF (${st.error||'unknown error'}). Scanned or handwritten charts are harder; an exported PDF works best.`));if(SG.open===id&&TAB==='songs')renderSongs();return;}
+      else if(st.state==='done'){
+        convUpdate(id,'Adding the MusicXML to your song',1);
+        const buf=await (await convFetch(`/jobs/${s.convertJob.id}/result`)).arrayBuffer();
+        const name=s.convertJob.name.replace(/\.pdf$/i,'')+' (converted).mxl';
+        s.convertJob=null;
+        await importInto(s,{sheet:{name,arrayBuffer:async()=>buf},tracks:[]},()=>{});
+        stop();CONV.state[id]=null;
+        if(!sheetEl.hidden&&$('#cvText'))closeSheet();
+        const sc=s.xml&&s.xml.score;
+        toast('Sheet music converted',sc?`${sc.lines.length} parts · ${new Set(sc.meas.map(m=>m.k)).size} bars`:'');
+        if(SG.open===id&&TAB==='songs'){renderSongs();}
+        setTimeout(()=>{if(SG.open===id&&TAB==='songs')afterImportCheck(s);},400);
+        return;
+      }
+      if(SG.open===id&&TAB==='songs'){const b=$('#sgConvert span');if(b&&CONV.state[id])b.textContent=CONV.state[id].text+'. Tap to see progress.';}
+      await new Promise(r=>setTimeout(r,2000));
+    }
+  }catch(e){console.error(e);const s=await songGet(id).catch(()=>null);if(s){s.convertJob=null;await songPut(s);}CONV.state[id]=null;if(!quiet&&s)convertFailed(s,e);}
+  stop();
+}
+function convertFailed(s,e){
+  openSheet(`<h2>The conversion didn’t work</h2><p>${sgEsc(e&&e.user||'Something went wrong while converting. Try again in a minute.')}</p><button class="btn btn-primary btn-block" type="button" data-close>OK</button>`);
+  if(SG.open===s.id&&TAB==='songs')renderSongs();
 }
 function afterImportCheck(s){
   if(!(s.xml&&scoreIssues(s,['bad','warn']).length))return false;
@@ -1374,8 +1462,8 @@ function buildRunUI(sp){
     $('#spLoop').setAttribute('aria-pressed','true');spPill(sp,`Looping ${loopName(sp)}`);spHint(sp);
     if(!sp.playing)sp.pos=sp.loop.pre;
   };
-  $$('[data-speed]',body).forEach(b=>b.onclick=()=>{const v=+b.dataset.speed;$$('[data-speed]',body).forEach(x=>x.setAttribute('aria-pressed',x===b));sp.player.setRate(v/100);sp.rate=v/100;sp.song.prefs=sp.song.prefs||{};sp.song.prefs.speed=v;songPut(sp.song);});
-  $$('[data-mine]',body).forEach(b=>b.onclick=()=>{sp.mine=b.dataset.mine;$$('[data-mine]',body).forEach(x=>x.setAttribute('aria-pressed',x===b));sp.song.prefs=sp.song.prefs||{};sp.song.prefs.mine=sp.mine;songPut(sp.song);});
+  $$('[data-speed]',body).forEach(b=>b.onclick=()=>{const v=+b.dataset.speed;$$('[data-speed]',body).forEach(x=>x.setAttribute('aria-pressed',x===b));sp.player.setRate(v/100);sp.rate=v/100;songPatch(sp.song.id,x=>{x.prefs=x.prefs||{};x.prefs.speed=v;});});
+  $$('[data-mine]',body).forEach(b=>b.onclick=()=>{sp.mine=b.dataset.mine;$$('[data-mine]',body).forEach(x=>x.setAttribute('aria-pressed',x===b));const mv=sp.mine;songPatch(sp.song.id,x=>{x.prefs=x.prefs||{};x.prefs.mine=mv;});});
   $('#spFinish').onclick=()=>spEnd(sp);
   const sh=$('#spSheet');if(sh)sh.addEventListener('toggle',()=>{if(sh.open&&!sh.dataset.done){sh.dataset.done='1';renderPdf($('#spPdf'),sp.song.pdf.fileId,1);}});
   spHint(sp);
@@ -1572,11 +1660,10 @@ function spResults(sp){
   const lvAfter=levelOf(S.xp).L,goalNow=!goalBefore&&dayXP()>=S.goal;
   // save to the song
   if(!loopMode&&an.n>=6){
-    song.runs=(song.runs||[]).concat([{ts:Date.now(),full,tgt:sp.plan.target,line:sp.line,score:+score.toFixed(3),
+    const run={ts:Date.now(),full,tgt:sp.plan.target,line:sp.line,score:+score.toFixed(3),
       secs:an.secs.map(s=>s.score==null?-1:Math.round(s.score*100)),st:an.secs.map(s=>s.score==null?(s.t1<range[0]||s.t0>range[1]?'none':'rest'):s.st),
-      spots:an.spots.map(p=>({a:p.a,b:p.b,main:p.main,err:p.err==null?null:Math.round(p.err),score:+p.score.toFixed(2)}))}]).slice(-30);
-    if(full)song.best=Math.max(song.best||0,score);
-    songPut(song).catch(()=>{});
+      spots:an.spots.map(p=>({a:p.a,b:p.b,main:p.main,err:p.err==null?null:Math.round(p.err),score:+p.score.toFixed(2)}))};
+    songPatch(song.id,x=>{x.runs=(x.runs||[]).concat([run]).slice(-30);if(full)x.best=Math.max(x.best||0,score);}).catch(()=>{});
   }
   const labels=sp.T.secs.map(s=>s.num!=null?s.num:''),phr=sp.phr;
   const inRange=s=>s.t1>range[0]-.01&&s.t0<range[1]+.01;

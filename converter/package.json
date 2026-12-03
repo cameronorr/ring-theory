@@ -1,0 +1,13 @@
+{
+	"name": "ring-theory-converter",
+	"description": "PDF sheet music to MusicXML for Ring Theory, using Audiveris in Cloudflare Containers",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"deploy": "wrangler deploy",
+		"dev": "wrangler dev"
+	},
+	"devDependencies": {
+		"wrangler": "4.136.1"
+	}
+}

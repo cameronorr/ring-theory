@@ -17,6 +17,7 @@ XP, levels, streaks, combos, stars and achievements are shared across all of it.
 | --- | --- |
 | `public/index.html` | The whole app: lessons and intros, question generators, vocal exercises and pitch detection, audio synth, game layer, sign-in and sync |
 | `public/songs.js` | The Songs tab: MusicXML parsing, learning-track analysis, score-to-track alignment, sing-along screen and scoring |
+| `converter/` | PDF → MusicXML converter: a separate Worker running Audiveris in Cloudflare Containers |
 | `public/config.js` | Supabase project URL and publishable key (safe to ship) |
 | `public/manifest.webmanifest`, `public/icons/` | Home-screen install: name, colors, icons |
 | `public/sw.js` | Service worker: offline play, network-first updates for the page |
@@ -38,6 +39,7 @@ XP, levels, streaks, combos, stars and achievements are shared across all of it.
 Songs and their files are stored on the device in IndexedDB (`ring-theory-songs`), not in Supabase. Run summaries live with the song; XP and achievements sync with the rest of the progress.
 
 - **MusicXML** (`.musicxml`, `.xml`, zipped `.mxl`) is parsed without a library: parts and staves are split into singing lines (two voices or shared-stem chords on a staff become tenor/lead or bari/bass), ties are merged, repeats, 1st/2nd endings, D.S., D.C., To Coda and Fine are played out in performance order, and tempo marks plus fermatas build the timing map.
+- **Converting PDFs:** a song's PDF can be turned into MusicXML on Ring Theory's own converter (Audiveris in a Cloudflare Container, see [`converter/`](converter/README.md)). Signed-in singers only. The result goes through the chart check like any other MusicXML.
 - **PDF** is shown with pdf.js (loaded from cdnjs on first use) for reading along. Notes can't be read from a PDF image, so with a PDF the target notes come from the learning track.
 - **Learning tracks** are decoded at 12 kHz and analyzed once, then saved. The part's line is followed with NSDF period candidates scored by harmonic salience in the spectrum, because a locked barbershop chord also repeats at the root's sub-period and plain autocorrelation would follow that instead. Stereo tracks pick the side where the part is clearest. A 12-bin chroma is stored too.
 - **Chart check:** every MusicXML import is checked for the mistakes PDF converters make: staves with different numbers of bars, staves whose rhythms don't line up, overfull bars, parts that can't be identified, and missing bar numbers or tempo. Problems are shown right after import and on the song page, with an option to remove the file. Staves with messy voice numbering are split into upper and lower parts by pitch.
