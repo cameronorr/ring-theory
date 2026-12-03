@@ -13,15 +13,17 @@ const PORT = 8080;
 const POOL = 2;                         // container instances (each converts one chart at a time)
 const INACTIVITY_TIMEOUT_MS = 3 * 60 * 1000;
 const MAX_PDF_BYTES = 40 * 1024 * 1024;
-const INSTANCE = "standard-2";          // 1 vCPU, 6 GiB: about 20 s per page
+const INSTANCE = "standard-2";          // 1 vCPU, 6 GiB: 15–50 s a page, about 1.7 GB peak for a scan
 
+// The container sleeps INACTIVITY_TIMEOUT_MS after this Durable Object's last request. Nothing here may keep the
+// object busy in between (a pending ctx.container.monitor() would, for up to 15 minutes), or a 6 GiB machine
+// stays up long after the conversion is done.
 export class Converter extends DurableObject {
 	constructor(ctx, env) {
 		super(ctx, env);
 		const container = ctx.container;
 		if (container?.running) {
 			void ctx.blockConcurrencyWhile(() => container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS));
-			this.observeExit();
 		}
 	}
 
@@ -47,7 +49,6 @@ export class Converter extends DurableObject {
 		if (!container.running) {
 			container.start({ image: container.images.base, instance: INSTANCE, enableInternet: false });
 		}
-		this.observeExit();
 		await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
 		const port = container.getTcpPort(PORT);
 		for (let attempt = 0; attempt < 150; attempt++) {
@@ -61,18 +62,6 @@ export class Converter extends DurableObject {
 			await scheduler.wait(200);
 		}
 		throw new Error("Converter did not start");
-	}
-
-	observeExit() {
-		if (this.monitoring) return;
-		this.monitoring = this.ctx.container
-			.monitor()
-			.then(() => console.log("Converter container exited"))
-			.catch((error) => console.error("Converter container failed:", error))
-			.finally(() => {
-				this.monitoring = undefined;
-			});
-		this.ctx.waitUntil(this.monitoring);
 	}
 }
 

@@ -15,6 +15,7 @@ import json
 import os
 import queue
 import re
+import resource
 import shutil
 import subprocess
 import threading
@@ -47,6 +48,52 @@ todo = queue.Queue()
 
 def now():
     return time.time()
+
+
+def log(*parts):
+    """One line in the container's log (Cloudflare dashboard → Containers → instance → Logs)."""
+    print('[converter]', *parts, flush=True)
+
+
+def key_line(lines):
+    """The line that best explains a failure: the last error or exception, else the last line."""
+    for line in reversed(lines):
+        s = line.strip()
+        if s and not s.startswith('at ') and re.search(r'error|exception|could not|cannot|denied|killed', s, re.I):
+            return s[:180]
+    return lines[-1].strip()[:180] if lines else ''
+
+
+def describe_environment():
+    def read(path):
+        try:
+            with open(path) as fh:
+                return fh.read().strip()
+        except OSError:
+            return '?'
+    mem = next((l.split(':')[1].strip() for l in read('/proc/meminfo').splitlines() if l.startswith('MemTotal')), '?')
+    limits = {name: resource.getrlimit(getattr(resource, name))[0] for name in ('RLIMIT_AS', 'RLIMIT_NPROC', 'RLIMIT_NOFILE')}
+    log('environment: uid=%s home=%s cpus=%s mem=%s overcommit=%s limits=%s tessdata=%s headless=%s' % (
+        os.getuid(), os.environ.get('HOME', '(unset)'), os.cpu_count(), mem, read('/proc/sys/vm/overcommit_memory'),
+        {k: ('unlimited' if v == resource.RLIM_INFINITY else v) for k, v in limits.items()},
+        'set' if os.environ.get('TESSDATA_PREFIX') else 'unset', 'set' if os.environ.get('JAVA_TOOL_OPTIONS') else 'unset'))
+
+
+def self_check():
+    """Start Audiveris once at boot so a broken environment shows up in the log straight away."""
+    t = now()
+    try:
+        r = subprocess.run([AUDIVERIS, '-help'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                           errors='replace', timeout=120, cwd=WORK)
+        lines = r.stdout.splitlines()
+        if r.returncode == 0:
+            log('self-check: Audiveris starts (%.1f s)' % (now() - t))
+        else:
+            log('self-check FAILED: Audiveris exit %s after %.1f s' % (r.returncode, now() - t))
+            for line in lines[-40:]:
+                log('  |', line)
+    except Exception as e:  # noqa: BLE001 - this is only a diagnostic
+        log('self-check FAILED:', repr(e))
 
 
 def job_view(j):
@@ -128,7 +175,10 @@ def run_job(jid):
             timer.cancel()
         mxl = sorted(f for f in os.listdir(out) if f.lower().endswith('.mxl'))
         if p.returncode != 0 and not mxl:
-            raise RuntimeError('timed out' if p.returncode in (-9, 137) else 'Audiveris stopped (exit %s)' % p.returncode)
+            if p.returncode in (-9, 137):
+                raise RuntimeError('timed out')
+            why = key_line(tail)
+            raise RuntimeError('Audiveris stopped (exit %s)%s' % (p.returncode, ': ' + why if why else ''))
         if not mxl:
             raise RuntimeError('no music found')
         paths = [os.path.join(out, f) for f in mxl]
@@ -145,11 +195,15 @@ def run_job(jid):
             fh.write(data)
         with lock:
             j['state'] = 'done'
+        log('job %s done: %s pages in %.1f s' % (jid, j['pages'] or '?', now() - j['started']))
     except Exception as e:  # noqa: BLE001 - report any failure to the app
         with lock:
             j['state'] = 'error'
             j['error'] = str(e)
             j['log'] = tail[-15:]
+        log('job %s failed after %.1f s: %s' % (jid, now() - j['started'], e))
+        for line in tail[-40:]:
+            log('  |', line)
     finally:
         with lock:
             j['finished'] = now()
@@ -268,6 +322,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 def main():
     os.makedirs(WORK, exist_ok=True)
+    describe_environment()
+    threading.Thread(target=self_check, daemon=True).start()
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=janitor, daemon=True).start()
     srv = http.server.ThreadingHTTPServer(('0.0.0.0', PORT), Handler)

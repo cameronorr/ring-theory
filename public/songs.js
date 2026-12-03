@@ -1097,7 +1097,7 @@ function convertBlock(s){
   if(!s.pdf||!converterUrl())return '';
   const sc=s.xml&&s.xml.score,st=CONV.state[s.id];
   if(convertActive(s))return `<button class="sg-convert busy" type="button" id="sgConvert"><b>Converting the PDF…</b><span>${sgEsc(st&&st.text||'Working on it')}. Tap to see progress.</span></button>`;
-  return `<button class="sg-convert" type="button" id="sgConvert"><b>${sc?'Convert the PDF again':'Convert the PDF to MusicXML'}</b><span>${sc?'Replaces the MusicXML above.':'Unlocks bar-by-bar feedback and the synth.'} Runs on Ring Theory’s server, about 20 seconds a page.</span></button>`;
+  return `<button class="sg-convert" type="button" id="sgConvert"><b>${sc?'Convert the PDF again':'Convert the PDF to MusicXML'}</b><span>${sc?'Replaces the MusicXML above.':'Unlocks bar-by-bar feedback and the synth.'} Runs on Ring Theory’s server, up to a minute a page.</span></button>`;
 }
 async function convToken(){
   if(!CLOUD.client||!CLOUD.user)return null;
@@ -1128,7 +1128,7 @@ async function startConvert(s){
 function convertSheet(s){
   const st=CONV.state[s.id]||{text:'Working on it',p:0};
   openSheet(`<h2>Converting your PDF</h2><p class="sg-busy-text" id="cvText">${sgEsc(st.text)}…</p><div class="holdbar big"><i id="cvBar" style="width:${Math.round((st.p||0)*100)}%"></i></div>
-    <p class="sg-note">Audiveris, an open-source sheet music reader, is reading your chart on Ring Theory’s server. It takes about 20 seconds a page. You can close this: it keeps going and the MusicXML is added to the song when it’s done.</p>
+    <p class="sg-note">Audiveris, an open-source sheet music reader, is reading your chart on Ring Theory’s server. It takes up to a minute a page (scanned charts take longest). You can close this: it keeps going and the MusicXML is added to the song when it’s done.</p>
     <button class="btn btn-ghost btn-block" type="button" data-close>Hide</button>`);
 }
 function convUpdate(id,text,p){
