@@ -1092,7 +1092,8 @@ function renderSongPage(s){
 /* ---------- PDF → MusicXML on Ring Theory's converter (Audiveris in Cloudflare Containers) ---------- */
 const CONV={polls:{},state:{}};
 const converterUrl=()=>((window.RT_CONFIG||{}).converterUrl||'').replace(/\/$/,'');
-const convertActive=s=>!!(s.convertJob&&Date.now()-s.convertJob.ts<20*60*1000);
+// The converter keeps finished results for a day, so a job started then is still worth asking about.
+const convertActive=s=>!!(s.convertJob&&Date.now()-s.convertJob.ts<24*60*60*1000);
 function convertBlock(s){
   if(!s.pdf||!converterUrl())return '';
   const sc=s.xml&&s.xml.score,st=CONV.state[s.id];
@@ -1139,7 +1140,7 @@ async function pollConvert(id,quiet){
   if(CONV.polls[id])return;CONV.polls[id]=true;
   const stop=()=>{delete CONV.polls[id];};
   try{
-    for(let i=0;i<600;i++){
+    for(let i=0;i<1000;i++){
       const s=await songGet(id);if(!s||!s.convertJob){stop();return;}
       if(!convertActive(s)){s.convertJob=null;await songPut(s);stop();return;}
       let st;

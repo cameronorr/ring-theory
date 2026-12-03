@@ -27,7 +27,7 @@ import xml.etree.ElementTree as ET
 AUDIVERIS = os.environ.get('AUDIVERIS', '/opt/audiveris/bin/Audiveris')
 WORK = os.environ.get('WORKDIR', '/work')
 PORT = int(os.environ.get('PORT', '8080'))
-JOB_TIMEOUT = int(os.environ.get('JOB_TIMEOUT', '900'))
+JOB_TIMEOUT = int(os.environ.get('JOB_TIMEOUT', '1800'))
 MAX_PDF = 40 * 1024 * 1024
 KEEP_SECONDS = 3600
 ID_RE = re.compile(r'^[A-Za-z0-9._-]{8,80}$')
@@ -299,6 +299,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         parts = self.path.split('?')[0].strip('/').split('/')
         if parts == ['health']:
             return self.send(200, 'ok', 'text/plain')
+        if parts == ['finished']:
+            # For the Durable Object in front (never exposed by the Worker): how many jobs are still queued or
+            # running, and every finished job with its owner, so it can keep the results after this container sleeps.
+            with lock:
+                busy = sum(1 for j in jobs.values() if j['state'] in ('queued', 'running'))
+                finished = [j for j in jobs.values() if j['state'] in ('done', 'error')]
+            return self.send(200, {'busy': busy, 'jobs': [dict(job_view(j), owner=j['owner']) for j in finished]})
         if len(parts) >= 2 and parts[0] == 'jobs' and ID_RE.match(parts[1]):
             j = self.job_for(parts[1])
             if not j:

@@ -11,9 +11,14 @@ app (Songs tab) ──POST PDF──▶ Worker (sign-in check, daily limit, CORS
 - **Who can use it:** only people signed in to Ring Theory. The Worker checks the Supabase session token,
   allows 15 conversions per person per day (`DAILY_LIMIT`), and refuses other websites (`ALLOWED_ORIGINS`).
 - **Cost control:** at most two container instances ever run (`POOL` in `src/index.js`), each converting one chart
-  at a time. They sleep three minutes after the last request (the Worker holds nothing open that would keep them awake). Status checks never wake a sleeping container.
+  at a time. While a chart is converting, the Durable Object in front checks in once a minute, which keeps the
+  container awake even if the singer locks their phone. Once nothing is left to do, it sleeps three minutes later.
+  Status checks never wake a sleeping container.
+- **Results survive sleep:** each check-in copies finished jobs (status and `.mxl`) into the Durable Object's
+  storage for a day, so a singer who comes back later still gets their MusicXML.
 - **Isolation:** containers run with internet access off. Each job is tied to the person who started it.
-  PDFs and results are deleted after an hour, or when the container sleeps.
+  In the container, PDFs and results are deleted after an hour or when it sleeps; saved results in the Durable
+  Object after a day. A conversion is stopped after 30 minutes.
 - **What's inside:** Ubuntu 24.04, Audiveris 5.11.0 and English OCR data for lyrics, downloaded from the official
   GitHub sources and checked against pinned SHA-256 hashes in the `Dockerfile`.
 - **Speed:** on the `standard-2` instance (1 vCPU, 6 GiB), about 15 seconds a page for a PDF exported from notation software and about 50 for a 300-dpi scan. A scanned chart peaks at about 1.7 GB of memory.

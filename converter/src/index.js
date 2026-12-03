@@ -15,9 +15,18 @@ const INACTIVITY_TIMEOUT_MS = 3 * 60 * 1000;
 const MAX_PDF_BYTES = 40 * 1024 * 1024;
 const INSTANCE = "standard-2";          // 1 vCPU, 6 GiB: 15–50 s a page, about 1.7 GB peak for a scan
 
-// The container sleeps INACTIVITY_TIMEOUT_MS after this Durable Object's last request. Nothing here may keep the
-// object busy in between (a pending ctx.container.monitor() would, for up to 15 minutes), or a 6 GiB machine
-// stays up long after the conversion is done.
+const CHECK_IN_MS = 60 * 1000;          // while a chart is converting, look in this often (well under the timeout)
+const KEEP_RESULTS_MS = 24 * 60 * 60 * 1000;
+const MAX_SAVED_RESULT_BYTES = 1.9 * 1024 * 1024;
+
+// Lifetime: the container sleeps INACTIVITY_TIMEOUT_MS after this Durable Object was last active. Requests and
+// alarms count; nothing else may hold the object open (a pending ctx.container.monitor() would, for up to
+// 15 minutes, keeping a 6 GiB machine up long after the work is done). So:
+// - While a chart is queued or converting, an alarm checks in every minute. That keeps the container awake even
+//   when the singer's phone is locked and the app stops asking for progress.
+// - Each check-in copies finished jobs (status and .mxl) into this object's storage, so the result is still there
+//   when the singer comes back after the container has gone to sleep. Saved jobs are kept for a day.
+// - Once nothing is left to do, the alarm stops and the container sleeps a few minutes later.
 export class Converter extends DurableObject {
 	constructor(ctx, env) {
 		super(ctx, env);
@@ -28,7 +37,13 @@ export class Converter extends DurableObject {
 	}
 
 	async fetch(request) {
-		// Only an upload starts the container. A status check on a sleeping one means its jobs are gone.
+		const path = new URL(request.url).pathname;
+		const m = /^\/jobs\/([A-Za-z0-9-]+)(\/result)?$/.exec(path);
+		if (request.method === "GET" && m) {
+			const saved = await this.ctx.storage.get(`job:${m[1]}`);
+			if (saved && saved.owner === request.headers.get("X-Owner")) return this.savedResponse(m[1], saved, !!m[2]);
+		}
+		// Only an upload starts the container. A status check on a sleeping one with nothing saved: the job is gone.
 		if (request.method !== "POST" && !this.ctx.container.running && !this.starting) {
 			return new Response(JSON.stringify({ error: "unknown job" }), { status: 404, headers: { "Content-Type": "application/json" } });
 		}
@@ -41,7 +56,52 @@ export class Converter extends DurableObject {
 		url.host = "container";
 		const forwarded = new Request(url, request);
 		forwarded.headers.delete("host");
-		return this.ctx.container.getTcpPort(PORT).fetch(forwarded);
+		const res = await this.ctx.container.getTcpPort(PORT).fetch(forwarded);
+		if (request.method === "POST" && res.status === 202 && !(await this.ctx.storage.getAlarm())) {
+			await this.ctx.storage.setAlarm(Date.now() + CHECK_IN_MS);
+		}
+		return res;
+	}
+
+	async savedResponse(id, saved, wantResult) {
+		if (!wantResult) return new Response(JSON.stringify(saved.view), { headers: { "Content-Type": "application/json" } });
+		const data = saved.view.state === "done" ? await this.ctx.storage.get(`result:${id}`) : null;
+		if (!data) return new Response(JSON.stringify({ error: "not ready" }), { status: 409, headers: { "Content-Type": "application/json" } });
+		return new Response(data, { headers: { "Content-Type": "application/vnd.recordare.musicxml" } });
+	}
+
+	async alarm() {
+		const container = this.ctx.container;
+		let busy = 0;
+		if (container.running) {
+			try {
+				const port = container.getTcpPort(PORT);
+				const list = await (await port.fetch("http://container/finished")).json();
+				busy = list.busy || 0;
+				for (const job of list.jobs || []) {
+					if (await this.ctx.storage.get(`job:${job.id}`)) continue;
+					const { owner, ...view } = job;
+					if (view.state === "done") {
+						const res = await port.fetch(`http://container/jobs/${job.id}/result`, { headers: { "X-Owner": owner } });
+						if (!res.ok) continue;
+						const data = await res.arrayBuffer();
+						if (data.byteLength > MAX_SAVED_RESULT_BYTES) continue; // storage values are capped at 2 MB
+						await this.ctx.storage.put(`result:${job.id}`, data);
+					}
+					await this.ctx.storage.put(`job:${job.id}`, { owner, view, at: Date.now() });
+				}
+				await this.ctx.storage.delete("check-in-failures");
+			} catch (error) {
+				// Try again next minute rather than letting a working container sleep, but not forever.
+				const failures = ((await this.ctx.storage.get("check-in-failures")) || 0) + 1;
+				await this.ctx.storage.put("check-in-failures", failures);
+				console.error(`Converter check-in failed (${failures}):`, error);
+				busy = failures < 5 ? 1 : 0;
+			}
+		}
+		const old = [...(await this.ctx.storage.list({ prefix: "job:" }))].filter(([, v]) => Date.now() - v.at > KEEP_RESULTS_MS);
+		if (old.length) await this.ctx.storage.delete(old.flatMap(([k]) => [k, "result:" + k.slice(4)]));
+		if (busy > 0 && container.running) await this.ctx.storage.setAlarm(Date.now() + CHECK_IN_MS);
 	}
 
 	async startAndWaitForPort() {
