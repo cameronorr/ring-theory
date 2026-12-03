@@ -25,6 +25,7 @@ RUN apt-get update \
       "https://raw.githubusercontent.com/tesseract-ocr/tessdata/${TESSDATA_COMMIT}/eng.traineddata" \
  && echo "${TESSDATA_SHA256}  /opt/tessdata/eng.traineddata" | sha256sum -c - \
  && sed -i 's/^java-options=-Xmx8G$/java-options=-Xmx3G/' /opt/audiveris/lib/app/Audiveris.cfg \
+ && grep -qx 'java-options=-Xmx3G' /opt/audiveris/lib/app/Audiveris.cfg \
  && apt-get purge -y curl && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/* /tmp/audiveris.deb
 

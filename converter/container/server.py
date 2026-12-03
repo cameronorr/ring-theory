@@ -28,6 +28,11 @@ AUDIVERIS = os.environ.get('AUDIVERIS', '/opt/audiveris/bin/Audiveris')
 WORK = os.environ.get('WORKDIR', '/work')
 PORT = int(os.environ.get('PORT', '8080'))
 JOB_TIMEOUT = int(os.environ.get('JOB_TIMEOUT', '1800'))
+# Audiveris can convert all pages at once (Book.processAllStubsInParallel), but in 5.11 that mode is not safe:
+# it starts every page together on an unbounded thread pool (15 pages on 2 CPUs blew its 120 s per-step limit and
+# used 5.8 GB), and pages race to initialise a shared object ("this.parameters is null"), which in testing either
+# dropped symbols silently or failed the chart, even with only two pages at a time. Leave it off.
+PARALLEL_PAGES = os.environ.get('PARALLEL_PAGES', '0') == '1'
 MAX_PDF = 40 * 1024 * 1024
 KEEP_SECONDS = 3600
 ID_RE = re.compile(r'^[A-Za-z0-9._-]{8,80}$')
@@ -121,9 +126,9 @@ def job_view(j):
         frac = 0.0
         if j['state'] == 'done':
             frac = 1.0
-        elif pages and page:
-            si = STEPS.index(step) if step in STEPS else 0
-            frac = min(0.98, ((page - 1) + (si + 1) / len(STEPS)) / pages)
+        elif pages and j['steps']:
+            # Pages can be in flight together, so add up how far along each one is.
+            frac = min(0.98, sum((si + 1) / len(STEPS) for si in j['steps'].values()) / pages)
         return {'id': j['id'], 'state': j['state'], 'page': page, 'pages': pages,
                 'step': STEP_WORDS.get(step, ''), 'progress': round(frac, 3), 'queue': pos,
                 'elapsed': round((j['finished'] or now()) - (j['started'] or j['created']), 1),
@@ -163,7 +168,10 @@ def run_job(jid):
     with lock:
         j['state'] = 'running'
         j['started'] = now()
-    cmd = [AUDIVERIS, '-batch', '-transcribe', '-export', '-output', out, '--', os.path.join(d, 'chart.pdf')]
+    cmd = [AUDIVERIS, '-batch', '-transcribe', '-export']
+    if PARALLEL_PAGES:  # off: see the note at PARALLEL_PAGES
+        cmd += ['-constant', 'org.audiveris.omr.sheet.Book.processAllStubsInParallel=true']
+    cmd += ['-output', out, '--', os.path.join(d, 'chart.pdf')]
     tail = []
     try:
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', cwd=d)
@@ -180,10 +188,12 @@ def run_job(jid):
                     with lock:
                         j['pages'] = int(m.group(1))
                 m = re.search(r'\[[^\]]*#(\d+)\]\s+StepMonitoring\s+\d+\s+\|\s+([A-Z_]+)', line)
-                if m:
+                if m and m.group(2) in STEPS:
+                    pg, si = int(m.group(1)), STEPS.index(m.group(2))
                     with lock:
-                        j['page'] = int(m.group(1))
-                        j['step'] = m.group(2)
+                        j['steps'][pg] = max(si, j['steps'].get(pg, -1))
+                        if pg >= j['page']:  # the label follows the latest page started
+                            j['page'], j['step'] = pg, m.group(2)
                 if line.startswith('WARN') and len(j['warnings']) < 20:
                     j['warnings'].append(line[:200])
             p.wait()
@@ -338,7 +348,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             with open(os.path.join(d, 'chart.pdf'), 'wb') as fh:
                 fh.write(body)
             jobs[jid] = {'id': jid, 'owner': self.headers.get('X-Owner', ''), 'state': 'queued', 'created': now(),
-                         'started': None, 'finished': None, 'page': 0, 'pages': 0, 'step': '', 'error': None,
+                         'started': None, 'finished': None, 'page': 0, 'pages': 0, 'step': '', 'steps': {}, 'error': None,
                          'warnings': [], 'log': []}
         todo.put(jid)
         return self.send(202, job_view(jobs[jid]))
