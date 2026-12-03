@@ -28,8 +28,10 @@ RUN apt-get update \
  && apt-get purge -y curl && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/* /tmp/audiveris.deb
 
+# sun.java2d.uiScale: at startup Audiveris asks GTK for the screen's HiDPI scale unless a scale is already set,
+# and there is no GTK (or screen) here, so without it Java stops with "Unable to load library 'gtk-3'".
 ENV TESSDATA_PREFIX=/opt/tessdata \
-    JAVA_TOOL_OPTIONS=-Djava.awt.headless=true \
+    JAVA_TOOL_OPTIONS="-Djava.awt.headless=true -Dsun.java2d.uiScale=1" \
     AUDIVERIS=/opt/audiveris/bin/Audiveris \
     WORKDIR=/work \
     PORT=8080

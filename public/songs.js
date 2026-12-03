@@ -1147,7 +1147,7 @@ async function pollConvert(id,quiet){
       catch(e){if(e.status===404||e.status===401){s.convertJob=null;await songPut(s);stop();CONV.state[id]=null;if(!quiet)convertFailed(s,e);if(SG.open===id&&TAB==='songs')renderSongs();return;}await new Promise(r=>setTimeout(r,4000));continue;}
       if(st.state==='queued')convUpdate(id,st.queue>1?`Waiting for another chart to finish (${st.queue-1} ahead)`:'Starting the converter',.02);
       else if(st.state==='running')convUpdate(id,st.pages?`Page ${Math.max(1,st.page)} of ${st.pages}${st.step?': '+st.step:''}`:'Opening the PDF',Math.max(.04,st.progress||0));
-      else if(st.state==='error'){s.convertJob=null;await songPut(s);stop();CONV.state[id]=null;convertFailed(s,sgErr(`Audiveris couldn’t read this PDF (${st.error||'unknown error'}). Scanned or handwritten charts are harder; an exported PDF works best.`));if(SG.open===id&&TAB==='songs')renderSongs();return;}
+      else if(st.state==='error'){s.convertJob=null;await songPut(s);stop();CONV.state[id]=null;convertFailed(s,sgErr(convertErrorText(st)));if(SG.open===id&&TAB==='songs')renderSongs();return;}
       else if(st.state==='done'){
         convUpdate(id,'Adding the MusicXML to your song',1);
         const buf=await (await convFetch(`/jobs/${s.convertJob.id}/result`)).arrayBuffer();
@@ -1167,6 +1167,13 @@ async function pollConvert(id,quiet){
     }
   }catch(e){console.error(e);const s=await songGet(id).catch(()=>null);if(s){s.convertJob=null;await songPut(s);}CONV.state[id]=null;if(!quiet&&s)convertFailed(s,e);}
   stop();
+}
+// Whose problem it was decides what the singer can do about it.
+function convertErrorText(st){
+  const why=st.error||'unknown error';
+  if(st.kind==='server')return `The converter hit a problem on Ring Theory’s side, not with your PDF (${why}). Try again later.`;
+  if(st.kind==='timeout')return 'This chart took too long to convert (over 15 minutes). Try a PDF with fewer pages, or split it.';
+  return `Audiveris couldn’t read this PDF (${why}). Scanned or handwritten charts are harder; an exported PDF works best.`;
 }
 function convertFailed(s,e){
   openSheet(`<h2>The conversion didn’t work</h2><p>${sgEsc(e&&e.user||'Something went wrong while converting. Try again in a minute.')}</p><button class="btn btn-primary btn-block" type="button" data-close>OK</button>`);

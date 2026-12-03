@@ -55,13 +55,29 @@ def log(*parts):
     print('[converter]', *parts, flush=True)
 
 
+class JobError(Exception):
+    """A failed conversion. kind tells the app whose problem it is: 'pdf' (nothing readable in the chart),
+    'server' (Audiveris itself crashed) or 'timeout'."""
+    def __init__(self, message, kind):
+        super().__init__(message)
+        self.kind = kind
+
+
 def key_line(lines):
-    """The line that best explains a failure: the last error or exception, else the last line."""
-    for line in reversed(lines):
-        s = line.strip()
-        if s and not s.startswith('at ') and re.search(r'error|exception|could not|cannot|denied|killed', s, re.I):
+    """The line that best explains a failure: the uncaught exception if there is one (with its message when
+    that sits on the next line), else the last error-looking line that isn't stack-trace detail."""
+    clean = [l.strip() for l in lines]
+    nxt = lambda i: clean[i + 1] if i + 1 < len(clean) else ''
+    for i, s in enumerate(clean):
+        if s.startswith('Exception in thread'):
+            text = re.sub(r'^Exception in thread "[^"]*" ', '', s)
+            return (text + ' ' + nxt(i) if text.endswith(':') else text)[:180]
+        if s.startswith('Error occurred during initialization'):
+            return (s + ': ' + nxt(i))[:180]
+    for s in reversed(clean):
+        if s and not s.startswith(('at ', 'Suppressed:', '...')) and re.search(r'error|exception|could not|cannot|denied|killed', s, re.I):
             return s[:180]
-    return lines[-1].strip()[:180] if lines else ''
+    return clean[-1][:180] if clean else ''
 
 
 def describe_environment():
@@ -111,7 +127,7 @@ def job_view(j):
         return {'id': j['id'], 'state': j['state'], 'page': page, 'pages': pages,
                 'step': STEP_WORDS.get(step, ''), 'progress': round(frac, 3), 'queue': pos,
                 'elapsed': round((j['finished'] or now()) - (j['started'] or j['created']), 1),
-                'error': j['error'], 'warnings': j['warnings']}
+                'error': j['error'], 'kind': j.get('kind'), 'warnings': j['warnings']}
 
 
 def merge_movements(paths):
@@ -176,11 +192,11 @@ def run_job(jid):
         mxl = sorted(f for f in os.listdir(out) if f.lower().endswith('.mxl'))
         if p.returncode != 0 and not mxl:
             if p.returncode in (-9, 137):
-                raise RuntimeError('timed out')
+                raise JobError('timed out', 'timeout')
             why = key_line(tail)
-            raise RuntimeError('Audiveris stopped (exit %s)%s' % (p.returncode, ': ' + why if why else ''))
+            raise JobError('Audiveris stopped (exit %s)%s' % (p.returncode, ': ' + why if why else ''), 'server')
         if not mxl:
-            raise RuntimeError('no music found')
+            raise JobError('no music found', 'pdf')
         paths = [os.path.join(out, f) for f in mxl]
         if len(paths) > 1:
             def mvt(f):
@@ -200,6 +216,7 @@ def run_job(jid):
         with lock:
             j['state'] = 'error'
             j['error'] = str(e)
+            j['kind'] = getattr(e, 'kind', 'server')
             j['log'] = tail[-15:]
         log('job %s failed after %.1f s: %s' % (jid, now() - j['started'], e))
         for line in tail[-40:]:
