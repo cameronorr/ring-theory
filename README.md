@@ -17,12 +17,13 @@ XP, levels, streaks, combos, stars and achievements are shared across all of it.
 | --- | --- |
 | `public/index.html` | The whole app: lessons and intros, question generators, vocal exercises and pitch detection, audio synth, game layer, sign-in and sync |
 | `public/songs.js` | The Songs tab: MusicXML parsing, learning-track analysis, score-to-track alignment, sing-along screen and scoring |
-| `converter/` | PDF → MusicXML converter: a separate Worker running Audiveris in Cloudflare Containers |
+| `worker/` | The app's Worker: `/api/tags/*`, the barbershoptags.com tag browser (search proxy, and one tag's chart as MusicXML) |
+| `converter/` | PDF → MusicXML converter: a separate Worker running Audiveris in Cloudflare Containers. `converter/vector/` reads born-digital PDFs in plain JS and is used by `worker/` |
 | `public/config.js` | Supabase project URL and publishable key (safe to ship) |
 | `public/manifest.webmanifest`, `public/icons/` | Home-screen install: name, colors, icons |
 | `public/sw.js` | Service worker: offline play, network-first updates for the page |
 | `supabase/migrations/` | The database schema already applied to the project |
-| `wrangler.jsonc` | Cloudflare deploy config: serves the `public/` folder |
+| `wrangler.jsonc` | Cloudflare deploy config: serves the `public/` folder, and `/api/*` from `worker/index.js` |
 
 **Supabase project:** "Ring Theory", region `ca-central-1`, ref `vsvjuwpgdmtcejaelsqc`.
 
@@ -40,6 +41,7 @@ Songs and their files are stored on the device in IndexedDB (`ring-theory-songs`
 
 - **MusicXML** (`.musicxml`, `.xml`, zipped `.mxl`) is parsed without a library: parts and staves are split into singing lines (two voices or shared-stem chords on a staff become tenor/lead or bari/bass), ties are merged, repeats, 1st/2nd endings, D.S., D.C., To Coda and Fine are played out in performance order, and tempo marks plus fermatas build the timing map.
 - **Converting PDFs:** a song's PDF can be turned into MusicXML on Ring Theory's own converter (Audiveris in a Cloudflare Container, see [`converter/`](converter/README.md)). Signed-in singers only. The result goes through the chart check like any other MusicXML.
+- **Find tags:** the Songs tab can search [barbershoptags.com](https://www.barbershoptags.com) (through its public API) and load a tag as a song. The app's Worker (`worker/tags.js`) proxies the search, which the browser can't call cross-origin, and fetches one tag's chart when it's picked: the arranger's MusicXML when the tag has one (`.musicxml`, `.xml`, `.mxl`), otherwise its PDF read by the vector reader (`converter/vector/`, about 93% of pitches and 95% of rhythms right on real tags). A PDF reading is stored with the PDF for reading along, and what the reader flagged is shown to the singer. Tags whose chart is only an image can't be read. Every tag shows its arranger and links back to its page on barbershoptags.com. Charts are fetched on demand only and never committed: the arrangements are the arrangers' work. Search results are cached for 10 minutes and each tag for a day (in memory, the Cache API and the browser).
 - **PDF** is shown with pdf.js (loaded from cdnjs on first use) for reading along. Notes can't be read from a PDF image, so with a PDF the target notes come from the learning track.
 - **Learning tracks** are decoded at 12 kHz and analyzed once, then saved. The part's line is followed with NSDF period candidates scored by harmonic salience in the spectrum, because a locked barbershop chord also repeats at the root's sub-period and plain autocorrelation would follow that instead. Stereo tracks pick the side where the part is clearest. A 12-bin chroma is stored too.
 - **Chart check:** every MusicXML import is checked for the mistakes PDF converters make: staves with different numbers of bars, staves whose rhythms don't line up, overfull bars, parts that can't be identified, and missing bar numbers or tempo. Problems are shown right after import and on the song page, with an option to remove the file. Staves with messy voice numbering are split into upper and lower parts by pitch.
@@ -68,17 +70,18 @@ These settings aren't reachable from code, so they're done by hand.
 
 ## Run it locally
 
-Any static server works, for example:
-
 ```sh
-cd public && python3 -m http.server 8080
+npm install
+npx wrangler dev
 ```
 
-Then open http://localhost:8080. The service worker needs `localhost` or HTTPS.
+Then open http://localhost:8787. Everything but Find tags also works from any static server (`cd public && python3 -m http.server 8080`). The service worker needs `localhost` or HTTPS.
+
+`npm test` runs the Worker's tests and the vector reader's (run `npm install` in `converter/vector` once first).
 
 ## Deploy
 
-Hosted on Cloudflare Workers (static assets), connected to this repo: every push to `main` deploys automatically. There is no build step; `wrangler.jsonc` points Cloudflare at `public/`. Any static host works too.
+Hosted on Cloudflare Workers, connected to this repo: every push to `main` deploys automatically. `wrangler.jsonc` serves `public/` as static assets and bundles `worker/` (with the vector reader and its `unpdf` dependency, about 600 KB gzipped) for `/api/*`; Workers Builds runs `npm install` first. Reading a tag's PDF takes 100–300 ms of CPU, more than the Free plan's 10 ms per request, so Find tags needs the Workers Paid plan (which the converter already needs). Without the Worker, any static host still serves the rest of the app.
 
 ## Later: app stores
 

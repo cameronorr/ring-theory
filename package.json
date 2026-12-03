@@ -1,0 +1,17 @@
+{
+	"name": "ring-theory",
+	"description": "Ring Theory app Worker: static app in public/, plus the tag browser API in worker/",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "wrangler dev",
+		"deploy": "wrangler deploy",
+		"test": "node --test worker/ && npm --prefix converter/vector test"
+	},
+	"dependencies": {
+		"unpdf": "2.2.3"
+	},
+	"devDependencies": {
+		"wrangler": "4.170.0"
+	}
+}

@@ -33,6 +33,8 @@ self.addEventListener('fetch', event => {
 
   // Never cache account data or auth calls.
   if (url.hostname.endsWith('.supabase.co')) return;
+  // Tag search and charts (the Worker's /api/): the Worker caches them; stale copies here would only confuse.
+  if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) return;
 
   const sameOrigin = url.origin === self.location.origin;
   const isPage = req.mode === 'navigate' || (sameOrigin && /(\/|\.html|config\.js|songs\.js)$/.test(url.pathname));

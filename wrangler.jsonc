@@ -1,8 +1,15 @@
-// Cloudflare Workers static-assets deploy: serves everything in ./public.
+// Cloudflare Workers deploy: serves everything in ./public, and /api/* from worker/index.js
+// (the barbershoptags.com tag browser; see worker/tags.js).
 {
   "name": "ring-theory",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": {
+    "enabled": true
   }
 }

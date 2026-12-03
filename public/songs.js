@@ -739,6 +739,8 @@ function analyzeRun(T,frames,{lag=null,range=null,lateTol=.25}={}){
 /* ================= Songs tab: library, song page, sing-along, results ================= */
 /*SONG-UI-START*/
 Object.assign(ICON,{
+  search:'<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="m15.5 15.5 4.5 4.5"/>',
+  ext:'<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/>',
   pause:'<rect x="6.5" y="5" width="4" height="14" rx="1.3" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.3" fill="currentColor"/>',
   loop:'<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.5a7 7 0 0 1 12.3-5.2l1.7 1.9M19.5 11.5a7 7 0 0 1-12.3 5.2l-1.7-1.9M18.6 4.6v4.7h-4.7M5.4 19.4v-4.7h4.7"/>',
   rewind:'<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4.8 12a7.2 7.2 0 1 0 2.1-5.1M4.6 4.4v4.8h4.8"/>',
@@ -920,6 +922,7 @@ function sgMsg(e){if(e&&e.user)return e.user;if(e&&e.name==='QuotaExceededError'
 /* ---------- Songs tab ---------- */
 function renderSongs(){
   const tok=++SG.tok;
+  if(SG.browse&&!SG.open){renderTagBrowser();return;}
   if(SG.open){
     viewEl.innerHTML='<p class="view-sub" style="margin-top:16px">Opening song…</p>';
     songGet(SG.open).then(async s=>{
@@ -941,7 +944,8 @@ function renderSongs(){
 function sgFail(e){console.error(e);if(TAB!=='songs')return;viewEl.innerHTML=`<h2 class="view-title">Songs</h2><div class="empty">Songs are stored on this device, and this browser has storage turned off (private browsing does this). Open Ring Theory in a regular window to add songs.</div>`;}
 function renderSongList(list){
   let h=`<h2 class="view-title">Songs</h2><p class="view-sub">Learn your part from your chart and learning tracks, then see bar by bar where you went off.</p>
-    <button class="btn btn-primary btn-block" type="button" id="sgAdd">${ico('plus')}Add a song</button>`;
+    <button class="btn btn-primary btn-block" type="button" id="sgAdd">${ico('plus')}Add a song</button>
+    <button class="btn btn-ghost btn-block sg-findbtn" type="button" id="sgFind">${ico('search')}Find tags</button>`;
   if(!list.length){
     h+=`<ol class="sg-steps">
       <li><b>Add your song</b><span>The sheet music (PDF or MusicXML) and the learning tracks your chorus sends.</span></li>
@@ -951,13 +955,14 @@ function renderSongList(list){
   }else{
     h+=`<div class="song-list">${list.map(s=>{
       const last=(s.runs||[]).filter(r=>r.full).slice(-1)[0],bits=[];
-      if(s.xml)bits.push('MusicXML');if(s.pdf)bits.push('PDF');if(s.tracks.length)bits.push(s.tracks.length+(s.tracks.length===1?' track':' tracks'));
+      if(s.source&&s.source.site==='barbershoptags')bits.push('Tag');if(s.xml)bits.push('MusicXML');if(s.pdf)bits.push('PDF');if(s.tracks.length)bits.push(s.tracks.length+(s.tracks.length===1?' track':' tracks'));
       return `<button class="song-card" type="button" data-song="${sgEsc(s.id)}"><span class="song-ico">${ico('note')}</span><span class="song-meta"><b>${sgEsc(s.title)}</b><span>${sgEsc(partWord(s))} · ${bits.join(' · ')||'No files yet'}</span></span><span class="song-score ${last?'':'new'}">${last?Math.round(last.score*100)+'%':'New'}</span></button>`;}).join('')}</div>
       <button class="linkish" type="button" id="sgHelp">Which files work best?</button>`;
   }
   h+=`<p class="sg-foot">${ico('headphones')}<span>Songs and their files stay on this device. Wear headphones when you sing along, so the mic hears you and not the track.</span></p>`;
   viewEl.innerHTML=h;
   $('#sgAdd').onclick=addSongSheet;
+  $('#sgFind').onclick=()=>{SG.browse=true;renderSongs();window.scrollTo({top:0});};
   const hb=$('#sgHelp');if(hb)hb.onclick=helpSheet;
   $$('[data-song]',viewEl).forEach(b=>b.onclick=()=>{SG.open=b.dataset.song;renderSongs();window.scrollTo({top:0});});
 }
@@ -1032,9 +1037,10 @@ function renderSongPage(s){
   const lineBtn=sc?`<div class="sg-row"><span class="sg-k">Your line in the chart</span><button class="sg-linebtn ${li<0?'need':''}" type="button" id="sgLine">${li<0?'Pick your line':sgEsc(sc.lines[li].name)+(how==='matched'?' · matched to your track':how==='picked'&&sc.lines[li].label!==curPart?' · your pick':'')}${ico('chev')}</button></div>`:'';
   const bad=scoreIssues(s,['bad','warn']);
   const runs=(s.runs||[]),last=runs.filter(r=>r.full).slice(-1)[0]||runs.slice(-1)[0];
-  const sub=[sc&&sc.arranger?'Arr. '+sc.arranger:null,sc?`${sc.lines.length} parts · ${new Set(sc.meas.map(m=>m.k)).size} bars`:null].filter(Boolean).join(' · ');
+  const src0=s.source&&s.source.site==='barbershoptags'?s.source:null;
+  const sub=[!src0&&sc&&sc.arranger?'Arr. '+sc.arranger:null,sc?`${sc.lines.length} parts · ${new Set(sc.meas.map(m=>m.k)).size} bars`:null].filter(Boolean).join(' · ');
   let h=`<button class="sg-back" type="button" id="sgBack">${ico('chev')}All songs</button>
-    <h2 class="view-title sg-title"><button type="button" id="sgRename" aria-label="Rename song">${sgEsc(s.title)}</button></h2>${sub?`<p class="view-sub">${sgEsc(sub)}</p>`:'<p class="view-sub"></p>'}
+    <h2 class="view-title sg-title"><button type="button" id="sgRename" aria-label="Rename song">${sgEsc(s.title)}</button></h2>${sub?`<p class="view-sub">${sgEsc(sub)}</p>`:'<p class="view-sub"></p>'}${src0?tagCredit(src0,sc):''}
     <section class="sg-card sg-sing" aria-label="Sing along">
       <div class="sg-row"><span class="sg-k">Your part</span><div class="seg-ctl" id="sgPart">${partOpts.map(([k,n])=>`<button type="button" data-part="${sgEsc(k)}" aria-pressed="${k===curPart}">${sgEsc(n)}</button>`).join('')}</div></div>
       ${lineBtn}
@@ -1083,6 +1089,7 @@ function renderSongPage(s){
   const cv=$('#sgConvert');if(cv)cv.onclick=()=>{if(convertActive(s))convertSheet(s);else startConvert(s);};
   if(convertActive(s)&&!CONV.polls[s.id])pollConvert(s.id,true);
   const h2=$('#sgHelp2');if(h2)h2.onclick=helpSheet;
+  const rb=$('#sgReader');if(rb)rb.onclick=()=>readerSheet(s);
   $('#sgAddSheet').onclick=async()=>{const f=await filePicker('sheet');if(f.length)addFiles(s,{sheet:f[0],tracks:[]});};
   $('#sgAddTracks').onclick=async()=>{const f=await filePicker('tracks',{multiple:true,accept:'audio/*,.mp3,.m4a,.wav,.aac'});if(f.length)addFiles(s,{sheet:null,tracks:f});};
   $$('[data-prev]',viewEl).forEach(b=>b.onclick=()=>songPreview(s,b.dataset.prev));
@@ -1709,5 +1716,125 @@ function spResults(sp){
   $('#resAgain').onclick=()=>{startSongRun(song.id,{loop:loopMode&&sp.loop?[sp.loop.a,sp.loop.b]:null});};
   $('#resDone').onclick=()=>{closeStage();if(lvAfter>lvBefore)levelUpSheet(lvAfter);};
   setTimeout(()=>{const b=$('#resDone');if(b)b.focus({preventScroll:true});},80);
+}
+/* ---------- Find tags: barbershoptags.com through the app's Worker (worker/tags.js) ----------
+   The Worker proxies the site's search and fetches one tag's chart on demand: the arranger's MusicXML when
+   there is one, otherwise its PDF read by the vector reader. Nothing is bundled; each tag links back to its page. */
+const TB_SORTS=[['','Most downloaded'],['rating','Top rated'],['title','Title A–Z'],['posted','Newest']];
+const TB_KIND={musicxml:['good','MusicXML'],pdf:['ok','PDF']};
+function tbState(){return SG.tb||(SG.tb={q:'',four:true,sort:'',tags:null,available:0,loading:false,err:'',tok:0});}
+function renderTagBrowser(){
+  const T=tbState();
+  viewEl.innerHTML=`<button class="sg-back" type="button" id="tbBack">${ico('chev')}All songs</button>
+    <h2 class="view-title">Find tags</h2><p class="view-sub">Search the tags on barbershoptags.com and learn one here.</p>
+    <form class="tb-search" id="tbForm" role="search"><input type="search" id="tbQ" placeholder="Title or arranger" aria-label="Search tags by title or arranger" enterkeyhint="search" maxlength="100" autocomplete="off" value="${sgEsc(T.q)}"><button class="btn btn-primary btn-small" type="submit">${ico('search')}Search</button></form>
+    <div class="tb-filters"><label class="tb-check"><input type="checkbox" id="tbFour" ${T.four?'checked':''}>4 parts only</label>
+      <select class="sg-select" id="tbSort" aria-label="Sort tags">${TB_SORTS.map(([k,n])=>`<option value="${k}" ${k===T.sort?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div id="tbList" aria-live="polite"></div>
+    <p class="sg-foot">${ico('note')}<span>Tags come from <a href="https://www.barbershoptags.com" target="_blank" rel="noopener">barbershoptags.com</a>, and a chart is only downloaded when you pick its tag. Each arrangement is its arranger’s work: every tag links back to its page there.</span></p>`;
+  $('#tbBack').onclick=()=>{SG.browse=false;renderSongs();window.scrollTo({top:0});};
+  $('#tbForm').onsubmit=e=>{e.preventDefault();T.q=$('#tbQ').value.trim();tbSearch(false);};
+  $('#tbFour').onchange=e=>{T.four=e.target.checked;tbSearch(false);};
+  $('#tbSort').onchange=e=>{T.sort=e.target.value;tbSearch(false);};
+  if(T.tags===null&&!T.loading)tbSearch(false);else tbDraw();
+}
+async function tbSearch(more){
+  const T=tbState(),tok=++T.tok;
+  if(!more){T.tags=[];T.available=0;}
+  T.loading=true;T.err='';tbDraw();
+  const u=new URLSearchParams({start:String((T.tags||[]).length+1),n:'20',parts:T.four?'4':'any'});
+  if(T.q)u.set('q',T.q);if(T.sort)u.set('sort',T.sort);
+  try{
+    const res=await fetch('/api/tags/search?'+u);
+    const d=await res.json().catch(()=>({}));
+    if(!res.ok)throw sgErr(d.error||`The tag search answered with an error (${res.status}).`);
+    if(tok!==T.tok)return;
+    T.tags=T.tags.concat(d.tags||[]);T.available=d.available||0;
+  }catch(e){if(tok!==T.tok)return;console.error(e);T.err=e.user||'Couldn’t reach the tag search. Check your connection and try again.';}
+  T.loading=false;tbDraw();
+}
+const tbStars=r=>r==null?'':`★ ${r.toFixed(1)}`;
+function tbDraw(){
+  const T=tbState(),box=$('#tbList');if(!box||!SG.browse||TAB!=='songs')return;
+  const tags=T.tags||[];
+  let h='';
+  if(tags.length){
+    h+=`<p class="tb-count">${T.available} tag${T.available===1?'':'s'}${T.q?` for “${sgEsc(T.q)}”`:''}</p><div class="song-list tb-list">${tags.map(t=>{
+      const k=TB_KIND[t.readable],sub=[t.version,t.altTitle&&t.altTitle!==t.title?t.altTitle:''].filter(Boolean).join(' · ');
+      const meta=[t.arranger?'Arr. '+t.arranger:'Arranger not listed',t.parts&&!T.four?t.parts+' parts':'',t.rating!=null?`${tbStars(t.rating)} (${t.ratingCount})`:''].filter(Boolean).join(' · ');
+      return `<div class="tb-card ${k?'':'off'}">
+        <button class="tb-pick" type="button" data-tag="${t.id}" ${k?'':'aria-disabled="true"'}><b>${sgEsc(t.title)}</b>${sub?`<span class="tb-sub">${sgEsc(sub)}</span>`:''}<span>${sgEsc(meta)}</span></button>
+        <span class="tb-side"><span class="chip-st ${k?k[0]:'work'}">${k?k[1]:t.sheet?'Image only':'No chart'}</span><a class="icon-btn tb-ext" href="${sgEsc(t.url)}" target="_blank" rel="noopener" aria-label="${sgEsc(t.title)} on barbershoptags.com">${ico('ext')}</a></span>
+      </div>`;}).join('')}</div>`;
+  }
+  if(T.loading)h+=`<p class="view-sub tb-msg">${tags.length?'Loading more…':'Searching…'}</p>`;
+  else if(T.err)h+=`<div class="empty tb-msg">${sgEsc(T.err)} <button class="linkish" type="button" id="tbRetry">Try again</button></div>`;
+  else if(!tags.length)h+=`<div class="empty tb-msg">No tags found${T.q?` for “${sgEsc(T.q)}”`:''}. Try fewer words, or part of the arranger’s name.</div>`;
+  else if(tags.length<T.available)h+=`<button class="btn btn-ghost btn-block" type="button" id="tbMore">Show more</button>`;
+  box.innerHTML=h;
+  const r=$('#tbRetry');if(r)r.onclick=()=>tbSearch(tags.length>0);
+  const m=$('#tbMore');if(m)m.onclick=()=>tbSearch(true);
+  $$('[data-tag]',box).forEach(b=>b.onclick=()=>{const t=tags.find(x=>x.id===+b.dataset.tag);if(t)pickTag(t);});
+}
+function tbUnreadable(t){
+  openSheet(`<h2>${sgEsc(t.title)}</h2><p>${t.sheet?'This tag’s chart is a picture (an image file), so the app can’t read its notes.':'This tag has no chart on barbershoptags.com.'} You can still learn it there from its learning tracks and add them to a song yourself.</p>
+    <a class="btn btn-primary btn-block" href="${sgEsc(t.url)}" target="_blank" rel="noopener">${ico('ext')}Open on barbershoptags.com</a>
+    <button class="btn btn-ghost btn-block" type="button" data-close>Back to the list</button>`);
+}
+const b64Buf=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
+async function tagFetch(id,fromPdf){
+  let res,d;
+  try{res=await fetch(`/api/tags/${id}${fromPdf?'?from=pdf':''}`);d=await res.json().catch(()=>({}));}
+  catch(e){throw sgErr('Couldn’t reach the tag server. Check your connection and try again.');}
+  if(!res.ok)throw sgErr(d.error||`Getting the tag failed (${res.status}).`);
+  return d;
+}
+async function pickTag(t){
+  if(!t.readable){tbUnreadable(t);return;}
+  const have=(await songsAll().catch(()=>[])).find(x=>x.source&&x.source.site==='barbershoptags'&&x.source.id===t.id);
+  if(have){SG.browse=false;SG.open=have.id;renderSongs();window.scrollTo({top:0});toast('Already in your songs',sgEsc(have.title));return;}
+  const st=busySheet('Getting the tag');
+  const song={id:sgUid(),title:t.title+(t.version?` (${t.version})`:''),created:Date.now(),updated:Date.now(),part:PART_NAME[S.part]?S.part:'lead',xml:null,pdf:null,tracks:[],runs:[],prefs:{},best:null};
+  const cleanup=async()=>{await songDel(song.id).catch(()=>{});if(song.pdf)await fileDel(song.pdf.fileId).catch(()=>{});if(song.xml)await fileDel(song.xml.fileId).catch(()=>{});song.pdf=song.xml=null;};
+  const load=async fromPdf=>{
+    st.set(fromPdf||t.readable==='pdf'?'Reading the notes from the PDF':'Downloading the MusicXML',.05);
+    const d=await tagFetch(t.id,fromPdf);
+    song.source={site:'barbershoptags',id:t.id,url:d.tag.url||t.url,title:d.tag.title,arranger:d.tag.arranger||'',kind:d.kind,issues:d.issues||[],at:Date.now()};
+    if(d.pdf)await importInto(song,{sheet:{name:d.pdfName||'Chart.pdf',arrayBuffer:async()=>b64Buf(d.pdf)},tracks:[]},st.set);
+    const buf=d.kind==='mxl'?b64Buf(d.mxl):new TextEncoder().encode(d.xml).buffer;
+    await importInto(song,{sheet:{name:d.name,arrayBuffer:async()=>buf},tracks:[]},st.set);
+    return d;
+  };
+  try{
+    let d;
+    try{d=await load(false);}
+    catch(e){
+      // The arranger's MusicXML didn't open in the app: fall back to reading the PDF, when there is one.
+      if(t.readable!=='musicxml'||!(t.sheet&&t.sheet.type==='pdf')||!e.user||/reach/.test(e.user))throw e;
+      await cleanup();d=await load(true);
+      song.source.issues=['The arranger’s MusicXML couldn’t be opened, so the notes were read from the PDF instead.',...song.source.issues];await songPut(song);
+    }
+    closeSheet();SG.browse=false;SG.open=song.id;TAB='songs';renderView();window.scrollTo({top:0});
+    if(d.kind==='pdf'||song.source.kind==='pdf')setTimeout(()=>readerSheet(song,true),250);
+    else if(!afterImportCheck(song))AE.sparkle&&AE.sparkle();
+  }catch(e){
+    console.error(e);await cleanup();
+    openSheet(`<h2>That tag didn’t load</h2><p>${sgEsc(sgMsg(e))}</p><a class="btn btn-ghost btn-block" href="${sgEsc(t.url)}" target="_blank" rel="noopener">${ico('ext')}Open it on barbershoptags.com</a><button class="btn btn-primary btn-block" type="button" data-close>Back to the list</button>`);
+  }
+}
+function tagCredit(src,sc){
+  const arr=src.arranger||(sc&&sc.arranger)||'';
+  const n=(src.issues||[]).length;
+  return `<p class="tb-credit">${arr?'Arr. '+sgEsc(arr):'Arranger not listed'} · <a href="${sgEsc(src.url)}" target="_blank" rel="noopener">Tag ${src.id} on barbershoptags.com${ico('ext')}</a></p>
+    ${src.kind==='pdf'?`<button class="sg-warnbtn tb-reader" type="button" id="sgReader"><b>Notes read from the PDF</b><span>${n?`${n} thing${n===1?'':'s'} to check`:'Check them against the chart'}. Tap for details.</span></button>`:''}`;
+}
+function readerSheet(s,fresh){
+  const src=s.source||{},iss=src.issues||[],MAX=12;
+  openSheet(`<h2>${fresh?'Check the notes against the chart':'Notes read from the PDF'}</h2>
+    <p>This tag has no MusicXML, so Ring Theory read the notes from its PDF. On real tags that gets about 93% of pitches and 95% of rhythms right, so compare the notes with the chart before you trust the feedback.</p>
+    ${iss.length?`<p class="sg-note">What the reader flagged:</p><ul class="sg-issues">${iss.slice(0,MAX).map(x=>`<li class="warn">${sgEsc(x)}</li>`).join('')}${iss.length>MAX?`<li>…and ${iss.length-MAX} more.</li>`:''}</ul>`:'<p class="sg-note">The reader didn’t flag anything, but it can still miss things.</p>'}
+    ${s.pdf?`<button class="btn btn-primary btn-block" type="button" id="rdPdf">Open the PDF</button>`:''}
+    <a class="btn btn-ghost btn-block" href="${sgEsc(src.url||'https://www.barbershoptags.com')}" target="_blank" rel="noopener">${ico('ext')}Open on barbershoptags.com</a>
+    <button class="btn btn-ghost btn-block" type="button" data-close>OK</button>`,b=>{const p=$('#rdPdf',b);if(p)p.onclick=()=>{closeSheet();songPreviewStop();openPdfViewer(s);};});
 }
 /*SONG-UI-END*/
