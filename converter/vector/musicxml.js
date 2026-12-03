@@ -25,7 +25,8 @@ export function toMusicXML(score) {
 			}
 			for (const e of m) {
 				const dur = Math.round(e.dur * DIV);
-				const t = typeOf(e.dur);
+				const tri = !typeOf(e.dur) && typeOf(e.dur * 1.5);
+				const t = typeOf(e.dur) || tri;
 				const n = ['<note>'];
 				if (e.rest || !e.head) n.push('<rest/>');
 				else {
@@ -39,6 +40,7 @@ export function toMusicXML(score) {
 				if (h && h.ts) n.push('<tie type="start"/>');
 				n.push('<voice>1</voice>');
 				if (t) n.push(`<type>${t[1]}</type>` + (t[2] ? '<dot/>' : ''));
+				if (tri) n.push('<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>');
 				const nots = [];
 				if (h && h.te) nots.push('<tied type="stop"/>');
 				if (h && h.ts) nots.push('<tied type="start"/>');

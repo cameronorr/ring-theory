@@ -55,13 +55,16 @@ function shapeClass(g, sp) {
 	const up = (g.oy - g.y0) / sp, dn = (g.y1 - g.oy) / sp;
 	if (h >= 5.5 && w >= 1.6) return 'clefG';
 	if (h >= 2.6 && h < 4.8 && w >= 2.0 && w < 3.8) return Math.abs(up - dn) < 0.6 ? 'clefC' : 'clefF';
-	if (h >= 0.7 && h <= 1.45 && w >= 0.95 && w < 1.7) return g.s.rMid >= 2 ? 'headHollow' : 'headBlack';
-	if (h >= 0.7 && h <= 1.5 && w >= 1.7 && w < 2.25) return 'headWhole';
+	// noteheads sit centred on their staff position (their origin); same-sized symbols that don't aren't heads
+	const centred = Math.abs(up - dn) < 0.3;
+	if (centred && h >= 0.7 && h <= 1.45 && w >= 0.95 && w < 1.7) return g.s.rMid >= 2 ? 'headHollow' : 'headBlack';
+	if (centred && h >= 0.7 && h <= 1.5 && w >= 1.7 && w < 2.25) return 'headWhole';
 	if (h >= 0.9 && h <= 2.2 && w >= 2.2 && w < 3.4) return 'fermata';
 	if (h < 0.75 && w < 0.75 && w / h > 0.6 && w / h < 1.6) return 'dot';
 	if (h <= 0.8 && w >= 0.8 && w <= 1.8) return 'blockRest';
 	if (h >= 1.4 && h <= 2.5 && w >= 1.3 && w <= 2.2) return 'digit';
-	if (h >= 1.2 && h <= 4.2 && w >= 0.3 && w <= 1.45) return 'tall'; // accidental, rest or flag: decided by context
+	if (h >= 1.2 && h <= 4.2 && w >= 0.55 && w <= 1.45) return 'tall'; // accidental, rest or flag: decided by context
+	// (narrower: brackets around courtesy accidentals, small notes in metronome marks)
 	return 'other';
 }
 const accType = (g, sp) => {
@@ -150,6 +153,9 @@ export function readPage(page, ctx) {
 		const flagOf = stems.find(st => Math.abs(g.x0 - st.x) < 0.4 * sp &&
 			(st.dir === 'up' ? g.y0 < st.top + 1.0 * sp && g.y1 > st.top - 0.5 * sp : g.y1 > st.bot - 1.0 * sp && g.y0 < st.bot + 0.5 * sp));
 		if (flagOf) { g.cls = 'flag'; flagOf.flags += (g.y1 - g.y0) / sp > 3.6 ? 2 : 1; continue; }
+		// rests sit on or near the staff (a tall glyph far above it is e.g. the note in a metronome mark)
+		const rs = staffOf(g.cy);
+		if (!rs || g.cy < rs.top - 2 * sp || g.cy > rs.bot + 2 * sp) { g.cls = 'other'; continue; }
 		g.cls = 'rest'; g.dur = (g.y1 - g.y0) / sp >= 2.2 ? 1 : 0.5;
 	}
 	for (const g of G) {
@@ -349,6 +355,30 @@ export function readPage(page, ctx) {
 		const cand = heads.filter(h => h.staff === s && Math.abs(h.cx - f.cx) < 1.5 * sp);
 		cand.forEach(h => { h.ferm = true; });
 	}
+	// triplets: a "3" (with a bracket either side, or over three beamed notes) makes its notes two-thirds as long
+	const scaled = new Set();
+	for (const w of page.words.filter(w => /^3$/.test(w.text))) {
+		const cy = w.y - w.size * 0.35, cx = (w.x0 + w.x1) / 2;
+		// the staff whose edge it is nearest; above the middle line means the upper part
+		let best = null, bd = Infinity;
+		for (const o of out) { const s = o.staff.s; const d = cy < s.top ? s.top - cy : cy > s.bot ? cy - s.bot : 0; if (d < bd) { bd = d; best = o; } }
+		if (!best || bd > 6 * sp) continue;
+		const s = best.staff.s, vi = best.measures[0] && best.measures[0].voices.length > 1 && cy > (s.top + s.bot) / 2 ? 1 : 0;
+		const m = best.measures.find(m => cx >= m.x0 - sp && cx < m.x1);
+		if (!m) continue;
+		const v = m.voices[vi];
+		const hz = page.segs.map(norm).filter(g => Math.abs(g.y1 - g.y2) < 0.2 * sp && Math.abs(g.y1 - cy) < 1.2 * sp && g.t < 0.3 * sp);
+		const left = hz.filter(g => g.x2 <= w.x0 + 0.3 * sp && g.x2 > w.x0 - 1.5 * sp).sort((a, b) => b.x2 - a.x2)[0];
+		const right = hz.filter(g => g.x1 >= w.x1 - 0.3 * sp && g.x1 < w.x1 + 1.5 * sp).sort((a, b) => a.x1 - b.x1)[0];
+		let grp;
+		if (left && right) grp = v.filter(e => e.x >= left.x1 - 0.8 * sp && e.x <= right.x2 + 0.8 * sp);
+		else {
+			const i = v.reduce((b, e, k) => (Math.abs(e.x - cx) < Math.abs(v[b].x - cx) ? k : b), 0);
+			grp = v.slice(Math.max(0, i - 1), i + 2);
+		}
+		for (const e of grp) if (!scaled.has(e)) { scaled.add(e); e.dur = e.dur * 2 / 3; e.tuplet = true; }
+	}
+
 	// lyrics: each word goes to the notes it sits under
 	for (const o of out) {
 		const evs = o.measures.flatMap(m => m.voices.flat()).filter(e => e.head);

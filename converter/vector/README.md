@@ -64,12 +64,29 @@ is ~600 KB gzipped.
 `npm test` re-checks the fixtures in `test/`: the note-level score (`test/score.mjs`), then the app-level
 comparison (`test/app-check.mjs`).
 
+### Real charts (barbershoptags.com)
+
+525 tag PDFs from barbershoptags.com, run locally (not committed: they're the arrangers' work).
+
+| made with | PDFs | read | refused (scans) | every bar adds up | ≥90% of bars add up | bars adding up, mean |
+| --- | --- | --- | --- | --- | --- | --- |
+| MuseScore | 183 | 174 | 9 | 68 | 100 | 87% |
+| Sibelius | 63 | 63 | 0 | 22 | 41 | 90% |
+| Finale | 75 | 75 | 0 | 5 | 23 | 77% |
+| Dorico / LilyPond | 5 | 5 | 0 | 1 | 2 | 85% |
+| unknown (mostly scans) | 199 | 90 | 109 | 18 | 43 | 84% |
+
+"Adds up" is only a sanity check (no reference answer). 19 tags have the arranger's own MusicXML on the site; against
+those, 1,285 notes: **pitch 92.9%, rhythm 94.9%**. Ten of the 19 are 100%; two low scores are file mismatches
+(a source with chords in one voice, and a PDF with a different number of bars).
+
+Fixed from real charts: triplets (a "3" with brackets or over three notes), brackets around courtesy accidentals,
+the note in a metronome mark, and off-centre symbols the size of a notehead.
+
 ## Not handled yet
 
-- **Real charts.** Only MuseScore and LilyPond output has been tried. Finale (most published barbershop charts),
-  Sibelius and Dorico draw differently, so expect a round of fixes like LilyPond needed (it started at 40%).
-  Next step: a dozen real charts.
-- Repeats, voltas, D.S./coda, key and time changes mid-piece, triplets, grace notes, 16th rests, cue notes,
+- **Finale** is the weakest (most published barbershop charts use it): a fifth of its bars don't add up yet.
+- Repeats, voltas, D.S./coda, key and time changes mid-piece, grace notes, 16th rests, cue notes,
   C clefs, a third voice on one staff, text-only parts ("Bari: hum").
 - Time signatures are inferred, not read (e.g. 2/2 comes out as 4/4, which plays the same).
 - Tempo marks and dynamics are ignored.

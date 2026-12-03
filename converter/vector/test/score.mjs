@@ -6,41 +6,9 @@ import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readVectorPdf } from '../index.js';
+import { lines } from './lines.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-
-/* tiny MusicXML reader: per (part, voice) a list of { bar, on, dur, midi, ts, te, ly } in quarters */
-export function lines(xml) {
-	const out = new Map();
-	const parts = [...xml.matchAll(/<part id="([^"]+)">([\s\S]*?)<\/part>/g)];
-	for (const [, pid, body] of parts) {
-		let div = 1, trans = 0;
-		const measures = [...body.matchAll(/<measure\b[^>]*>([\s\S]*?)<\/measure>/g)];
-		let t0 = 0;
-		measures.forEach(([, mb], bar) => {
-			const d = /<divisions>(\d+)<\/divisions>/.exec(mb); if (d) div = +d[1];
-			const tr = /<transpose>[\s\S]*?<octave-change>(-?\d+)<\/octave-change>/.exec(mb); if (tr) trans = 12 * +tr[1];
-			let pos = 0, last = 0, len = 0;
-			for (const [el] of mb.matchAll(/<note>[\s\S]*?<\/note>|<backup>[\s\S]*?<\/backup>|<forward>[\s\S]*?<\/forward>/g)) {
-				const dur = +(/<duration>(\d+)<\/duration>/.exec(el) || [0, 0])[1];
-				if (el.startsWith('<backup')) { pos -= dur; continue; }
-				if (el.startsWith('<forward')) { pos += dur; len = Math.max(len, pos); continue; }
-				const chord = el.includes('<chord/>');
-				const on = chord ? last : pos;
-				if (!chord) { last = pos; pos += dur; len = Math.max(len, pos); }
-				const v = (/<voice>(\d+)<\/voice>/.exec(el) || [0, '1'])[1];
-				const p = /<step>([A-G])<\/step>(?:<alter>(-?\d+)<\/alter>)?<octave>(\d+)<\/octave>/.exec(el);
-				const midi = p ? (+p[3] + 1) * 12 + PC[p[1]] + (+p[2] || 0) + trans : null;
-				const key = pid + ':' + v;
-				if (!out.has(key)) out.set(key, []);
-				out.get(key).push({ bar: bar + 1, on: on / div, k: (bar + 1) + '@' + (on / div).toFixed(3), dur: dur / div, midi, ts: /<tie type="start"/.test(el), te: /<tie type="stop"/.test(el), ly: (/<text>([^<]*)<\/text>/.exec(el) || [0, ''])[1] });
-			}
-			t0 += len / div;
-		});
-	}
-	return [...out.values()];
-}
 
 function compare(truth, got) {
 	const r = { notes: 0, pitch: 0, rhythm: 0, ties: 0, tieN: 0, lyrics: 0, lyN: 0, extra: 0, problems: [] };
