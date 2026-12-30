@@ -114,10 +114,10 @@ function parseMusicXML(text){
             const p=xc(el,'pitch');let m=null,nm='';
             if(p){const st=xt(p,'step').toUpperCase();if(st in STEP_PC){const al=xnum(p,'alter',0);m=(xnum(p,'octave',4)+1)*12+STEP_PC[st]+al+trans;if(!(trans%12))nm=st+({'-2':'𝄫','-1':'♭',1:'♯',2:'𝄪'}[al]||'');}}
             const ties=[...xcs(el,'tie'),...xcs(xc(el,'notations'),'tied')].map(t=>t.a.type);
-            const nt=xc(el,'notations'),ferm=!!(nt&&xc(nt,'fermata'));
+            const nt=xc(el,'notations'),ferm=!!(nt&&xc(nt,'fermata')),br=!!(nt&&xcs(nt,'articulations').some(a=>xc(a,'breath-mark')));
             let ly='';const lys=xcs(el,'lyric');const L=lys.find(l=>!l.a.number||l.a.number==='1')||lys[0];
             if(L){ly=xcs(L,'text').map(t=>xt(t)).join('');const sy=xt(L,'syllabic');if(ly&&(sy==='begin'||sy==='middle'))ly+='-';}
-            s.ev.push({k,q0:on/div,q1:(on+dur)/div,m,nm,ly,ts:ties.includes('start'),te:ties.includes('stop'),ferm,ch:isChord,hid:m==null&&el.a['print-object']==='no'});
+            s.ev.push({k,q0:on/div,q1:(on+dur)/div,m,nm,ly,ts:ties.includes('start'),te:ties.includes('stop'),ferm,br,ch:isChord,hid:m==null&&el.a['print-object']==='no'});
             if(m!=null){partBars[pi].pitched=true;const sk=pid+'|'+staff;if(!staffOns.has(sk))staffOns.set(sk,{pix:info.ix,staff:+staff||1,bars:[]});const so=staffOns.get(sk);(so.bars[k]||(so.bars[k]=new Set())).add(Math.round(on/div*4)/4);}
             break;}
         }
@@ -267,13 +267,13 @@ function buildScore({title,arranger,M,order,lines,defQ=80,swing=false}){
   order.forEach((k,u)=>M[k].tempos.forEach(([lq,bpm,pri])=>tempos.push([meas[u].q0+lq,bpm,pri])));
   const L=lines.map(l=>{
     const notes=[];
-    for(const e of l.ev){const us=uOf.get(e.k);if(!us)continue;for(const u of us){const n={q0:meas[u].q0+e.q0,q1:meas[u].q0+e.q1,m:e.m,nm:e.nm,ly:e.ly,u,ts:e.ts,te:e.te};if(e.ferm)ferm.push([n.q0,n.q1]);notes.push(n);}}
+    for(const e of l.ev){const us=uOf.get(e.k);if(!us)continue;for(const u of us){const n={q0:meas[u].q0+e.q0,q1:meas[u].q0+e.q1,m:e.m,nm:e.nm,ly:e.ly,u,ts:e.ts,te:e.te};if(e.br)n.br=1;if(e.ferm)ferm.push([n.q0,n.q1]);notes.push(n);}}
     notes.sort((a,b)=>a.q0-b.q0||b.m-a.m);
     const merged=[];
     for(const n of notes){
       const p=merged[merged.length-1];
       if(p&&Math.abs(p.q0-n.q0)<1e-9){continue;}
-      if(p&&p.ts&&n.te&&p.m===n.m&&Math.abs(p.q1-n.q0)<1e-6){p.q1=n.q1;p.ts=n.ts;continue;}
+      if(p&&p.ts&&n.te&&p.m===n.m&&Math.abs(p.q1-n.q0)<1e-6){p.q1=n.q1;p.ts=n.ts;if(n.br)p.br=1;continue;}
       merged.push(Object.assign({},n));
     }
     merged.forEach(n=>{delete n.ts;delete n.te;});
@@ -645,6 +645,9 @@ function alignScoreTrack(score,lineIx,ct,ownIx=-1,opt={}){
   const skip=vin+vout?vout/(vin+vout):0;
   const fit=mineIx>=0?qn>=20&&own>=.6:en>=20&&match>=.62;
   const res={fr,warp,cost:qn?qs/qn:1,match,own,skip,coverage:myFrames?qn/myFrames:0,ok:fit&&skip<=.15};
+  // tracks named after a part are often the whole quartet with that part only a little louder: then the pitch heard is
+  // often another voice's, and the chords line the music up better
+  if(mineIx>=0&&!res.ok&&!opt.rough){const mix=alignScoreTrack(score,lineIx,ct,-1,opt);if(mix.ok)return Object.assign(mix,{mixed:1,own});}
   if(res.ok&&!opt.rough){const r=refineLine(score,mineIx,ct,res);if(r){res.knots=r.knots;res.tune=r.tune;}}
   return res;
 }
@@ -777,8 +780,8 @@ function compareWithTrack(notes,ct,tune,{scan=false,picks={}}={}){
   return out;
 }
 function scoreOnTrack(score,lineIx,al,ct,ownIx=-1,picks={}){
-  const line=score.lines[lineIx];
-  const notes=line.notes.map(n=>({t0:warpTime(al,n.s0),t1:warpTime(al,n.s1),q:n.q0-score.meas[n.u].q0,m:n.m,nm:n.nm,ly:n.ly,sec:n.u,rest:0}));
+  const line=score.lines[lineIx];if(al.mixed)ownIx=-1;
+  const notes=line.notes.map(n=>({t0:warpTime(al,n.s0),t1:warpTime(al,n.s1),q:n.q0-score.meas[n.u].q0,m:n.m,nm:n.nm,ly:n.ly,br:n.br,sec:n.u,rest:0}));
   line.notes.forEach((n,i)=>{const nx=line.notes[i+1];if(nx)notes[i].rest=nx.s0-n.s1;});
   const snapped=!!(ct&&(ownIx===lineIx||al.knots));
   if(snapped&&!al.knots)snapOnsets(notes,ct);
@@ -797,7 +800,7 @@ function suggestLines(score,ct){
 }
 function scoreOnSynth(score,lineIx){
   const line=score.lines[lineIx];
-  return {timeAt:(u,q)=>q2s(score.tmap,score.meas[u].q0+q),notes:line.notes.map(n=>({t0:n.s0,t1:n.s1,q:n.q0-score.meas[n.u].q0,m:n.m,nm:n.nm,ly:n.ly,sec:n.u})),
+  return {timeAt:(u,q)=>q2s(score.tmap,score.meas[u].q0+q),notes:line.notes.map(n=>({t0:n.s0,t1:n.s1,q:n.q0-score.meas[n.u].q0,m:n.m,nm:n.nm,ly:n.ly,br:n.br,sec:n.u})),
     secs:score.meas.map(m=>({t0:m.s0,t1:m.s1,label:'Bar '+m.num,num:m.num})),
     others:score.lines.map((l,li)=>li===lineIx?null:l.notes.map(n=>({t0:n.s0,t1:n.s1,m:n.m}))).filter(Boolean)};
 }
@@ -1028,7 +1031,7 @@ const AUDIO_TYPES={mp3:'audio/mpeg',m4a:'audio/mp4',mp4:'audio/mp4',aac:'audio/a
 const audioType=f=>f.type||AUDIO_TYPES[(f.name.split('.').pop()||'').toLowerCase()]||'audio/mpeg';
 function titleFromName(n){
   let t=String(n||'').replace(/\.[a-z0-9]{2,8}$/i,'').replace(/_+/g,' ');
-  t=t.replace(/\b(tenor|lead|bari|baritone|bass|predom|predominant|dominant|missing|minus|full|mix|all parts|parts?|track|learning|demo|sheet music|score|chart|pdf|musicxml)\b/gi,' ');
+  t=t.replace(/\b(tenor|lead|bari|baritone|bass|predom|predominant|dominant|missing|minus|full|mix|all parts|parts?|track|learning|demo|sheet music|sheet|score|chart|pdf|musicxml)\b/gi,' ');
   return t.replace(/[()[\]]/g,' ').replace(/\s*[-–—]\s*(?=[-–—]|$)/g,' ').replace(/^\s*[-–—]\s*/,'').replace(/\s{2,}/g,' ').trim().replace(/[-–—]$/,'').trim();
 }
 async function persistStorage(){try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist();}catch(e){}}
@@ -1490,7 +1493,7 @@ async function openPdf(fileId){
 }
 /* A PDF exported from notation software holds every note, stem and rest as a drawing instruction, so its music can be read
    exactly, right here on the device (public/reader). A scan holds only a picture: that returns {kind:'scan'}. */
-const READER_V=1;
+const READER_V=2;
 async function readPdfNotes(buf){
   const [lib,rd]=await Promise.all([pdfLib(),import('./reader/index.js')]);
   let r;try{r=await rd.readVectorPdf(lib,new Uint8Array(buf.slice(0)),{options:pdfOpts()});}catch(e){console.error(e);return {kind:'unread'};}
@@ -1954,6 +1957,7 @@ function makeRoll(sp){
         if(n.t1<tt&&st&&st.length>=3){const md=Math.abs(median(st));if(md<=30){fill=C.goodSoft;stroke=C.good;}else if(md<=70){fill=C.brassSoft;stroke=C.brass;}else{fill=C.badSoft;stroke=C.bad;}}
         else if(n.t0<=tt&&n.t1>tt){fill=C.blue;}
         rr(X0,Y,X1-X0,bh,bh/2);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.stroke();
+        if(n.br){ctx.font='800 34px '+C.font;ctx.fillStyle=C.ink;ctx.textAlign='center';ctx.fillText(',',X1,Math.max(-14,Y-36));ctx.textAlign='left';} // breathe here
         if(n.ly){ctx.font='700 11px '+C.font;ctx.fillStyle=C.ink2;if(X0>=lyEnd){ctx.fillText(n.ly,X0,Math.min(h-14,Y+bh+3));lyEnd=X0+ctx.measureText(n.ly).width+5;}}
       }
       // your voice, shifted back by your usual delay so it lines up with the notes

@@ -3,7 +3,8 @@
 Reads barbershop charts from **PDFs exported from notation software** straight into MusicXML, in plain JavaScript that
 runs in the browser, on the singer's own device. No server, no sign-in, no image recognition: in such a PDF every
 notehead, stem, beam, rest and lyric is already a drawing instruction with exact coordinates, so the reader only has to
-interpret them. Scans have no such symbols; the reader says so (`ok: false`), and the app offers the Audiveris converter
+interpret them. That includes PDFs whose letters and symbols were turned into plain drawings, with no fonts left, as
+sheet music shops and PDF tools do. Scans have no such symbols; the reader says so (`ok: false`), and the app offers the Audiveris converter
 (`../converter`) for those.
 
 The reader itself is `../public/reader/` (the app imports it from there). This folder holds its command line and tests.
@@ -24,6 +25,9 @@ bars whose rhythm the reader had to guess. Both travel inside the MusicXML as `r
 1. **`extract.js`**: walks the PDF's drawing operators with pdf.js and keeps track of the transforms itself. Out come music-font glyphs with their outlines'
    boxes, straight lines with a thickness (staff lines, stems, barlines, beams, hyphens), curves (ties), and
    words of text.
+   **`outline.js`** steps in when a PDF has staff lines but no fonts: it compares each drawn shape with small pictures of the
+   letters in common chart fonts (`letters.js`, made by `make_letters.py`), finds the type styles and lines of words
+   they form, and passes on what's left as music symbols, so the next step gets the same input either way.
 2. **`recognize.js`**: everything is measured in staff spaces, so engraving size doesn't matter.
    - *Staves*: five evenly spaced thin lines. *Systems*: staves joined by a line at the left.
    - *Glyphs* are classified by **size and shape**, not by character code. Music fonts are usually subset with
@@ -42,7 +46,8 @@ bars whose rhythm the reader had to guess. Both travel inside the MusicXML as `r
    - *Every bar has to add up* in every part. When one doesn't, `solveBar` looks for the smallest change to who sings
      which head, which dots are shared and what's a triplet that makes it add up, and marks the bar when it had to guess.
      Symbols that could be a rest or an accidental are settled by how the same outline is used elsewhere in the chart.
-   - The time signature isn't read; it's inferred from the most common bar length.
+   - The time signature isn't read; it's inferred from the most common bar length, except C (four quarter notes).
+   - *Breath marks* (big commas) go with the note before them: over the staff for both its parts, at its foot for the lower.
    - *The road map*: repeats, 1st and 2nd endings, D.S., D.C., To Coda, Coda, Fine, key changes, tempo and swing.
 3. **`musicxml.js`**: four parts (Tenor, Lead, Baritone, Bass), sounding pitches, tenor and lead on treble-8vb.
 
@@ -100,10 +105,15 @@ notes (narrower than other fonts'), wide whole rests, half rests outside the sta
 handwritten flats, and three-staff layouts (two parts on one staff). Time signature changes mid-piece: where one is
 printed, the meter of the next stretch is worked out from its bars and written into the MusicXML.
 
+**Outlined PDFs** (December 30): Ghostscript copies of the 9 test PDFs and of two real charts with every font turned into
+drawings (`-dNoOutputFonts`, also at a third of the usual precision) read the same as the originals: pitch and rhythm 100%,
+lyrics 85-100%. A bought chart of this kind (43 bars, many triplets, 32nds, breath marks) was checked by eye, bar by bar.
+
 ## Not handled yet
 
 - No Finale chart on the site has MusicXML to score against, so Finale's figures are bar sums, not note accuracy.
 - A treble clef without the small 8 is still read an octave down (women's and mixed charts are written that way too).
+- Outlined PDFs in letter fonts unlike the ten in `letters.js` keep their notes but lose some lyrics.
 - Grace notes, 16th rests, cue notes, C clefs, a third voice on one staff, text-only parts ("Bari: hum").
 - The tag charts above haven't been re-run with the December 30 version.
 - Time signatures are inferred, not read (e.g. 2/2 comes out as 4/4, which plays the same); a change is noticed where one is printed.

@@ -1,12 +1,14 @@
 /* Ring Theory vector reader: PDF bytes → { xml, issues }.
    Works only on born-digital PDFs (exported from a notation program); scans have no vector symbols,
    and readVectorPdf says so (ok: false) so the caller can send them to Audiveris instead. */
-import { extractPdf } from './extract.js';
-import { buildScore } from './recognize.js';
+import { extractPdf, isOutlined, toWords } from './extract.js';
+import { readOutlines } from './outline.js';
+import { buildScore, staffSpace } from './recognize.js';
 import { toMusicXML } from './musicxml.js';
 
 export async function readVectorPdf(pdfjs, bytes, opt = {}) {
 	const pages = await extractPdf(pdfjs, bytes, opt);
+	if (isOutlined(pages)) readOutlines(pages, staffSpace, toWords);
 	const glyphs = pages.reduce((a, p) => a + p.glyphs.length, 0);
 	if (glyphs < 20) return { ok: false, reason: 'no-vector-music', issues: ['No music symbols in the PDF (probably a scan).'] };
 	const score = buildScore(pages);

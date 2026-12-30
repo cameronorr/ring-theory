@@ -1,13 +1,15 @@
 /* Score → MusicXML (partwise): one part per singer, sounding pitches, tenor and lead on treble-8vb clefs. */
-const DIV = 12; // divisions per quarter: room for eighths, sixteenths and triplets
 const STEP_NAMES = 'CDEFGAB';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const TYPES = [[4, 'whole', 0], [3, 'half', 1], [2, 'half', 0], [1.5, 'quarter', 1], [1, 'quarter', 0], [0.75, 'eighth', 1], [0.5, 'eighth', 0], [0.375, '16th', 1], [0.25, '16th', 0], [6, 'whole', 1]];
+const TYPES = [[4, 'whole', 0], [3, 'half', 1], [2, 'half', 0], [1.5, 'quarter', 1], [1, 'quarter', 0], [0.75, 'eighth', 1], [0.5, 'eighth', 0], [0.375, '16th', 1], [0.25, '16th', 0], [0.1875, '32nd', 1], [0.125, '32nd', 0], [6, 'whole', 1]];
 const typeOf = q => TYPES.find(t => Math.abs(t[0] - q) < 1e-6) || null;
 
 export function toMusicXML(score) {
 	const { title, arranger, parts, clefs, fifths, time } = score;
 	const x = [];
+	// divisions per quarter: room for eighths, sixteenths and triplets, and for thirty-seconds where there are any
+	const fits = d => parts.every(p => p.measures.every(m => m.every(e => Math.abs(e.dur * d - Math.round(e.dur * d)) < 1e-6)));
+	const DIV = [12, 24, 48].find(fits) || 12;
 	x.push('<?xml version="1.0" encoding="UTF-8"?>');
 	x.push('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">');
 	x.push('<score-partwise version="4.0">');
@@ -59,6 +61,7 @@ export function toMusicXML(score) {
 				if (h && h.te) nots.push('<tied type="stop"/>');
 				if (h && h.ts) nots.push('<tied type="start"/>');
 				if (h && h.ferm) nots.push('<fermata type="upright"/>');
+				if (h && e.breath) nots.push('<articulations><breath-mark/></articulations>');
 				if (nots.length) n.push(`<notations>${nots.join('')}</notations>`);
 				if (h && e.lyric && !ly.has(e.lyric)) {
 					ly.add(e.lyric);

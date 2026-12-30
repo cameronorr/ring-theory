@@ -1,6 +1,6 @@
 // Ring Theory service worker: offline play, instant updates when online.
-const SHELL_CACHE = 'rt-shell-v7';
-const RUNTIME_CACHE = 'rt-runtime-v7';
+const SHELL_CACHE = 'rt-shell-v8';
+const RUNTIME_CACHE = 'rt-runtime-v8';
 const SHELL = [
   './',
   './index.html',
@@ -8,6 +8,8 @@ const SHELL = [
   './songs.js',
   './reader/index.js',
   './reader/extract.js',
+  './reader/outline.js',
+  './reader/letters.js',
   './reader/recognize.js',
   './reader/musicxml.js',
   './manifest.webmanifest',

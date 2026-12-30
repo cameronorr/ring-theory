@@ -38,8 +38,9 @@ const pct = (a, b) => (b ? (100 * a / b).toFixed(1) + '%' : '–');
 let pairs = process.argv.slice(2);
 if (!pairs.length) {
 	const files = await readdir(here);
-	// chart-ly.pdf and chart-4staff.pdf are engravings of chart.musicxml
-	const truthOf = f => [f.replace(/\.pdf$/, '.musicxml'), f.replace(/(-ly|-4staff)?\.pdf$/, '.musicxml')].find(t => files.includes(t));
+	// chart-ly.pdf and chart-4staff.pdf are engravings of chart.musicxml; -outlined: the same with every letter and symbol
+	// turned into a drawing (gs -sDEVICE=pdfwrite -dNoOutputFonts -o out.pdf in.pdf)
+	const truthOf = f => [f.replace(/\.pdf$/, '.musicxml'), f.replace(/(-ly|-4staff)?(-outlined)?\.pdf$/, '.musicxml')].find(t => files.includes(t));
 	pairs = files.filter(f => f.endsWith('.pdf') && truthOf(f)).flatMap(f => [join(here, f), join(here, truthOf(f))]);
 }
 await mkdir(join(here, 'out'), { recursive: true });

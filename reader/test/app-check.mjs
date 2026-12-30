@@ -14,7 +14,7 @@ import { readVectorPdf } from '../../public/reader/index.js';
 let args = process.argv.slice(2);
 if (!args.length) {
   const dir = new URL('./', import.meta.url), files = await readdir(dir);
-  const truthOf = f => [f.replace(/\.pdf$/, '.musicxml'), f.replace(/(-ly|-4staff)?\.pdf$/, '.musicxml')].find(t => files.includes(t));
+  const truthOf = f => [f.replace(/\.pdf$/, '.musicxml'), f.replace(/(-ly|-4staff)?(-outlined)?\.pdf$/, '.musicxml')].find(t => files.includes(t));
   const { writeFile, mkdir } = await import('node:fs/promises');
   await mkdir(new URL('./out/', dir), { recursive: true });
   for (const f of files.filter(f => f.endsWith('.pdf') && truthOf(f))) {

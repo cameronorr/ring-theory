@@ -28,12 +28,56 @@ export async function extractPdf(pdfjs, bytes, { maxPages = 40, options = {} } =
 			const page = await pdf.getPage(n);
 			pages.push(await extractPage(page, OPS));
 			page.cleanup();
-			if (n === 1 && pages[0].glyphs.length < 10) break;
+			// (a chart can start with a cover page)
+			if (n === Math.min(3, pdf.numPages) && pages.every(p => p.glyphs.length < 10) && !isOutlined(pages)) break;
 		}
 	} finally {
 		await task.destroy();
 	}
 	return pages;
+}
+
+/* Hardly any symbols from fonts, but plenty of drawn ones, and staff lines to go with them. */
+export const isOutlined = pages => pages.every(p => p.glyphs.length < 20) && pages.some(p => p.shapes.length > 60 && p.segs.length > 20);
+
+/* A filled path's outline as point lists on the page. */
+function flatten(d, ctm, flip) {
+	const polys = [];
+	let cur = null, px = 0, py = 0;
+	const add = (x, y) => cur.push(flip(...app(ctm, x, y)));
+	for (let i = 0; i < d.length;) {
+		const op = d[i++];
+		if (op === 0) { cur = []; polys.push(cur); add(d[i], d[i + 1]); px = d[i]; py = d[i + 1]; i += 2; }
+		else if (op === 1) { add(d[i], d[i + 1]); px = d[i]; py = d[i + 1]; i += 2; }
+		else if (op === 2) {
+			const [x1, y1, x2, y2, x3, y3] = d.slice(i, i + 6); i += 6;
+			for (let t = 1; t <= 4; t++) { const s = t / 4, u = 1 - s; add(u * u * u * px + 3 * u * u * s * x1 + 3 * u * s * s * x2 + s * s * s * x3, u * u * u * py + 3 * u * u * s * y1 + 3 * u * s * s * y2 + s * s * s * y3); }
+			px = x3; py = y3;
+		} else if (op === 3) {
+			const [x1, y1, x2, y2] = d.slice(i, i + 4); i += 4;
+			for (let t = 1; t <= 4; t++) { const s = t / 4, u = 1 - s; add(u * u * px + 2 * u * s * x1 + s * s * x2, u * u * py + 2 * u * s * y1 + s * s * y2); }
+			px = x2; py = y2;
+		}
+	}
+	return polys.filter(p => p.length > 2);
+}
+const boxOf = polys => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of polys) for (const [x, y] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x0, y0, x1, y1]; };
+/* Usually one path is one symbol. A path that holds many (a whole word) is taken apart: holes stay with their letter, and
+   the dot over an i or under a ? with its stem. */
+function splitShapes(polys) {
+	if (!polys.length) return [];
+	const make = ps => { const [x0, y0, x1, y1] = boxOf(ps); return { polys: ps, x0, y0, x1, y1, pts: ps[0], s: measure(ps.map(p => p.map(([x, y]) => [x, -y]))) }; };
+	const B = polys.map(p => boxOf([p])), up = polys.map((_, i) => i), root = i => (up[i] === i ? i : (up[i] = root(up[i])));
+	for (let i = 0; i < polys.length; i++) for (let j = 0; j < polys.length; j++) {
+		if (i === j) continue;
+		const a = B[i], b = B[j], w = b[2] - b[0], cx = (b[0] + b[2]) / 2;
+		const inside = b[0] >= a[0] - 0.05 && b[2] <= a[2] + 0.05 && b[1] >= a[1] - 0.05 && b[3] <= a[3] + 0.05;
+		const gap = Math.max(b[1] - a[3], a[1] - b[3]);
+		if (inside || (cx > a[0] - 0.3 * w && cx < a[2] + 0.3 * w && gap > 0 && gap < 0.5 * (a[3] - a[1]) && b[3] - b[1] < 0.5 * (a[3] - a[1]) && w < 0.8 * (a[3] - a[1])) || polys.length < 3) up[root(j)] = root(i);
+	}
+	const g = new Map();
+	polys.forEach((p, i) => { const r = root(i); if (!g.has(r)) g.set(r, []); g.get(r).push(p); });
+	return [...g.values()].map(make).filter(s => s.x1 - s.x0 > 0.2 && s.y1 - s.y0 > 0.2);
 }
 
 /* Shape of one glyph outline (em units, y up): box, contours, and how many separate ink runs a horizontal
@@ -55,6 +99,9 @@ function glyphShape(cmds) {
 			px = x2; py = y2;
 		} else if (op === 4) { /* closePath */ }
 	}
+	return measure(polys);
+}
+function measure(polys) {
 	let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
 	for (const p of polys) for (const [x, y] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
 	if (!polys.length) return null;
@@ -89,6 +136,7 @@ async function extractPage(page, OPS) {
 	};
 	const fonts = new Map();
 
+	const shapes = []; // filled drawings, in case the symbols are drawings too (see outline.js)
 	let ctm = [1, 0, 0, 1, 0, 0], lw = 1;
 	const stack = [];
 	let tm = [1, 0, 0, 1, 0, 0], lm = [1, 0, 0, 1, 0, 0], tx = 0;
@@ -150,6 +198,8 @@ async function extractPage(page, OPS) {
 			else if (op === 4) { if (cur) cur.closed = true; }
 		}
 		const width = lw * scaleOf(ctm);
+		const drawn = fill && subs.length < 400 && subs.some(q => q.curved || q.pts.length > 5);
+		if (drawn) shapes.push(...splitShapes(flatten(data, ctm, flip)));
 		for (const sp of subs) {
 			const xs = sp.pts.map(p => p[0]), ys = sp.pts.map(p => p[1]);
 			const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
@@ -162,7 +212,7 @@ async function extractPage(page, OPS) {
 					const L = byX.slice(0, 2), R = byX.slice(2);
 					if (bw >= bh && Math.abs(L[0][0] - L[1][0]) < 0.25 * bw) {
 						const lm_ = [(L[0][0] + L[1][0]) / 2, (L[0][1] + L[1][1]) / 2], rm = [(R[0][0] + R[1][0]) / 2, (R[0][1] + R[1][1]) / 2];
-						segs.push({ x1: lm_[0], y1: lm_[1], x2: rm[0], y2: rm[1], t: (Math.abs(L[0][1] - L[1][1]) + Math.abs(R[0][1] - R[1][1])) / 2, fill: true });
+						segs.push({ x1: lm_[0], y1: lm_[1], x2: rm[0], y2: rm[1], t: (Math.abs(L[0][1] - L[1][1]) + Math.abs(R[0][1] - R[1][1])) / 2, fill: true, ...(subs.length === 1 && Math.abs(lm_[1] - rm[1]) < 0.1 && { box: [bx0, by0, bx1, by1] }) });
 						continue;
 					}
 					if (bh > bw) { segs.push({ x1: (bx0 + bx1) / 2, y1: by0, x2: (bx0 + bx1) / 2, y2: by1, t: bw, fill: true }); continue; }
@@ -172,8 +222,8 @@ async function extractPage(page, OPS) {
 					else segs.push({ x1: (bx0 + bx1) / 2, y1: by0, x2: (bx0 + bx1) / 2, y2: by1, t: bw, fill: true });
 					continue;
 				}
-				if (sp.curved) { curves.push({ pts: sp.pts, x0: bx0, x1: bx1, y0: by0, y1: by1, fill: true }); continue; }
-				if (pts.length > 4) { curves.push({ pts: sp.pts, x0: bx0, x1: bx1, y0: by0, y1: by1, fill: true, poly: true }); continue; }
+				if (sp.curved) { curves.push({ pts: sp.pts, x0: bx0, x1: bx1, y0: by0, y1: by1, fill: true, shape: drawn }); continue; }
+				if (pts.length > 4) { curves.push({ pts: sp.pts, x0: bx0, x1: bx1, y0: by0, y1: by1, fill: true, poly: true, shape: drawn }); continue; }
 			}
 			if (stroke && !fill && sp.closed && !sp.curved) {
 				// a stroked thin box is one thick line, not four thin ones
@@ -220,7 +270,7 @@ async function extractPage(page, OPS) {
 		}
 	}
 	// note: older pdf.js versions encode constructPath differently; this targets pdf.js 5+.
-	return { w: W, h: H, glyphs, segs: dedupe(segs, s => [s.x1, s.y1, s.x2, s.y2]), curves: dedupe(curves, c => [c.x0, c.y0, c.x1, c.y1]), words: toWords(chars) };
+	return { w: W, h: H, shapes, glyphs, segs: dedupe(segs, s => [s.x1, s.y1, s.x2, s.y2]), curves: dedupe(curves, c => [c.x0, c.y0, c.x1, c.y1]), words: toWords(chars) };
 }
 
 /* Some programs draw a shape twice (outline, then fill): keep one, the thicker. */
@@ -243,7 +293,7 @@ function dedupe(list, key) {
 }
 
 /* Group text characters into words: same baseline, small gaps. */
-function toWords(chars) {
+export function toWords(chars) {
 	const words = [];
 	let w = null;
 	for (const c of chars) {
@@ -255,9 +305,9 @@ function toWords(chars) {
 			const pt = w.parts.at(-1); pt.text += c.ch; pt.x1 = c.x + c.adv;
 			w.text += c.ch; w.xe = c.x + c.adv; w.x1 = Math.max(w.x1, w.xe); w.run = c.run;
 		}
-		else if (c.ch !== ' ') { w = { text: c.ch, x0: c.x, x1: c.x + c.adv, xe: c.x + c.adv, y: c.y, size: c.size, run: c.run, tj: c.tj, parts: [{ text: c.ch, x0: c.x, x1: c.x + c.adv }] }; words.push(w); }
+		else if (c.ch !== ' ') { w = { text: c.ch, x0: c.x, x1: c.x + c.adv, xe: c.x + c.adv, y: c.y, size: c.size, it: c.it, run: c.run, tj: c.tj, parts: [{ text: c.ch, x0: c.x, x1: c.x + c.adv }] }; words.push(w); }
 		else if (w) w = null;
 	}
 	// tj: the word continues the same text command after a positioned gap (syllables printed without a hyphen)
-	return words.map(({ text, x0, x1, y, size, parts, tj }) => ({ text, x0, x1, y, size, parts, tj: !!tj }));
+	return words.map(({ text, x0, x1, y, size, parts, tj, it }) => ({ text, x0, x1, y, size, parts, tj: !!tj, ...(it && { it }) }));
 }

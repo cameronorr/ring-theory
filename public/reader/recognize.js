@@ -49,6 +49,8 @@ function findStaves(segs) {
 	return staves;
 }
 
+export const staffSpace = page => med(findStaves(page.segs).map(s => s.sp));
+
 /* ---------- glyph classes, from size and shape alone ---------- */
 function shapeClass(g, sp) {
 	const w = (g.x1 - g.x0) / sp, h = (g.y1 - g.y0) / sp;
@@ -67,12 +69,14 @@ function shapeClass(g, sp) {
 	if (h < 0.75 && w < 0.75 && w / h > 0.6 && w / h < 1.6) return 'dot';
 	if (h <= 0.8 && w >= 0.8 && w <= 2.1) return 'blockRest';
 	if (h >= 1.4 && h <= 2.5 && w >= 1.3 && w <= 2.2) return 'digit';
+	// a big comma: where to breathe (an eighth rest is about as tall, but has a hook that splits its top in two)
+	if (h >= 1.05 && h <= 1.7 && w >= 0.5 && w <= 0.95 && g.s.contours === 1 && g.s.rTop === 1 && g.s.rMid === 1 && g.s.rLow === 1) return 'breath';
 	if (h >= 1.2 && h <= 4.2 && w >= 0.55 && w <= 1.45) return 'tall'; // accidental, rest or flag: decided by context
 	// (narrower: brackets around courtesy accidentals, small notes in metronome marks)
 	return 'other';
 }
 // the same symbol on another page can come from another subset of the font: know it by its outline
-const sigOf = g => g.s.box.map(v => v.toFixed(2)).join() + '|' + [g.s.contours, g.s.rTop, g.s.rMid, g.s.rLow].join();
+const sigOf = g => g.kind || g.s.box.map(v => v.toFixed(2)).join() + '|' + [g.s.contours, g.s.rTop, g.s.rMid, g.s.rLow].join();
 const accType = (g, sp) => {
 	const up = (g.oy - g.y0) / sp, dn = (g.y1 - g.oy) / sp;
 	if (up > 1.6 * Math.max(dn, 0.1)) return -1;      // flat: the bowl sits on the note, the stem rises above it
@@ -91,7 +95,7 @@ function voicesOf(evs, nVoices) {
 			const same = ev.heads.filter(h => h.cls === head.cls);
 			dur = (head.cls === 'headBlack' ? 1 / 2 ** ev.beams : 2) * (head.dotted || (same.length === ev.heads.length && same.some(h => h.dotted)) ? 1.5 : 1);
 		}
-		return { ev, x: ev.x, heads: ev.heads, head, dur: dur * (ev.mul || 1) * (ev.scale || 1), lyric: ev.ly && ev.ly[i + 1] };
+		return { ev, x: ev.x, heads: ev.heads, head, dur: dur * (ev.mul || 1) * (ev.scale || 1), lyric: ev.ly && ev.ly[i + 1], breath: !!(ev.breath & (1 << i)) };
 	}));
 }
 
@@ -141,6 +145,9 @@ export function readPage(page, ctx) {
 		if (h.maybeHalf) { if (!nat.length) continue; h.cls = 'headHollow'; }
 		for (const c of (nat.length ? nat : h.cand)) { const st = stems.find(t => t.x === c.v.x && t.top === c.v.top); st.heads.push(h); h.stems.push(st); }
 	}
+	// a round letter beside a word, clear of the staff, isn't a note
+	for (const h of heads.slice()) if (h.cls !== 'headBlack' && !h.stems.length && h.x1 - h.x0 < 1.45 * sp && !staves.some(s => h.cy > s.top - 1.5 * sp && h.cy < s.bot + 1.5 * sp) &&
+		page.words.some(w => /[a-z]/i.test(w.text) && Math.abs(w.y - h.y1) < 0.35 * sp && w.x0 - h.x1 < 1.5 * sp && h.x0 - w.x1 < 1.5 * sp)) { h.cls = 'other'; heads.splice(heads.indexOf(h), 1); }
 	const isStem = new Set(stems.map(s => s.x.toFixed(2) + '|' + s.top.toFixed(2)));
 	const bars = vert.filter(v => !isStem.has(v.x.toFixed(2) + '|' + v.top.toFixed(2)) && staves.some(s => v.top <= s.top + 0.3 * sp && v.bot >= s.bot - 0.3 * sp && v.x > s.x0 - sp && v.x < s.x1 + sp));
 
@@ -160,6 +167,9 @@ export function readPage(page, ctx) {
 	// tall glyphs: accidental (a notehead right after it), flag (on a stem end), key signature, or rest
 	// (a clef sits on its staff: a coda or segno sign above it is about the same size)
 	const clefs = G.filter(g => g.cls.startsWith('clef') && staves.some(s => g.cy > s.top - 0.5 * sp && g.cy < s.bot + 0.5 * sp));
+	// (a bass clef's two dots can be drawings of their own)
+	for (const c of clefs) for (const d of G) if (d.cls === 'dot' && d.x0 > c.x1 - 0.3 * sp && d.x1 < c.x1 + 1.2 * sp && d.cy > c.y0 && d.cy < c.y1) { d.cls = 'other'; d.ofClef = c; }
+	for (const d of G) if (d.ofClef) d.ofClef.x1 = Math.max(d.ofClef.x1, d.x1);
 	// key signatures: right after each clef, accidentals on the standard staff positions, in order
 	const KEY_POS = { clefG: { '-1': [4, 7, 3, 6, 2, 5, 1], '1': [8, 5, 9, 6, 3, 7, 4] }, clefF: { '-1': [2, 5, 1, 4, 0, 3, -1], '1': [6, 3, 7, 4, 1, 5, 2] } };
 	for (const c of clefs) {
@@ -346,6 +356,9 @@ export function readPage(page, ctx) {
 		const digits = G.filter(g => g.cls === 'digit' && S.includes(staffOf(g.cy)));
 		const tsX = digits.filter(d => digits.some(o => o !== d && Math.abs(o.cx - d.cx) < 0.5 * sp && Math.abs(o.cy - d.cy) > 1.2 * sp && staffOf(o.cy) === staffOf(d.cy))).map(d => d.cx);
 
+		// a C (or a C with a stroke through it) in the middle of the staff: four quarter notes to the bar
+		const commonX = digits.filter(d => { const s = staffOf(d.cy); return d.s.contours <= 3 && d.s.rTop <= 2 && Math.abs(d.cy - s.lines[2]) < 0.3 * sp && !tsX.includes(d.cx) && S.every(o => digits.some(q => staffOf(q.cy) === o && Math.abs(q.cx - d.cx) < 0.5 * sp && Math.abs(q.cy - o.lines[2]) < 0.3 * sp)); }).map(d => d.cx);
+
 		const sysStaves = S.map((s, si) => {
 			const clef = clefs.filter(c => staffOf(c.cy) === s && c.x0 < s.x0 + 6 * sp).sort((a, b) => a.x0 - b.x0)[0];
 			const kind = clef ? clef.cls : (si === 0 && S.length === 2 ? 'clefG' : 'clefF');
@@ -383,7 +396,7 @@ export function readPage(page, ctx) {
 					const black = hs.some(h => h.cls === 'headBlack');
 					let dur = black ? 1 / 2 ** Math.max(t.beams, t.flags) : 2;
 					if (hs.some(h => h.dotted)) dur *= 1.5;
-					evs.push({ x: t.x, dir: t.dir, heads: hs, dur, nh: hs.length, beams: Math.max(t.beams, t.flags) });
+					evs.push({ x: t.x, top: t.top, bot: t.bot, dir: t.dir, heads: hs, dur, nh: hs.length, beams: Math.max(t.beams, t.flags) });
 				}
 				const loose = heads.filter(h => h.staff === s && !h.stems.length && inM(h.cx)).sort((a, b) => a.cx - b.cx);
 				for (const h of loose) {
@@ -419,7 +432,7 @@ export function readPage(page, ctx) {
 				const V = voicesOf(evs, nVoices);
 				const firstX = Math.min(x1, ...V.flat().map(e => e.x));
 				const kc = keyChanges.find(k => k.staff === s && k.x > x0 - 1.5 * sp && k.x < firstX);
-				return { x0, x1, evs, nVoices, voices: V, ts: tsX.some(x => x >= x0 - 0.5 * sp && x < firstX), kc };
+				return { x0, x1, evs, nVoices, voices: V, ts: tsX.concat(commonX).some(x => x >= x0 - 0.5 * sp && x < firstX), common: commonX.some(x => x >= x0 - 0.5 * sp && x < firstX), kc };
 			});
 			let fifthsNow = st.fifths;
 			for (const m of measures) { if (m.kc) fifthsNow = m.kc.fifths; m.fifths = fifthsNow; }
@@ -434,6 +447,13 @@ export function readPage(page, ctx) {
 					h.alter = memo.has(d) ? memo.get(d) : keyAlter(d, m.fifths);
 					h.d = d;
 				}
+			}
+			// where to breathe: after the note before the comma; over the staff for everyone on it, at its foot for the lower part
+			for (const g of G.filter(g => g.cls === 'breath' && staffOf(g.cy) === s && g.cy > s.top - 4 * sp && g.cy < s.bot + 3 * sp)) {
+				const m = measures.find(m => g.cx >= m.x0 && g.cx < m.x1 + 0.5 * sp);
+				if (!m) continue;
+				const who = m.nVoices > 1 && g.cy > s.lines[2] ? [1] : m.voices.map((_, i) => i);
+				for (const i of who) { const e = m.evs.filter(e => !e.rest && e.mask & (1 << i) && e.heads.some(h => h.x1 < g.cx)).at(-1); if (e) e.breath = (e.breath || 0) | (1 << i); }
 			}
 			// lyrics under this staff
 			const next = S[st.si + 1];
@@ -464,9 +484,13 @@ export function readPage(page, ctx) {
 	const scaled = new Set();
 	for (const w of page.words.filter(w => /^3$/.test(w.text))) {
 		const cy = w.y - w.size * 0.35, cx = (w.x0 + w.x1) / 2;
-		// the staff whose edge it is nearest; above the middle line means the upper part
-		let best = null, bd = Infinity;
-		for (const o of out) { const s = o.staff.s; const d = cy < s.top ? s.top - cy : cy > s.bot ? cy - s.bot : 0; if (d < bd) { bd = d; best = o; } }
+		// the staff whose edge it is nearest (between two staves, the one whose notes reach closest); above the middle line
+		// means the upper part
+		const edge = o => { const s = o.staff.s; return cy < s.top ? s.top - cy : cy > s.bot ? cy - s.bot : 0; };
+		const reach = o => Math.min(edge(o), ...o.measures.flatMap(m => m.evs).filter(e => e.top !== undefined && Math.abs(e.x - cx) < 6 * sp).map(e => (cy < e.top ? e.top - cy : cy > e.bot ? cy - e.bot : 0)));
+		const byEdge = out.slice().sort((a, b) => edge(a) - edge(b)).slice(0, 2);
+		let best = byEdge[0], bd = best ? edge(best) : Infinity;
+		if (byEdge.length > 1 && bd > 0 && edge(byEdge[1]) < 8 * sp && reach(byEdge[1]) < reach(best) - 0.5 * sp) best = byEdge[1];
 		if (!best || bd > 8 * sp) continue; // a bracket over notes on ledger lines sits well clear of the staff
 		const s = best.staff.s, vi = best.measures[0] && best.measures[0].voices.length > 1 && cy > (s.top + s.bot) / 2 ? 1 : 0;
 		const m = best.measures.find(m => cx >= m.x0 - sp && cx < m.x1);
@@ -481,10 +505,12 @@ export function readPage(page, ctx) {
 		else {
 			// no bracket: it must sit centred just over (or under) a beam; a bare "3" elsewhere is likely a bar number
 			const beam = page.segs.map(norm).find(g => g.t >= 0.3 * sp && g.t <= 0.9 * sp && g.x2 - g.x1 > 1.5 * sp &&
-				Math.abs((g.x1 + g.x2) / 2 - cx) < 1.0 * sp && Math.abs((g.y1 + g.y2) / 2 - cy) < 2.0 * sp);
+				Math.abs((g.x1 + g.x2) / 2 - cx) < 1.3 * sp && Math.abs((g.y1 + g.y2) / 2 - cy) < 2.0 * sp);
 			if (!beam) continue;
 			grp = v.filter(e => e.x >= beam.x1 - 0.5 * sp && e.x <= beam.x2 + 0.5 * sp);
-			if (grp.length !== 3) continue;
+			// (three equal parts, some of them split in two or joined)
+			const tot = grp.reduce((a, e) => a + e.dur, 0) / 3;
+			if (grp.length !== 3 && !(grp.length > 1 && grp.length < 7 && Math.abs(Math.log2(tot) % 1) < EPS)) continue;
 		}
 		// the other part on the staff joins in when it shares those stems (notes at every one of the same places)
 		const other = m.voices[1 - vi];
@@ -499,6 +525,11 @@ export function readPage(page, ctx) {
 		// a word made of separate text runs that sit under different notes is several syllables printed
 		// without a hyphen (engravers drop it when space is tight)
 		const words = lyr.flatMap(w => {
+			// "oh,moon": a new word right after a comma
+			const cut = /^(.*[a-z][,;!?])([a-z].*)$/i.exec(w.text);
+			if (cut && (w.parts || []).length < 2) { const x = w.x0 + (w.x1 - w.x0) * cut[1].length / w.text.length; return [{ ...w, text: cut[1], x1: x - 0.1 * w.size, parts: null }, { ...w, text: cut[2], x0: x, parts: null }]; }
+			return [w];
+		}).flatMap(w => {
 			const ps = w.parts || [];
 			// (some programs place every letter on its own: then runs say nothing about syllables)
 			if (ps.length < 2 || med(ps.map(pt => pt.text.length)) < 2) return [w];
@@ -563,11 +594,22 @@ export function readPage(page, ctx) {
 		const rowsOf = ws => { const r = []; for (const w of ws.slice().sort((p, q) => p.y - q.y)) { const l = r.find(r => Math.abs(r[0].y - w.y) < 0.35 * w.size); if (l) l.push(w); else r.push([w]); } return r; };
 		const mid = rowsOf(band(a.bot + 0.6 * sp, b.top - 0.3 * sp));
 		if (!mid.length) continue;
-		const size = med(mid.flat().map(w => w.size)), isLyric = w => Math.abs(w.size - size) < 0.05 * size && /[a-z]|^[-–]+$/i.test(w.text);
+		const size = med(mid.flat().map(w => w.size)), slant = med(mid.flat().map(w => (w.it ? 1 : 0))), isLyric = w => Math.abs(w.size - size) < 0.05 * size && !w.it === !slant && /[a-z]|^[-–]+$/i.test(w.text);
 		const verses = mid.length > 1 && mid.every(r => /^\d\.?$/.test(r.slice().sort((p, q) => p.x0 - q.x0)[0].text));
 		const near = (r, evs) => r.filter(w => evs.some(e => Math.abs(e.head.cx - (w.x0 + w.x1) / 2) < 2 * sp || Math.abs(e.head.x0 - w.x0) < 2 * sp)).length >= 0.6 * r.length;
 		// a line of words that runs only under some notes can sit alone between the staves and belong to the lower one
-		const over = rowsOf(band(ceil, a.top - 0.6 * sp).filter(isLyric)).at(-1), same = over && mid.length === 1 && mid[0].filter(w => over.some(o => o.text === w.text)).length > 0.7 * mid[0].length;
+		// (the space between two lines of music can hold the bass's words of the one above, the tenor's of the one below, or
+		// both: a single row goes to the side whose usual distance it keeps)
+		const above = rowsOf(band(ceil, a.top - 0.6 * sp).filter(isLyric)), under = rowsOf(band(b.bot + 0.6 * sp, floor).filter(isLyric));
+		const dOver = r => (a.top - r[0].y) / sp, dUnder = r => (r[0].y - b.bot) / sp, L = ctx.rowGap;
+		if (ctx.learning) {
+			if (i === 0 || above.length > 1) { if (above.length) L.over.push(dOver(above.at(-1))); }
+			if (j + 1 >= staves.length || under.length > 1) { if (under.length) L.under.push(dUnder(under[0])); }
+		}
+		const usual = (l, d) => (l.length ? Math.abs(med(l) - d) : 1.5);
+		const mineOver = r => !r || i === 0 || above.length > 1 || usual(L.over, dOver(r)) <= usual(L.under, (r[0].y - staves[i - 1].bot) / sp);
+		const mineUnder = r => !r || j + 1 >= staves.length || under.length > 1 || usual(L.under, dUnder(r)) < usual(L.over, (staves[j + 1].top - r[0].y) / sp);
+		const top = above.at(-1), over = mineOver(top) ? top : undefined, low4 = mineUnder(under[0]) ? under[0] : undefined, same = over && mid.length === 1 && mid[0].filter(w => over.some(o => o.text === w.text)).length > 0.7 * mid[0].length;
 		const main = same ? null : mid.length > 1 || (mid[0][0].y - a.bot) < (b.top - mid[0][0].y) + 2 * sp ? mid[0] : null;
 		const all = [0, 1].flatMap(v => sung(A, v));
 		if (main) {
@@ -575,7 +617,7 @@ export function readPage(page, ctx) {
 			[[A, 0], [A, 1], [B, 0], [B, 1]].forEach(([o, v]) => give(syl, sung(o, v), v + 1, false));
 		}
 		const low = verses ? null : mid.length > 1 ? mid.at(-1) : main ? null : mid[0];
-		const own = [[A, 0, over, ceil, a.top], [B, 0, low, a.bot, b.top], [B, 1, low, a.bot, b.top], [B, 1, rowsOf(band(b.bot + 0.6 * sp, floor).filter(isLyric))[0], b.bot, floor]];
+		const own = [[A, 0, over, ceil, a.top], [B, 0, low, a.bot, b.top], [B, 1, low, a.bot, b.top], [B, 1, low4, b.bot, floor]];
 		for (const [o, v, row, t, u] of own) if (row) { const evs = sung(o, v); if (near(row, evs)) give(lay(row, hyphensIn(t, u, row), evs), evs, v + 1, true); }
 	}
 	return out;
@@ -751,7 +793,7 @@ function readRoadmap(page, rows, sp, ctx) {
 /* ---------- whole document ---------- */
 const r1 = v => Math.round(v * 10) / 10;
 export function buildScore(pages) {
-	const ctx = { issues: [], fifths: null, stavesPerSystem: 0, restKeys: new Set(), votes: new Map(), learning: true, sysBots: [] };
+	const ctx = { issues: [], fifths: null, stavesPerSystem: 0, restKeys: new Set(), votes: new Map(), learning: true, sysBots: [], rowGap: { over: [], under: [] } };
 	pages.forEach(p => readPage(p, ctx)); // a first look, to learn which symbols are rests in this chart's font
 	ctx.issues = []; ctx.fifths = null; ctx.learning = false;
 	const parts = PARTS.map(name => ({ name, measures: [] }));
@@ -804,7 +846,7 @@ export function buildScore(pages) {
 		const b = starts[k + 1] ?? nBars;
 		// a pickup bar at the very start doesn't vote unless it's all there is
 		const ls = lens.slice(a, b), vote = a === 0 && ls.length > 1 ? ls.slice(1) : ls;
-		const len = commonest(vote);
+		const len = bars[a] && bars[a].ms.some(m => m.common) ? 4 : commonest(vote);
 		for (let i = a; i < b; i++) barLen[i] = len;
 	});
 	// every bar: make its parts add up, the staff that already does helping the one that doesn't
