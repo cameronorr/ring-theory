@@ -259,7 +259,7 @@
 
   /* ---------- starting up ---------- */
   function show() {
-    if (!host.isConnected) document.documentElement.append(host);
+    if (!host.isConnected) document.body.append(host);
     mark();
     if (waiting.length) flush();
   }
