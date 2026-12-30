@@ -632,6 +632,18 @@ input[type=range].tune-range{-webkit-appearance:none;appearance:none;width:100%;
 .sp-btn{appearance:none;border:0;background:var(--surface);border-radius:14px;box-shadow:inset 0 0 0 2px var(--line),0 3px 0 var(--line);min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--ink)}
 .sp-btn .ico{width:22px;height:22px}
 .sp-btn[aria-pressed="true"]{background:var(--brass-bright);color:var(--on-brass);box-shadow:0 3px 0 var(--brass)}
+.sg-speed{display:grid;gap:8px}
+.sg-pctv{font-weight:900;font-variant-numeric:tabular-nums;font-size:1.05rem;min-width:3.4em}
+.sg-reset{margin-left:auto}
+.sg-range{width:100%;height:32px;margin:0;accent-color:var(--blue);color-scheme:light dark;cursor:pointer;touch-action:pan-y}
+.sg-speed .sg-k small{display:block;font-weight:700;color:var(--ink-2);font-size:.78rem}
+.sg-bpm i{font-size:1.15rem}
+.sg-bpm{display:inline-flex;align-items:center;gap:6px}
+.sg-bpm i{font-style:normal;font-weight:900;white-space:nowrap}
+.sg-bpm button{appearance:none;border:0;width:40px;height:40px;border-radius:10px;background:var(--surface-2);color:var(--ink);font:inherit;font-weight:900;font-size:1.2rem;line-height:1;cursor:pointer}
+.sg-bpm input{font:inherit;font-weight:900;font-size:1.05rem;width:3.6em;height:40px;text-align:center;border:0;border-radius:10px;background:var(--surface-2);color:var(--ink);font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}
+.sg-bpm input::-webkit-inner-spin-button,.sg-bpm input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tc-tap{min-height:120px;font-size:1.3rem;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .sp-opts{display:grid;gap:10px;background:var(--surface);border-radius:16px;padding:12px 14px;box-shadow:inset 0 0 0 1.5px var(--line)}
 .sp-sheet{background:var(--surface);border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden}
 .sp-sheet summary{cursor:pointer;padding:14px;font-weight:900;display:flex;gap:8px;align-items:center}
@@ -1389,11 +1401,12 @@ const AE={ctx:null,bus:null,sfx:null,active:new Set(),
     if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
     return this.ctx;
   },
-  voice(f,t0,dur,g,curve){
+  voice(f,t0,dur,g,curve,o){
+    const A=o&&o.a||.07,R=o&&o.r||.28; // how fast a note speaks and lets go
     const c=this.ctx, o1=c.createOscillator(), o2=c.createOscillator(), mix=c.createGain(), lp=c.createBiquadFilter(), pk=c.createBiquadFilter(), env=c.createGain();
     o1.type='sawtooth';o2.type='triangle';if(curve){o1.frequency.setValueCurveAtTime(curve,t0,dur);o2.frequency.setValueCurveAtTime(curve,t0,dur);}else{o1.frequency.setValueAtTime(f,t0);o2.frequency.setValueAtTime(f,t0);}
     mix.gain.value=.6;lp.type='lowpass';lp.frequency.value=2300;lp.Q.value=.4;pk.type='peaking';pk.frequency.value=700;pk.Q.value=1.1;pk.gain.value=4;
-    env.gain.setValueAtTime(0,t0);env.gain.linearRampToValueAtTime(g,t0+.07);
+    env.gain.setValueAtTime(0,t0);env.gain.linearRampToValueAtTime(g,t0+A);
     o1.connect(lp);o2.connect(mix);mix.connect(lp);lp.connect(pk);pk.connect(env);env.connect(this.bus);
     o1.start(t0);o2.start(t0);
     const self=this;
@@ -1402,7 +1415,7 @@ const AE={ctx:null,bus:null,sfx:null,active:new Set(),
       stop(){if(h.stopped)return;h.stopped=true;const now=c.currentTime;
         try{if(env.gain.cancelAndHoldAtTime)env.gain.cancelAndHoldAtTime(now);else{env.gain.cancelScheduledValues(now);env.gain.setValueAtTime(g*.6,now);}env.gain.linearRampToValueAtTime(0,now+.1);o1.stop(now+.12);o2.stop(now+.12);}catch(e){}
         self.active.delete(h);}};
-    if(dur!=null){env.gain.setValueAtTime(g,t0+dur);env.gain.linearRampToValueAtTime(0,t0+dur+.28);o1.stop(t0+dur+.32);o2.stop(t0+dur+.32);o1.onended=()=>self.active.delete(h);}
+    if(dur!=null){env.gain.setValueAtTime(g,t0+dur);env.gain.linearRampToValueAtTime(0,t0+dur+R);o1.stop(t0+dur+R+.04);o2.stop(t0+dur+R+.04);o1.onended=()=>self.active.delete(h);}
     this.active.add(h);
     return h;
   },
