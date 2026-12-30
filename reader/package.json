@@ -1,0 +1,13 @@
+{
+	"name": "ring-theory-reader-tests",
+	"description": "Command line and tests for the sheet music reader in public/reader",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"read": "node cli.mjs",
+		"test": "node test/score.mjs && node test/app-check.mjs"
+	},
+	"dependencies": {
+		"pdfjs-dist": "6.5.438"
+	}
+}

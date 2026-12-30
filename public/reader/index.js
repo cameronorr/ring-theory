@@ -5,8 +5,8 @@ import { extractPdf } from './extract.js';
 import { buildScore } from './recognize.js';
 import { toMusicXML } from './musicxml.js';
 
-export async function readVectorPdf(bytes) {
-	const pages = await extractPdf(bytes);
+export async function readVectorPdf(pdfjs, bytes, opt = {}) {
+	const pages = await extractPdf(pdfjs, bytes, opt);
 	const glyphs = pages.reduce((a, p) => a + p.glyphs.length, 0);
 	if (glyphs < 20) return { ok: false, reason: 'no-vector-music', issues: ['No music symbols in the PDF (probably a scan).'] };
 	const score = buildScore(pages);
@@ -22,5 +22,5 @@ export async function readVectorPdf(bytes) {
 	}
 	const notes = score.parts.reduce((a, p) => a + p.measures.flat().filter(e => !e.rest).length, 0);
 	if (!notes) return { ok: false, reason: 'no-notes', issues: score.issues };
-	return { ok: true, xml: toMusicXML(score), issues: score.issues, title: score.title, bars: score.parts[0].measures.length, notes };
+	return { ok: true, xml: toMusicXML(score), issues: score.issues, title: score.title, bars: score.parts[0].measures.length, notes, doubts: score.doubts, layout: score.layout };
 }

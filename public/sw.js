@@ -1,11 +1,15 @@
 // Ring Theory service worker: offline play, instant updates when online.
-const SHELL_CACHE = 'rt-shell-v6';
-const RUNTIME_CACHE = 'rt-runtime-v6';
+const SHELL_CACHE = 'rt-shell-v7';
+const RUNTIME_CACHE = 'rt-runtime-v7';
 const SHELL = [
   './',
   './index.html',
   './config.js',
   './songs.js',
+  './reader/index.js',
+  './reader/extract.js',
+  './reader/recognize.js',
+  './reader/musicxml.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -35,9 +39,9 @@ self.addEventListener('fetch', event => {
   if (url.hostname.endsWith('.supabase.co')) return;
 
   const sameOrigin = url.origin === self.location.origin;
-  const isPage = req.mode === 'navigate' || (sameOrigin && /(\/|\.html|config\.js|songs\.js)$/.test(url.pathname));
+  const isPage = req.mode === 'navigate' || (sameOrigin && /(\/|\.html|config\.js|songs\.js|reader\/\w+\.js)$/.test(url.pathname));
 
-  // The app page, its config and the songs module: network first so updates land right away, cache when offline.
+  // The app page, its config and the songs module with its sheet music reader: network first so updates land right away, cache when offline.
   if (isPage) {
     event.respondWith(
       fetch(req)

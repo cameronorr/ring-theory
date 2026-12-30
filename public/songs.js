@@ -3,7 +3,7 @@
 "use strict";
 /* ================= Songs engine: sheet music, learning tracks, alignment, scoring ================= */
 /*SONG-ENGINE-START*/
-const SONG_PARSE_V=3;
+const SONG_PARSE_V=4;
 const PART_LABELS=['tenor','lead','bari','bass'];
 const PART_NAME={tenor:'Tenor',lead:'Lead',bari:'Baritone',bass:'Bass'};
 
@@ -55,22 +55,28 @@ function parseMusicXML(text){
   const title=xt(xc(sp,'work'),'work-title')||xt(sp,'movement-title')||'';
   const ident=xc(sp,'identification');let arranger='';
   xcs(ident,'creator').forEach(c=>{if(!arranger&&/arrang/i.test(c.a.type||''))arranger=xt(c);});
+  // where the notes came from: an exported PDF read line by line ('page'), a picture ('scan'), or a music file
+  const enc=xc(ident,'encoding'),soft=xcs(enc,'software').map(x=>xt(x)).join(' '),misc=xcs(xc(ident,'miscellaneous'),'miscellaneous-field');
+  const field=n=>{const f=misc.find(x=>x.a.name==='ring-theory-'+n);if(!f)return null;try{return JSON.parse(xt(f));}catch(e){return null;}};
+  const layout=field('layout'),doubts=field('doubts')||[],read=layout?'page':/audiveris|homr|copista|oemer/i.test(soft)?'scan':'file';
   const pinfo={};xcs(xc(sp,'part-list'),'score-part').forEach((p,ix)=>pinfo[p.a.id]={name:xt(p,'part-name')||xt(p,'part-abbreviation')||('Part '+(ix+1)),ix});
   const parts=xcs(sp,'part');
   if(!parts.length)throw new Error('noparts');
   const nM=Math.max(...parts.map(p=>xcs(p,'measure').length));
   const M=[...Array(nM)].map((_,k)=>({num:'',len:0,nominal:0,beats:4,bt:4,fwd:false,bwd:0,ending:null,segno:null,coda:null,tocoda:null,ds:null,dc:false,fine:false,tempos:[]}));
+  let swing=false;
   const streams=new Map(),partBars=[],overfull=new Set(),staffOns=new Map();
   parts.forEach((part,pi)=>{
     partBars.push({name:(pinfo[part.a.id]||{}).name||'Part '+(pi+1),n:xcs(part,'measure').length,pitched:false});
     const pid=part.a.id||('P'+pi),info=pinfo[pid]||{name:'Part '+(pi+1),ix:pi};
-    let div=1,beats=4,bt=4,trans=0,curEnding=null;const struct=pi===0;
+    let div=1,beats=4,bt=4,trans=0,fif=0,curEnding=null;const struct=pi===0;
     xcs(part,'measure').forEach((me,k)=>{
       const MS=M[k];if(!MS.num)MS.num=me.a.number||String(k+1);
       let pos=0,maxPos=0,lastOn=0;const fill={};
       if(struct&&curEnding)MS.ending=curEnding;
       const sound=(s,at)=>{
         if(!s)return;const a=s.a;
+        const sw=xc(s,'swing');if(sw)swing=!xc(sw,'straight')&&xt(sw,'swing-type')!=='16th';
         if(a.tempo!=null&&isFinite(parseFloat(a.tempo))&&parseFloat(a.tempo)>0)MS.tempos.push([at,parseFloat(a.tempo),1]);
         if(a.segno!=null)MS.segno=a.segno||'segno';if(a.coda!=null)MS.coda=a.coda||'coda';if(a.tocoda!=null)MS.tocoda=a.tocoda||'coda';
         if(a.dalsegno!=null)MS.ds=a.dalsegno||'segno';if(a.dacapo!=null&&a.dacapo!=='no')MS.dc=true;if(a.fine!=null&&a.fine!=='no')MS.fine=true;
@@ -80,6 +86,7 @@ function parseMusicXML(text){
           case 'attributes':{
             const d=xnum(el,'divisions',0);if(d>0)div=d;
             const tm=xc(el,'time');if(tm){const b=xt(tm,'beats').split('+').map(Number).filter(isFinite);if(b.length)beats=b.reduce((x,y)=>x+y,0);bt=xnum(tm,'beat-type',4)||4;}
+            const ky=xc(el,'key');if(ky&&xc(ky,'fifths'))fif=xnum(ky,'fifths',0);
             const tr=xc(el,'transpose');if(tr)trans=xnum(tr,'chromatic',0)+12*xnum(tr,'octave-change',0);
             break;}
           case 'backup':pos=Math.max(0,pos-xnum(el,'duration',0));break;
@@ -104,22 +111,26 @@ function parseMusicXML(text){
             const voice=xt(el,'voice')||'1',staff=xt(el,'staff')||'1',key=pid+'|'+staff+'|'+voice;
             if(!isChord)fill[voice]=(fill[voice]||0)+dur;
             let s=streams.get(key);if(!s){s={key,pid,pname:info.name,pix:info.ix,staff:+staff||1,voice,ev:[]};streams.set(key,s);}
-            const p=xc(el,'pitch');let m=null;
-            if(p){const st=xt(p,'step').toUpperCase();if(st in STEP_PC)m=(xnum(p,'octave',4)+1)*12+STEP_PC[st]+xnum(p,'alter',0)+trans;}
+            const p=xc(el,'pitch');let m=null,nm='';
+            if(p){const st=xt(p,'step').toUpperCase();if(st in STEP_PC){const al=xnum(p,'alter',0);m=(xnum(p,'octave',4)+1)*12+STEP_PC[st]+al+trans;if(!(trans%12))nm=st+({'-2':'𝄫','-1':'♭',1:'♯',2:'𝄪'}[al]||'');}}
             const ties=[...xcs(el,'tie'),...xcs(xc(el,'notations'),'tied')].map(t=>t.a.type);
             const nt=xc(el,'notations'),ferm=!!(nt&&xc(nt,'fermata'));
             let ly='';const lys=xcs(el,'lyric');const L=lys.find(l=>!l.a.number||l.a.number==='1')||lys[0];
             if(L){ly=xcs(L,'text').map(t=>xt(t)).join('');const sy=xt(L,'syllabic');if(ly&&(sy==='begin'||sy==='middle'))ly+='-';}
-            s.ev.push({k,q0:on/div,q1:(on+dur)/div,m,ly,ts:ties.includes('start'),te:ties.includes('stop'),ferm,ch:isChord,hid:m==null&&el.a['print-object']==='no'});
+            s.ev.push({k,q0:on/div,q1:(on+dur)/div,m,nm,ly,ts:ties.includes('start'),te:ties.includes('stop'),ferm,ch:isChord,hid:m==null&&el.a['print-object']==='no'});
             if(m!=null){partBars[pi].pitched=true;const sk=pid+'|'+staff;if(!staffOns.has(sk))staffOns.set(sk,{pix:info.ix,staff:+staff||1,bars:[]});const so=staffOns.get(sk);(so.bars[k]||(so.bars[k]=new Set())).add(Math.round(on/div*4)/4);}
             break;}
         }
       }
-      MS.len=Math.max(MS.len,maxPos/div);MS.nominal=beats*4/bt;MS.beats=beats;MS.bt=bt;
+      MS.len=Math.max(MS.len,maxPos/div);MS.nominal=beats*4/bt;MS.beats=beats;MS.bt=bt;if(pi===0||MS.fif==null)MS.fif=fif;
       const nom=beats*4/bt*div;if(Object.values(fill).some(f=>f>nom*1.001+1))overfull.add(k);
     });
   });
   M.forEach(m=>{if(!(m.len>0))m.len=m.nominal||4;});
+  // image readers drop rests, which would pull every later bar early: give short bars their full length
+  // (not a pickup, the last bar, or a bar split around a repeat)
+  if(read==='scan'){const split=k=>M[k]&&(M[k].bwd||M[k].ending),n=M.length;
+    M.forEach((m,k)=>{if(!k||k===n-1||m.len>=m.nominal-1e-6||split(k)||(M[k+1]&&M[k+1].fwd)||split(k-1)||m.fwd)return;m.len=m.nominal;});}
   const lines=assignLines([...streams.values()],M);
   if(!lines.length)throw new Error('nonotes');
   const issues=[];
@@ -140,8 +151,12 @@ function parseMusicXML(text){
   const hasTempo=M.some(m=>m.tempos.length),bt0=M[0].bt,b0=M[0].beats,defQ=bt0===2?140:bt0===8&&b0%3===0?90:80;
   if(!hasTempo)issues.push({lv:'info',code:'tempo',text:`There’s no tempo marking, so the synth plays ${bt0===2?defQ/2+' half notes':defQ+' beats'} a minute. Learning tracks set their own tempo.`});
   const order=unfoldOrder(M);
-  const sc=buildScore({title,arranger,M,order,lines,defQ});
+  const sc=buildScore({title,arranger,M,order,lines,defQ,swing});
   const rank={bad:0,warn:1,info:2};
+  if(doubts.length){
+    const bars=[...new Set(doubts.map(d=>d[0]))].sort((a,b)=>a-b),names=bars.map(k=>M[k]?M[k].num:k+1);
+    issues.push({lv:'warn',code:'doubt',text:`I’m not sure of the rhythm in bar${names.length>1?'s':''} ${names.slice(0,12).join(', ')}${names.length>12?' and '+(names.length-12)+' more':''}. Check ${names.length>1?'them':'it'} against the page.`});}
+  sc.read=read;if(layout)sc.layout=layout;if(doubts.length)sc.doubts=doubts;
   sc.issues=issues.sort((a,b)=>rank[a.lv]-rank[b.lv]);
   return sc;
 }
@@ -243,16 +258,16 @@ function unfoldOrder(M){
   return order.length?order:M.map((_,k)=>k);
 }
 
-function buildScore({title,arranger,M,order,lines,defQ=80}){
+function buildScore({title,arranger,M,order,lines,defQ=80,swing=false}){
   const off={},meas=[];let q=0;
-  order.forEach((k,u)=>{meas.push({k,num:M[k].num,q0:q,q1:q+M[k].len,beats:M[k].beats,bt:M[k].bt});q+=M[k].len;});
+  order.forEach((k,u)=>{meas.push({k,num:M[k].num,q0:q,q1:q+M[k].len,beats:M[k].beats,bt:M[k].bt,fif:M[k].fif||0});q+=M[k].len;});
   const totalQ=q;
   const uOf=new Map();order.forEach((k,u)=>{if(!uOf.has(k))uOf.set(k,[]);uOf.get(k).push(u);});
   const tempos=[],ferm=[];
   order.forEach((k,u)=>M[k].tempos.forEach(([lq,bpm,pri])=>tempos.push([meas[u].q0+lq,bpm,pri])));
   const L=lines.map(l=>{
     const notes=[];
-    for(const e of l.ev){const us=uOf.get(e.k);if(!us)continue;for(const u of us){const n={q0:meas[u].q0+e.q0,q1:meas[u].q0+e.q1,m:e.m,ly:e.ly,u,ts:e.ts,te:e.te};if(e.ferm)ferm.push([n.q0,n.q1]);notes.push(n);}}
+    for(const e of l.ev){const us=uOf.get(e.k);if(!us)continue;for(const u of us){const n={q0:meas[u].q0+e.q0,q1:meas[u].q0+e.q1,m:e.m,nm:e.nm,ly:e.ly,u,ts:e.ts,te:e.te};if(e.ferm)ferm.push([n.q0,n.q1]);notes.push(n);}}
     notes.sort((a,b)=>a.q0-b.q0||b.m-a.m);
     const merged=[];
     for(const n of notes){
@@ -270,11 +285,20 @@ function buildScore({title,arranger,M,order,lines,defQ=80}){
   if(by('lead')&&by('bass')&&med(by('lead'))-med(by('bass'))>18){['tenor','lead'].forEach(lb=>{const l=by(lb);if(l)l.notes.forEach(n=>n.m-=12);});}
   // tempo: prefer <sound tempo>, fall back to metronome marks
   const T=dedupeTempos(tempos);
-  const tmap=buildTmap(T,mergeIntervals(ferm),totalQ,defQ);
+  let tmap=buildTmap(T,mergeIntervals(ferm),totalQ,defQ);
+  if(swing)tmap=swingTmap(tmap,meas,L);
   const s=q=>q2s(tmap,q);
   meas.forEach(m=>{m.s0=s(m.q0);m.s1=s(m.q1);});
   L.forEach(l=>{l.notes.forEach(n=>{n.s0=s(n.q0);n.s1=s(n.q1);});const ms=l.notes.map(n=>n.m);l.lo=Math.min(...ms);l.hi=Math.max(...ms);});
   return {v:SONG_PARSE_V,title,arranger,meas,lines:L,tmap,dur:s(totalQ),tempo0:T.length?T[0][1]:defQ};
+}
+/* swung eighths: the second eighth of a beat lands a little late, about where singers put it (beats with triplets or sixteenths stay as written) */
+function swingTmap(K,meas,lines){
+  const on=new Map();
+  lines.forEach(l=>l.notes.forEach(n=>{const m=meas[n.u];if(!m||m.bt===8)return;for(const q of [n.q0,n.q1]){const r=q-m.q0,b=Math.floor(r+1e-6),f=Math.round((r-b)*1000)/1000;if(f<.001)continue;const key=Math.round((m.q0+b)*1000)/1000;on.set(key,(on.get(key)||0)|(Math.abs(f-.5)<.002?1:2));}}));
+  const add=[];on.forEach((v,b)=>{if(v!==1)return;const a=interpK(K,b,0,1),z=interpK(K,b+1,0,1);add.push([b,a],[b+.5,a+(z-a)*.6],[b+1,z]);});
+  const out=new Map();K.forEach(k=>out.set(Math.round(k[0]*1000),k));add.forEach(k=>out.set(Math.round(k[0]*1000),k));
+  return [...out.values()].sort((a,b)=>a[0]-b[0]);
 }
 function dedupeTempos(t){
   const byQ=new Map();
@@ -373,7 +397,7 @@ function trackGuess(name){
 }
 
 /* ---- pitch line from a learning track ---- */
-const CT_HOP=0.025;
+const CT_HOP=0.025,TRACK_V=2;
 function partFreqs(part){return part==='bass'?[55,520]:part==='bari'?[70,700]:part==='lead'?[75,820]:part==='tenor'?[95,1000]:[55,1000];}
 function decimate(x,sr){
   const D=Math.max(1,Math.round(sr/12000));if(D===1)return {y:x,fs:sr};
@@ -431,28 +455,44 @@ function trackPitch(y,o,fs,minF,maxF,gate){
 }
 function signalRms(y){let s=0,n=0;for(let i=0;i<y.length;i+=7){s+=y[i]*y[i];n++;}return Math.sqrt(s/Math.max(1,n));}
 /* raw frames: cents (midi*100, 0 = none), clarity 0..255, level dB+100 */
-async function pitchFrames(y,fs,{minF,maxF,from=0,to=null,progress,yieldEvery=160,withChroma=false}){
+async function pitchFrames(y,fs,{minF,maxF,from=0,to=null,progress,yieldEvery=160}){
   const hopN=Math.round(fs*CT_HOP),N=2*Math.ceil(fs/minF)+4,end=Math.min(y.length-N-2,to==null?Infinity:Math.round(to*fs));
   const start=Math.max(0,Math.round(from*fs)),frames=Math.max(0,Math.floor((end-start)/hopN)+1);
   const c=new Int16Array(frames),q=new Uint8Array(frames),l=new Uint8Array(frames);
   const gate=Math.max(1e-5,signalRms(y)*.08);
-  // chroma (pitch-class energy) every ~0.1 s, for lining the score up with full mixes and part-missing tracks
-  const cstep=Math.max(1,Math.round(.1/(hopN/fs))),chroma=withChroma?new Uint8Array(Math.ceil(frames/cstep)*12):null;
-  const CN=2048,cbin=fs/CN,pcOf=new Int8Array(CN/2).fill(-1);
-  for(let k=1;k<CN/2;k++){const fq=k*cbin;if(fq>=90&&fq<=2500)pcOf[k]=((Math.round(12*Math.log2(fq/440)+69)%12)+12)%12;}
   for(let f=0;f<frames;f++){
     const o=start+f*hopN,r=trackPitch(y,o,fs,minF,maxF,gate);
-    if(chroma&&f%cstep===0){
-      const s0=Math.max(0,Math.min(y.length-CN,o+(N>>1)-(CN>>1))),mag=fftMagSqrt(y.subarray(s0,s0+CN),CN),v=new Float32Array(12);
-      for(let k=1;k<CN/2;k++)if(pcOf[k]>=0){const e=mag[k]*mag[k];v[pcOf[k]]+=e;}
-      let nm=0;for(let k=0;k<12;k++)nm+=v[k]*v[k];nm=Math.sqrt(nm);
-      if(nm>0&&r.rms>=gate)for(let k=0;k<12;k++)chroma[(f/cstep)*12+k]=Math.round(v[k]/nm*255);
-    }
     l[f]=Math.max(0,Math.min(255,Math.round(r.db+100)));
     if(r.f>0){c[f]=Math.round(midiOfF(r.f)*100);q[f]=Math.round(Math.max(0,Math.min(1,r.clarity))*255);}
     if(progress&&f%yieldEvery===yieldEvery-1){progress(f/frames);await new Promise(res=>setTimeout(res,0));}
   }
-  return {c,q,l,hop:hopN/fs,chroma,chop:cstep*hopN/fs};
+  return {c,q,l,hop:hopN/fs};
+}
+/* onset strength, 0..255 per hop: how much new energy arrives (a new syllable on the same pitch shows up here, not in
+   the pitch), relative to the second around it so quiet passages count as much as loud ones */
+function onsetFlux(y,fs,frames){
+  const hopN=Math.round(fs*CT_HOP),FN=512,raw=new Float32Array(frames),out=new Uint8Array(frames),floor=170*Math.sqrt(Math.max(1e-5,signalRms(y)*.08)*FN*.25);let pm=null;
+  for(let f=0;f<frames;f++){
+    const c0=f*hopN+(hopN>>1)-(FN>>1);if(c0<0||c0+FN>y.length)continue;
+    const mag=Float32Array.from(fftMagSqrt(y.subarray(c0,c0+FN),FN));
+    if(pm){let s=0,e=0;for(let k=4;k<170;k++){const d=mag[k]-pm[k];if(d>0)s+=d;e+=mag[k];}raw[f]=s/(e+floor);}pm=mag;
+  }
+  const H=Math.round(.6/CT_HOP);
+  for(let f=0;f<frames;f++){let mx=1e-4,s=0,n=0;for(let k=Math.max(0,f-H);k<=Math.min(frames-1,f+H);k++){if(raw[k]>mx)mx=raw[k];s+=raw[k];n++;}const m=s/n;out[f]=Math.round(255*Math.max(0,Math.min(1,(raw[f]-m)/(mx-m+.02))));}
+  return out;
+}
+/* chroma (pitch-class energy) every 0.05 s: which chord is sounding, for lining the score up with any track */
+function chromaFrames(y,fs,frames){
+  const hopN=Math.round(fs*CT_HOP),cstep=2,out=new Uint8Array(Math.ceil(frames/cstep)*12),CN=2048,cbin=fs/CN,pcOf=new Int8Array(CN/2).fill(-1),gate=Math.max(1e-5,signalRms(y)*.08);
+  for(let k=1;k<CN/2;k++){const fq=k*cbin;if(fq>=90&&fq<=2500)pcOf[k]=((Math.round(12*Math.log2(fq/440)+69)%12)+12)%12;}
+  for(let f=0;f<frames;f+=cstep){
+    const s0=Math.max(0,Math.min(y.length-CN,f*hopN+(hopN>>1)-(CN>>1)));let ss=0;for(let i=s0;i<s0+CN;i+=3)ss+=y[i]*y[i];if(Math.sqrt(ss/(CN/3))<gate)continue;
+    const mag=fftMagSqrt(y.subarray(s0,s0+CN),CN),v=new Float32Array(12);
+    for(let k=1;k<CN/2;k++)if(pcOf[k]>=0)v[pcOf[k]]+=mag[k]*mag[k];
+    let nm=0;for(let k=0;k<12;k++)nm+=v[k]*v[k];nm=Math.sqrt(nm);
+    if(nm>0)for(let k=0;k<12;k++)out[(f/cstep)*12+k]=Math.round(v[k]/nm*255);
+  }
+  return {chroma:out,chop:cstep*hopN/fs};
 }
 function cleanContour(raw,{clar=.5}={}){
   const {c,q,l}=raw,n=c.length,out=new Int16Array(n);
@@ -491,8 +531,10 @@ async function analyzeTrackBuffer(buf,{part=null,chan=null,progress}={}){
     }
   }
   const {y,fs}=decimate(mixChannels(buf,best),buf.sampleRate);
-  const raw=await pitchFrames(y,fs,{minF,maxF,progress,withChroma:true});
-  return {hop:raw.hop,c:cleanContour(raw),l:raw.l,chroma:raw.chroma,chop:raw.chop,chan:best,dur};
+  const raw=await pitchFrames(y,fs,{minF,maxF,progress});
+  // chords come from both sides together, even when the part itself is clearest on one side
+  const all=best==='M'?y:decimate(mixChannels(buf,'M'),buf.sampleRate).y,n=raw.c.length,flux=onsetFlux(y,fs,n);
+  return Object.assign({v:TRACK_V,hop:raw.hop,c:cleanContour(raw),l:raw.l,flux,fluxA:best==='M'?flux:onsetFlux(all,fs,n),chan:best,dur},chromaFrames(all,fs,n));
 }
 /* stable-pitch notes from a pitch line (for tracks without sheet music) */
 function contourNotes(ct){
@@ -602,9 +644,77 @@ function alignScoreTrack(score,lineIx,ct,ownIx=-1,opt={}){
   const j0=j;let vin=0,vout=0;for(let k=0;k<Mf;k++)if(!isNaN(tv[k])){if(k<j0-2||k>jEnd+2)vout++;else vin++;}
   const skip=vin+vout?vout/(vin+vout):0;
   const fit=mineIx>=0?qn>=20&&own>=.6:en>=20&&match>=.62;
-  return {fr,warp,cost:qn?qs/qn:1,match,own,skip,coverage:myFrames?qn/myFrames:0,ok:fit&&skip<=.15};
+  const res={fr,warp,cost:qn?qs/qn:1,match,own,skip,coverage:myFrames?qn/myFrames:0,ok:fit&&skip<=.15};
+  if(res.ok&&!opt.rough){const r=refineLine(score,mineIx,ct,res);if(r){res.knots=r.knots;res.tune=r.tune;}}
+  return res;
 }
-function warpTime(al,s){const k=s/al.fr-.5,n=al.warp.length;if(k<=0)return al.warp[0]+(s-.5*al.fr);if(k>=n-1)return al.warp[n-1]+(s-(n-.5)*al.fr);const a=Math.floor(k),f=k-a;return al.warp[a]*(1-f)+al.warp[a+1]*f;}
+function warpTime(al,s){
+  if(al.knots)return interpK(al.knots,s,0,1);
+  const k=s/al.fr-.5,n=al.warp.length;if(k<=0)return al.warp[0]+(s-.5*al.fr);if(k>=n-1)return al.warp[n-1]+(s-(n-.5)*al.fr);const a=Math.floor(k),f=k-a;return al.warp[a]*(1-f)+al.warp[a+1]*f;
+}
+/* Second look, chord by chord: with the rough line-up known, find where every note change in the score happens in the
+   track. All the boundaries are chosen together: the part should be on its pitch while its note lasts (ownIx>=0: the
+   track that features it), the chord should be the one on the page, a new syllable should start with fresh sound, and
+   lengths should be near what the page says at the tempo around them. Returns [[score seconds, track seconds], ...]. */
+function refineLine(score,ownIx,ct,al){
+  const hop=ct.hop,nF=ct.c.length,own=ownIx>=0?score.lines[ownIx].notes:null,ends=[0];
+  const on=new Map();score.lines.forEach((l,li)=>l.notes.forEach(n=>{const k=Math.round(n.s0*1000);on.set(k,(on.get(k)||0)|(li===ownIx?2:1));}));
+  const pts=new Set(on.keys());if(own)own.forEach((n,i)=>{const x=own[i+1];if(!x||x.s0-n.s1>.04)pts.add(Math.round(n.s1*1000));});
+  score.lines.forEach(l=>{const n=l.notes[l.notes.length-1];if(n)ends.push(Math.round(n.s1*1000));});
+  const last=Math.max(...ends);pts.add(last);
+  const P=[...pts].filter(p=>p<=last).sort((a,b)=>a-b).filter((p,i,a)=>!i||p-a[i-1]>20);if(P.length<5)return null;
+  const ptr=score.lines.map(()=>0),U=[];
+  for(let k=0;k+1<P.length;k++){
+    const s0=P[k]/1000,s1=P[k+1]/1000,mid=(s0+s1)/2,ch=new Float32Array(12);let m=null,any=false,prev=null;
+    score.lines.forEach((l,li)=>{while(ptr[li]<l.notes.length&&l.notes[ptr[li]].s1<=mid)ptr[li]++;const n=l.notes[ptr[li]];if(!n||n.s0>mid)return;any=true;const pc=((Math.round(n.m)%12)+12)%12;ch[pc]+=1;ch[(pc+7)%12]+=.35;ch[(pc+4)%12]+=.2;if(li===ownIx){m=n.m;if(n.s0>s0-.03)prev=l.notes[ptr[li]-1]||null;}});
+    let nm=0;for(let p=0;p<12;p++)nm+=ch[p]*ch[p];nm=Math.sqrt(nm)||1;for(let p=0;p<12;p++)ch[p]/=nm;
+    const o=on.get(P[k])||0;
+    U.push({s0,s1,m,any,ch,own:!!(o&2),oth:!!(o&1),same:!!(prev&&s0-prev.s1<=.04&&Math.abs(foldSemi(prev.m-m))<.5)});
+  }
+  const nU=U.length,cN=ct.chroma?ct.chroma.length/12:0;
+  let tune=0;if(own){const d=[];own.forEach(n=>{for(let i=Math.round(warpTime(al,n.s0)/hop)+3;i<Math.min(nF,warpTime(al,n.s1)/hop-3);i++)if(ct.c[i]){let e=(ct.c[i]/100-n.m)%12;if(e>6)e-=12;if(e<-6)e+=12;if(Math.abs(e)<.7)d.push(e);}});if(d.length>50)tune=Math.max(-.4,Math.min(.4,median(d)));}
+  const em=(u,i)=>{
+    const c=ct.c[i];let e=0;
+    if(own){if(u.m==null)e=c?.7:0;else if(!c)e=.3;else{const d=foldSemi(c/100-tune-u.m);e=d<=.45?0:d<=1?(d-.45)*1.4:1;}}
+    const j=Math.floor(i*hop/ct.chop);
+    if(j<cN){let a=0,t=0;for(let p=0;p<12;p++){const x=ct.chroma[j*12+p];a+=x*u.ch[p];t+=x;}
+      e+=t===0?(u.any?(own?.1:.35):0):u.any?(1-a/255)*(own?.6:1.6):.5;}
+    return e;
+  };
+  let map=s=>warpTime(al,s),out=null;
+  for(let pass=0;pass<3;pass++){
+    const W=Math.round((pass===0?1.1:.7)/hop),E=U.map(u=>map(u.s0)/hop);E.push(map(U[nU-1].s1)/hop);
+    // expected lengths: the tempo over a few beats around each note, so one bad guess doesn't feed itself
+    const D=U.map(u=>{const mid=(u.s0+u.s1)/2,w=Math.max(1.6,u.s1-u.s0),a=mid-w,b=mid+w;return Math.max(1.5,(map(b)-map(a))/(b-a)*(u.s1-u.s0)/hop);});
+    const lo=E.map(e=>Math.max(0,Math.min(nF-1,Math.round(e)-W))),hi=E.map(e=>Math.max(0,Math.min(nF,Math.round(e)+W)));
+    const F=E.map((_,k)=>new Float32Array(Math.max(1,hi[k]-lo[k]+1)).fill(Infinity)),B=F.map(f=>new Int32Array(f.length).fill(-1));
+    const pri=(k,i)=>{const d=(i-E[k])*hop;return (pass===0?1.2:2.5)*d*d;};
+    const at=(fl,i)=>fl?Math.max(fl[i]||0,fl[i-1]||0,fl[i+1]||0)/255:0;
+    const start=(k,i)=>{const u=U[k];if(!u)return 0;let r=0;if(own&&u.own)r-=(u.same?4.5:1.5)*at(ct.flux,i);if(u.oth)r-=(own?1:2.5)*at(ct.fluxA||ct.flux,i);return r;};
+    for(let i=lo[0];i<=hi[0];i++)F[0][i-lo[0]]=pri(0,i)+start(0,i);
+    for(let k=0;k<nU;k++){
+      const u=U[k],a=lo[k],z=Math.min(nF,hi[k+1]),cum=new Float32Array(Math.max(1,z-a+2));
+      for(let i=a;i<z;i++)cum[i-a+1]=cum[i-a]+em(u,i);
+      const lam=u.any?3.2:1.2,lg=[],mxd=z-a;for(let d=1;d<=mxd;d++){const r=Math.log(d/D[k]);lg[d]=lam*r*r;}
+      for(let j=lo[k+1];j<=hi[k+1]&&j<=z;j++){
+        let bv=Infinity,bi=-1;const top=Math.min(hi[k],j-1);
+        for(let i=a;i<=top;i++){const v=F[k][i-a]+cum[j-a]-cum[i-a]+lg[j-i];if(v<bv){bv=v;bi=i;}}
+        if(bi>=0){F[k+1][j-lo[k+1]]=bv+pri(k+1,j)+start(k+1,j);B[k+1][j-lo[k+1]]=bi;}
+      }
+    }
+    let j=-1,bv=Infinity;F[nU].forEach((v,x)=>{if(v<bv){bv=v;j=x+lo[nU];}});
+    if(j<0)return out;
+    const bd=new Array(nU+1);bd[nU]=j;for(let k=nU;k>0;k--){j=B[k][j-lo[k]];if(j<0)return out;bd[k-1]=j;}
+    const kn=U.map((u,k)=>[u.s0,bd[k]*hop]);kn.push([U[nU-1].s1,bd[nU]*hop]);
+    // the bars before the first note and after the last one keep the rough line-up's pace
+    const s0=kn[0][0],s1=kn[kn.length-1][0];
+    if(s0>.05)kn.unshift([0,Math.max(0,kn[0][1]-(map(s0)-map(0)))]);
+    if(score.dur-s1>.05)kn.push([score.dur,kn[kn.length-1][1]+(map(score.dur)-map(s1))]);
+    const K=[];for(const x of kn){const l=K[K.length-1];if(l&&x[0]-l[0]<1e-6)continue;K.push([x[0],l?Math.max(l[1]+.001,x[1]):x[1]]);}
+    out={knots:K,tune};map=s=>interpK(K,s,0,1);
+  }
+  return out;
+}
 /* score notes and bars placed on the track's clock; with the part's own predominant track, each onset
    snaps to where the track actually arrives on that pitch */
 function snapOnsets(notes,ct){
@@ -634,27 +744,60 @@ function snapOnsets(notes,ct){
     prevT=nt.t0;
   });
 }
-function scoreOnTrack(score,lineIx,al,ct,ownIx=-1){
+/* The part's own track holds the same line as the page, so wherever the singer clearly holds a pitch the page doesn't have,
+   one of them is wrong. For a chart read from a scan it's nearly always the reading: take the sung note and mark it (fx).
+   For a chart read exactly, the page stands and the spot is only reported (some printed charts miss an accidental).
+   picks holds the singer's own choices ('page' or 'track') by spot. Scoops and slides are too short to count, and
+   anything before the first note (a pitch pipe, a count-in) is left alone. Changes notes in place, returns the spots. */
+function compareWithTrack(notes,ct,tune,{scan=false,picks={}}={}){
+  if(!notes.length)return [];
+  const first=notes[0].t0,base={},out=[];
+  notes.forEach(n=>{base[n.sec]=(base[n.sec]||0)+1;n.at=n.sec+':'+base[n.sec];});
+  for(const p of contourNotes(ct)){
+    const len=p.t1-p.t0;if(len<(scan?.16:.25)||p.t1<first+.1)continue;
+    const near=notes.filter(n=>n.t1>p.t0-2&&n.t0<p.t1+2).map(n=>n.m);
+    let m=Math.round(p.m-tune);if(near.length){const c=median(near);while(m-c>6)m-=12;while(c-m>6)m+=12;}
+    const lap=n=>Math.min(n.t1,p.t1)-Math.max(n.t0,p.t0),ov=notes.filter(n=>lap(n)>0);
+    if(ov.reduce((a,n)=>a+(foldSemi(n.m-m)<=.7?lap(n):0),0)>=.4*len)continue;
+    // mostly inside one note that nothing else in the track supports: that note is the one in question
+    const host=ov.filter(n=>!n.fx).sort((a,b)=>lap(b)-lap(a))[0],whole=host&&lap(host)>=.6*(host.t1-host.t0);
+    if(!scan&&!(whole&&lap(host)>=.6*len))continue;
+    const sec=(host||notes.reduce((a,n)=>n.t0<=p.t0?n:a,notes[0])).sec,at=whole?host.at:sec+':+'+Math.round((p.t0-first)*4);
+    const pick=picks[at]||(scan?'track':'page'),spot={at,sec,t0:p.t0,t1:p.t1,ly:whole?host.ly:'',page:host?host.m:null,nm:whole?host.nm:'',sung:m,add:!whole,pick,mine:!!picks[at]};
+    out.push(spot);if(pick==='page')continue;
+    if(whole){host.m=m;host.nm='';host.fx=1;continue;}
+    const add={t0:p.t0,t1:p.t1,m,ly:'',sec,fx:1,at},keep=[];
+    for(const n of notes){
+      if(n.t1<=p.t0||n.t0>=p.t1){keep.push(n);continue;}
+      if(p.t0-n.t0>=.1)keep.push(Object.assign({},n,{t1:p.t0}));
+      if(n.t1-p.t1>=.1)keep.push(Object.assign({},n,{t0:p.t1,ly:p.t0-n.t0>=.1?'':n.ly}));
+    }
+    keep.push(add);keep.sort((a,b)=>a.t0-b.t0);notes.splice(0,notes.length,...keep);
+  }
+  return out;
+}
+function scoreOnTrack(score,lineIx,al,ct,ownIx=-1,picks={}){
   const line=score.lines[lineIx];
-  const notes=line.notes.map(n=>({t0:warpTime(al,n.s0),t1:warpTime(al,n.s1),m:n.m,ly:n.ly,sec:n.u,rest:0}));
+  const notes=line.notes.map(n=>({t0:warpTime(al,n.s0),t1:warpTime(al,n.s1),q:n.q0-score.meas[n.u].q0,m:n.m,nm:n.nm,ly:n.ly,sec:n.u,rest:0}));
   line.notes.forEach((n,i)=>{const nx=line.notes[i+1];if(nx)notes[i].rest=nx.s0-n.s1;});
-  const snapped=!!(ct&&ownIx===lineIx);
-  if(snapped)snapOnsets(notes,ct);
+  const snapped=!!(ct&&(ownIx===lineIx||al.knots));
+  if(snapped&&!al.knots)snapOnsets(notes,ct);
   for(let i=0;i<notes.length-1;i++){const a=notes[i],b=notes[i+1];if(a.rest<.05||a.t1>b.t0)a.t1=Math.max(a.t0+.05,b.t0);}
   notes.forEach(n=>delete n.rest);
+  const spots=ct&&ownIx===lineIx&&al.knots?compareWithTrack(notes,ct,al.tune||0,{scan:score.read==='scan',picks}):[];
   const secs=score.meas.map((m,u)=>({t0:warpTime(al,m.s0),t1:warpTime(al,m.s1),label:'Bar '+m.num,num:m.num}));
   const others=score.lines.map((l,li)=>li===lineIx?null:l.notes.map(n=>({t0:warpTime(al,n.s0),t1:warpTime(al,n.s1),m:n.m}))).filter(Boolean);
-  return {notes,secs,others,snapped};
+  return {notes,secs,others,snapped,spots,fixed:notes.filter(n=>n.fx).length,timeAt:(u,q)=>warpTime(al,q2s(score.tmap,score.meas[u].q0+q))};
 }
 /* which line of the chart best matches a predominant track (for charts whose parts aren't labelled) */
 function suggestLines(score,ct){
   const mx=Math.max(...score.lines.map(l=>l.notes.length)),out=[];
-  score.lines.forEach((l,i)=>{if(l.notes.length<mx*.15)return;const al=alignScoreTrack(score,i,ct,i,{fr:.2});out.push({i,own:+al.own.toFixed(3),ok:al.ok});});
+  score.lines.forEach((l,i)=>{if(l.notes.length<mx*.15)return;const al=alignScoreTrack(score,i,ct,i,{fr:.2,rough:true});out.push({i,own:+al.own.toFixed(3),ok:al.ok});});
   return out.sort((a,b)=>b.own-a.own);
 }
 function scoreOnSynth(score,lineIx){
   const line=score.lines[lineIx];
-  return {notes:line.notes.map(n=>({t0:n.s0,t1:n.s1,m:n.m,ly:n.ly,sec:n.u})),
+  return {timeAt:(u,q)=>q2s(score.tmap,score.meas[u].q0+q),notes:line.notes.map(n=>({t0:n.s0,t1:n.s1,q:n.q0-score.meas[n.u].q0,m:n.m,nm:n.nm,ly:n.ly,sec:n.u})),
     secs:score.meas.map(m=>({t0:m.s0,t1:m.s1,label:'Bar '+m.num,num:m.num})),
     others:score.lines.map((l,li)=>li===lineIx?null:l.notes.map(n=>({t0:n.s0,t1:n.s1,m:n.m}))).filter(Boolean)};
 }
@@ -830,17 +973,17 @@ function srcOf(song){const p=song.prefs||{},v=p.src;if(v==='synth'&&song.xml)ret
 const sameLen=(a,b,tol=1.2)=>a&&b&&(a===b||a.dur==null||b.dur==null||Math.abs(a.dur-b.dur)<=tol);
 function planOf(song,src){
   const sc=song.xml&&song.xml.score,ref=refTrack(song),pw=partWord(song);
-  if(!src)return {mode:'none',why:'Add MusicXML sheet music or a learning track to start singing.'};
+  if(!src)return {mode:'none',why:'Add sheet music or a learning track to start singing.'};
   const needLine={mode:'none',needLine:true,why:`Pick which line in the sheet music you sing as ${pw}.`};
-  if(src==='synth')return sc?(myLine(song)<0?needLine:{mode:'synth',target:'score'}):{mode:'none',why:'The synth needs MusicXML sheet music.'};
+  if(src==='synth')return sc?(myLine(song)<0?needLine:{mode:'synth',target:'score'}):{mode:'none',why:'The synth needs sheet music it can read.'};
   const tr=song.tracks.find(t=>t.id===src);if(!tr)return {mode:'none',why:'Pick a learning track to sing with.'};
   if(sc&&myLine(song)<0)return needLine;
   if(sc){const timing=ref&&ref!==tr&&sameLen(ref,tr,.5)?ref:tr;return {mode:'track',tr,target:'score',timing};}
   if(ref&&sameLen(ref,tr))return {mode:'track',tr,target:'ref',ref};
-  return {mode:'track',tr,target:null,why:ref?`This track is a different length from your ${pw} predominant track, so I can’t line its notes up. Sing with the predominant track instead.`:`To hear where you go off, add the ${pw} predominant track or MusicXML sheet music. Then this track can play while you sing.`};
+  return {mode:'track',tr,target:null,why:ref?`This track is a different length from your ${pw} predominant track, so I can’t line its notes up. Sing with the predominant track instead.`:`To hear where you go off, add the ${pw} predominant track or the chart’s PDF. Then this track can play while you sing.`};
 }
 function planText(song,plan){
-  const mine=(song.prefs||{}).mine||'loud',warn=plan.target==='score'&&scoreIssues(song,['bad']).length?' This MusicXML has problems (see Sheet music), so bar feedback may be off.':'';
+  const mine=(song.prefs||{}).mine||'loud',warn=plan.target==='score'&&scoreIssues(song,['bad']).length?' The sheet music has problems (see below), so bar feedback may be off.':'';
   return planText0(song,plan,mine)+warn;
 }
 function planText0(song,plan,mine){
@@ -858,16 +1001,28 @@ function decodeAudio(buf){
   return (oc?go(oc).catch(()=>null):Promise.resolve(null)).then(b=>{if(b)return b;const c=AE.ensure();if(!c)throw new Error('noaudio');return go(c);});
 }
 async function ensureContour(song,tr,status){
-  if(tr.ct&&tr.ct.c&&tr.ct.c.length)return tr.ct;
+  const had=tr.ct&&tr.ct.c&&tr.ct.c.length?tr.ct:null;if(had&&had.v===TRACK_V)return had;
   const say=p=>status&&status(`Listening to “${tr.name}”`,p);
   say(0);
-  const f=await fileGet(tr.fileId);if(!f)throw sgErr('That track’s file is missing. Remove it and add it again.');
+  const f=await fileGet(tr.fileId);if(!f&&had)return had;if(!f)throw sgErr('That track’s file is missing. Remove it and add it again.');
   let ab;try{ab=await decodeAudio(f.data);}catch(e){throw sgErr(`I couldn’t play “${tr.name}”. Try an MP3, M4A or WAV file.`);}
   tr.dur=ab.duration;
   tr.ct=await analyzeTrackBuffer(ab,{part:tr.kind==='pred'?tr.part:null,chan:tr.chan&&tr.chan!=='auto'?tr.chan:null,progress:say});
   tr.align=null;
   await songPut(song);
   return tr.ct;
+}
+/* line the sheet music up with a track (saved with it), and note the spots where page and track disagree */
+async function ensureAlign(song,tm,say){
+  const sc=song.xml.score,li=myLine(song),own=featuredLine(song,tm),key=`${song.xml.fileId}|${SONG_PARSE_V}|${TRACK_V}|${li}|${own}|${tm.ct.chan}`;
+  if(tm.align&&tm.align.key===key)return tm.align;
+  say&&say('Lining up the sheet music with the track',1);await new Promise(r=>setTimeout(r,40));
+  tm.align=Object.assign(alignScoreTrack(sc,li,tm.ct,own),{key});
+  tm.spots=tm.align.ok?spotsOf(song,sc,li,tm,own):null;
+  await songPut(song);return tm.align;
+}
+function spotsOf(song,sc,li,tm,own){
+  return scoreOnTrack(sc,li,tm.align,tm.ct,own,song.picks||{}).spots.map(x=>({at:x.at,num:sc.meas[x.sec].num,ly:x.ly,page:x.page,nm:x.nm,sung:x.sung,add:x.add,pick:x.pick,mine:x.mine,t0:+x.t0.toFixed(2),t1:+x.t1.toFixed(2)}));
 }
 const AUDIO_TYPES={mp3:'audio/mpeg',m4a:'audio/mp4',mp4:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',flac:'audio/flac',webm:'audio/webm',aif:'audio/aiff',aiff:'audio/aiff'};
 const audioType=f=>f.type||AUDIO_TYPES[(f.name.split('.').pop()||'').toLowerCase()]||'audio/mpeg';
@@ -886,15 +1041,17 @@ async function importInto(song,{sheet,tracks},say){
     if(kind==='pdf'){
       const old=song.pdf&&song.pdf.fileId,id=sgUid();
       await filePut({id,name:sheet.name,type:'application/pdf',data:buf});song.pdf={fileId:id,name:sheet.name};await fileDel(old);
+      // notes read from the page being replaced don't belong to the new one
+      if(song.xml&&song.xml.score&&song.xml.score.read==='page'){const x=song.xml.fileId;song.xml=null;song.line=null;song.picks=null;song.tracks.forEach(t=>{t.align=null;t.spots=null;});await fileDel(x);}
+      say('Reading the notes from the PDF',.04);
+      try{await useOwnPdf(song,buf);if(!song.title&&song.xml&&song.xml.score.title)song.title=song.xml.score.title;}catch(e){console.error(e);} // offline: it's read next time the song opens
     }else if(kind==='xml'||kind==='mxl'){
       let score;
       try{score=await readScoreFile(sheet.name,buf);}
       catch(e){throw sgErr(e.message==='timewise'?'This MusicXML uses the rare “timewise” layout. Export it again from your notation app as standard MusicXML.':e.message==='nozip'?'This browser can’t open zipped .mxl files. Export uncompressed MusicXML (.musicxml) instead.':'I couldn’t read the notes in that file. Check that it’s MusicXML (.musicxml, .xml or .mxl).');}
-      const old=song.xml&&song.xml.fileId,id=sgUid();
-      await filePut({id,name:sheet.name,type:'application/vnd.recordare.musicxml',data:buf});
-      song.xml={fileId:id,name:sheet.name,score,suggest:null};song.line=null;song.tracks.forEach(t=>t.align=null);await fileDel(old);
+      await setScore(song,{name:sheet.name,data:buf,score});
       if(!song.title&&score.title&&!/^music21|^untitled/i.test(score.title))song.title=score.title;
-    }else throw sgErr('That file isn’t a PDF or MusicXML. Add a PDF to read along, or MusicXML for note-by-note feedback.');
+    }else throw sgErr('That file isn’t a PDF or MusicXML. Add the PDF of your chart, or MusicXML.');
   }
   for(let i=0;i<tracks.length;i++){
     const f=tracks[i];say(`Saving “${f.name}”`,.05+.15*i/tracks.length);
@@ -908,6 +1065,7 @@ async function importInto(song,{sheet,tracks},say){
   const ref=refTrack(song);
   if(ref&&!ref.ct){try{await ensureContour(song,ref,say);}catch(e){}}
   try{await ensureSuggest(song,say);}catch(e){console.error(e);}
+  if(ref&&ref.ct&&song.xml&&myLine(song)>=0){try{await ensureAlign(song,ref,say);}catch(e){console.error(e);}}
   persistStorage();
 }
 function busySheet(title){
@@ -928,6 +1086,11 @@ function renderSongs(){
       if(s.xml&&(!s.xml.score||s.xml.score.v!==SONG_PARSE_V)){
         viewEl.innerHTML='<p class="view-sub" style="margin-top:16px">Updating the sheet music…</p>';
         try{const f=await fileGet(s.xml.fileId);if(f){s.xml.score=await readScoreFile(s.xml.name,f.data);s.xml.suggest=null;s.tracks.forEach(t=>t.align=null);reparsed=true;}}catch(e){console.error(e);}
+      }
+      // songs saved before the app could read PDFs itself: read theirs now, in place of what the converter made of it
+      if(s.pdf&&s.pdf.rv!==READER_V&&!convertActive(s)&&(!s.xml||(s.xml.score&&s.xml.score.read!=='file'))){
+        viewEl.innerHTML='<p class="view-sub" style="margin-top:16px">Reading the notes from your PDF…</p>';
+        try{const f=await fileGet(s.pdf.fileId);if(f&&await useOwnPdf(s,f.data))reparsed=true;await songPut(s);}catch(e){console.error(e);}
       }
       const before=JSON.stringify([s.part,s.line]);migrateSong(s,reparsed);
       if(reparsed||before!==JSON.stringify([s.part,s.line])){try{await ensureSuggest(s);}catch(e){}await songPut(s);}
@@ -951,7 +1114,7 @@ function renderSongList(list){
   }else{
     h+=`<div class="song-list">${list.map(s=>{
       const last=(s.runs||[]).filter(r=>r.full).slice(-1)[0],bits=[];
-      if(s.xml)bits.push('MusicXML');if(s.pdf)bits.push('PDF');if(s.tracks.length)bits.push(s.tracks.length+(s.tracks.length===1?' track':' tracks'));
+      if(s.xml||s.pdf)bits.push('Sheet music');if(s.tracks.length)bits.push(s.tracks.length+(s.tracks.length===1?' track':' tracks'));
       return `<button class="song-card" type="button" data-song="${sgEsc(s.id)}"><span class="song-ico">${ico('note')}</span><span class="song-meta"><b>${sgEsc(s.title)}</b><span>${sgEsc(partWord(s))} · ${bits.join(' · ')||'No files yet'}</span></span><span class="song-score ${last?'':'new'}">${last?Math.round(last.score*100)+'%':'New'}</span></button>`;}).join('')}</div>
       <button class="linkish" type="button" id="sgHelp">Which files work best?</button>`;
   }
@@ -964,9 +1127,10 @@ function renderSongList(list){
 function helpSheet(){
   openSheet(`<h2>Which files work best?</h2>
     <div class="sg-help">
-      <p><b>MusicXML</b> (.musicxml, .mxl) gives the app every note, so you get bar-by-bar feedback and a synth that can play any part at any speed. Ask your arranger or music team for it: Finale, Sibelius, Dorico and MuseScore all export MusicXML.</p>
-      <p><b>PDF</b> is for reading along. The app can’t read notes from a PDF image, so with a PDF the notes come from your learning track instead. To turn a PDF into MusicXML yourself, try Audiveris (free sheet music reader), then check it in MuseScore Studio (free) and export MusicXML.</p>
-      <p><b>Learning tracks.</b> Your part’s predominant track is the best reference: the app hears your line in it. Part-missing tracks are great for testing yourself once you know the notes.</p>
+      <p><b>PDF exported from notation software</b> is the best choice, and it’s what most choruses send. The app reads every note straight from the file, on your device, and your own page scrolls along while you sing.</p>
+      <p><b>Scanned PDF</b> (a photo or photocopy). The app has to work the notes out from a picture on Ring Theory’s server, and it gets some wrong. With your part’s predominant track it can correct most of them. Ask for the original PDF if you can.</p>
+      <p><b>MusicXML</b> (.musicxml, .mxl) works too. Finale, Sibelius, Dorico and MuseScore all export it.</p>
+      <p><b>Learning tracks.</b> Your part’s predominant track is the best reference: the app lines the sheet music up with it, note by note. Part-missing tracks are great for testing yourself once you know the notes.</p>
       <p><b>Headphones.</b> Wear them while you sing, so the mic hears you and not the track.</p>
     </div>
     <button class="btn btn-primary btn-block" type="button" data-close>Got it</button>`);
@@ -980,7 +1144,7 @@ function addSongSheet(){
   let sheet=null,tracks=[];
   openSheet(`<h2>Add a song</h2>
     <label class="field">Song title<input type="text" id="sgTitle" autocomplete="off" maxlength="90" placeholder="Song title"></label>
-    <div class="sg-pick"><div><b>Sheet music</b><span>PDF to read along, or MusicXML for note-by-note feedback</span><em id="sgSheetName">None chosen</em></div><button class="btn btn-small btn-ghost" type="button" id="sgPickSheet">Choose</button></div>
+    <div class="sg-pick"><div><b>Sheet music</b><span>The PDF your chorus sent, or MusicXML</span><em id="sgSheetName">None chosen</em></div><button class="btn btn-small btn-ghost" type="button" id="sgPickSheet">Choose</button></div>
     <div class="sg-pick"><div><b>Learning tracks</b><span>MP3, M4A or WAV. Include your part’s predominant track.</span><em id="sgTrackNames">None chosen</em></div><button class="btn btn-small btn-ghost" type="button" id="sgPickTracks">Choose</button></div>
     <p class="auth-msg err" id="sgErr"></p>
     <button class="btn btn-primary btn-block" type="button" id="sgSave">Add song</button>
@@ -1045,7 +1209,7 @@ function renderSongPage(s){
       ${plan.needLine?`<button class="btn btn-primary btn-block" type="button" id="sgGo">${ico('note')}Pick your line</button>`:`<button class="btn btn-primary btn-block" type="button" id="sgGo" ${plan.mode==='none'||!plan.target?'disabled':''}>${ico('play')}Sing the whole song</button>`}
     </section>`;
   if(last){
-    const labels=secLabels(s,last),phr=last.tgt==='ref',okLoop=last.tgt===plan.target&&(last.line==null||last.line===li);
+    const labels=secLabels(s,last),phr=last.tgt==='ref',okLoop=last.tgt===plan.target&&(last.line==null||last.line===li)&&(last.tgt!=='score'||!sc||last.secs.length===sc.meas.length);
     const items=last.secs.map((v,i)=>({label:labels[i]||String(i+1),st:last.st&&last.st[i]?last.st[i]:MM_ST(v),aria:`${phr?'Phrase':'Bar'} ${labels[i]}: ${v<0?'not sung':v+'%'}`}));
     const fulls=runs.filter(r=>r.full).slice(-8);
     h+=`<section class="sg-card"><div class="sg-head"><p class="eyebrow">${last.full?'Last run':'Last session'} · ${new Date(last.ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</p><b class="sg-pct">${Math.round(last.score*100)}%</b></div>
@@ -1055,11 +1219,12 @@ function renderSongPage(s){
     </section>`;
   }
   h+=`<section class="sg-card"><p class="eyebrow">Sheet music</p>
-      ${s.pdf?`<div class="sg-file"><span class="sg-fico">PDF</span><div style="min-width:0"><b>${sgEsc(s.pdf.name)}</b><span>For reading along</span></div><span class="sg-fbtns"><button class="btn btn-small btn-ghost" type="button" id="sgPdf">Open</button><button class="icon-btn" type="button" data-rm="pdf" aria-label="Remove the PDF">${ico('trash')}</button></span></div>`:''}
-      ${sc?`<div class="sg-file"><span class="sg-fico xml">XML</span><div style="min-width:0"><b>${sgEsc(s.xml.name)}</b><span>${sc.lines.map(l=>sgEsc(l.name)).join(', ')}</span></div><span class="sg-fbtns"><button class="icon-btn" type="button" data-rm="xml" aria-label="Remove the MusicXML">${ico('trash')}</button></span></div>
-        ${bad.length?`<button class="sg-warnbtn ${bad.some(x=>x.lv==='bad')?'bad':''}" type="button" id="sgIssues"><b>${bad.some(x=>x.lv==='bad')?'This file has problems':'Check this file'}</b><span>${sgEsc(bad[0].text.split('. ')[0])}. Tap for details.</span></button>`:''}`:''}
+      ${s.pdf?`<div class="sg-file"><span class="sg-fico">PDF</span><div style="min-width:0"><b>${sgEsc(s.pdf.name)}</b><span>${s.pdf.kind==='notes'?(sc&&sc.read==='page'?'Notes read straight from the page':'For reading along'):s.pdf.kind==='scan'?'A scan: a picture of the page':'For reading along'}</span></div><span class="sg-fbtns"><button class="btn btn-small btn-ghost" type="button" id="sgPdf">Open</button><button class="icon-btn" type="button" data-rm="pdf" aria-label="Remove the PDF">${ico('trash')}</button></span></div>`:''}
+      ${sc&&sc.read==='page'?`<p class="sg-note sg-read">${ico('check')}<span>${new Set(sc.meas.map(m=>m.k)).size} bars, ${sc.lines.map(l=>sgEsc(l.name)).join(', ')}. ${sc.doubts?'':'Every bar adds up.'}</span></p>`:sc?`<div class="sg-file"><span class="sg-fico xml">XML</span><div style="min-width:0"><b>${sgEsc(s.xml.name)}</b><span>${sc.lines.map(l=>sgEsc(l.name)).join(', ')}</span></div><span class="sg-fbtns"><button class="icon-btn" type="button" data-rm="xml" aria-label="Remove the MusicXML">${ico('trash')}</button></span></div>`:''}
+        ${sc&&bad.length?`<button class="sg-warnbtn ${bad.some(x=>x.lv==='bad')?'bad':''}" type="button" id="sgIssues"><b>${bad.some(x=>x.lv==='bad')?sc.read==='page'?'This chart has problems':'This file has problems':sc.read==='page'?'Check these bars':'Check this file'}</b><span>${sgEsc(bad[0].text.split('. ')[0])}. Tap for details.</span></button>`:''}
+      ${spotsBlock(s)}
       ${convertBlock(s)}
-      ${!sc&&!(s.pdf&&converterUrl())?`<p class="sg-note">Add MusicXML for bar-by-bar feedback and a synth that plays any part. <button class="linkish" type="button" id="sgHelp2">How do I get it?</button></p>`:''}
+      ${!sc&&!(s.pdf&&converterUrl())?`<p class="sg-note">Add your chart’s PDF for bar-by-bar feedback and a synth that plays any part. <button class="linkish" type="button" id="sgHelp2">Which files work best?</button></p>`:''}
       <button class="btn btn-small btn-ghost" type="button" id="sgAddSheet">${ico('plus')}${s.pdf||sc?'Add or replace':'Add sheet music'}</button>
     </section>
     <section class="sg-card"><p class="eyebrow">Learning tracks</p>
@@ -1080,6 +1245,8 @@ function renderSongPage(s){
   $('#sgGo').onclick=()=>{if(plan.needLine){linePicker(s);return;}songPreviewStop();startSongRun(s.id);};
   $$('[data-loop]',viewEl).forEach(b=>b.onclick=()=>{songPreviewStop();const [a,c]=b.dataset.loop.split(',').map(Number);startSongRun(s.id,{loop:[a,c]});});
   const pb=$('#sgPdf');if(pb)pb.onclick=()=>{songPreviewStop();openPdfViewer(s);};
+  const up=$('#sgUsePdf');if(up)up.onclick=async()=>{up.disabled=true;try{const f=await fileGet(s.pdf.fileId);await useOwnPdf(s,f.data,true);await songPut(s);}catch(e){console.error(e);toast('That didn’t work','Check your connection and try again');}renderSongs();};
+  const ck=$('#sgSpots');if(ck)ck.onclick=()=>spotsSheet(s);
   const cv=$('#sgConvert');if(cv)cv.onclick=()=>{if(convertActive(s))convertSheet(s);else startConvert(s);};
   if(convertActive(s)&&!CONV.polls[s.id])pollConvert(s.id,true);
   const h2=$('#sgHelp2');if(h2)h2.onclick=helpSheet;
@@ -1095,10 +1262,12 @@ const converterUrl=()=>((window.RT_CONFIG||{}).converterUrl||'').replace(/\/$/,'
 // The converter keeps finished results for a day, so a job started then is still worth asking about.
 const convertActive=s=>!!(s.convertJob&&Date.now()-s.convertJob.ts<24*60*60*1000);
 function convertBlock(s){
+  if(s.pdf&&s.pdf.kind==='notes'&&!convertActive(s))return s.xml&&s.xml.score&&s.xml.score.read==='file'?`<button class="sg-convert" type="button" id="sgUsePdf"><b>Use the notes from the PDF instead</b><span>They’re read straight from the page, and the page scrolls along while you sing. Replaces the MusicXML above.</span></button>`:'';
   if(!s.pdf||!converterUrl())return '';
   const sc=s.xml&&s.xml.score,st=CONV.state[s.id];
   if(convertActive(s))return `<button class="sg-convert busy" type="button" id="sgConvert"><b>Converting the PDF…</b><span>${sgEsc(st&&st.text||'Working on it')}. Tap to see progress.</span></button>`;
-  return `<button class="sg-convert" type="button" id="sgConvert"><b>${sc?'Convert the PDF again':'Convert the PDF to MusicXML'}</b><span>${sc?'Replaces the MusicXML above.':'Unlocks bar-by-bar feedback and the synth.'} Runs on Ring Theory’s server: a second for a PDF exported from notation software, about 20 seconds a page for a scan.</span></button>`;
+  const scan=s.pdf.kind==='scan';
+  return `<button class="sg-convert" type="button" id="sgConvert"><b>${sc?'Read the PDF again':scan?'Read the notes from this scan':'Read the notes from this PDF'}</b><span>${sc?'Replaces the notes above.':'Unlocks bar-by-bar feedback and the synth.'} ${scan?'This PDF is a picture, so it’s':'It’s'} read on Ring Theory’s server, about 20 seconds a page. Expect some wrong notes.</span></button>`;
 }
 async function convToken(){
   if(!CLOUD.client||!CLOUD.user)return null;
@@ -1128,8 +1297,8 @@ async function startConvert(s){
 }
 function convertSheet(s){
   const st=CONV.state[s.id]||{text:'Working on it',p:0};
-  openSheet(`<h2>Converting your PDF</h2><p class="sg-busy-text" id="cvText">${sgEsc(st.text)}…</p><div class="holdbar big"><i id="cvBar" style="width:${Math.round((st.p||0)*100)}%"></i></div>
-    <p class="sg-note">Ring Theory’s server is reading your chart. An exported PDF takes a second; a scan goes to Audiveris, an open-source sheet music reader, at about 20 seconds a page. You can close this: it keeps going and the MusicXML is added to the song when it’s done.</p>
+  openSheet(`<h2>Reading your PDF</h2><p class="sg-busy-text" id="cvText">${sgEsc(st.text)}…</p><div class="holdbar big"><i id="cvBar" style="width:${Math.round((st.p||0)*100)}%"></i></div>
+    <p class="sg-note">Audiveris, an open-source sheet music reader, is reading your chart on Ring Theory’s server. It takes about 20 seconds a page. You can close this: it keeps going and the notes are added to the song when it’s done.</p>
     <button class="btn btn-ghost btn-block" type="button" data-close>Hide</button>`);
 }
 function convUpdate(id,text,p){
@@ -1152,8 +1321,7 @@ async function pollConvert(id,quiet){
       else if(st.state==='done'){
         convUpdate(id,'Adding the MusicXML to your song',1);
         const buf=await (await convFetch(`/jobs/${s.convertJob.id}/result`)).arrayBuffer();
-        // read straight from an exported PDF it's plain MusicXML; Audiveris sends zipped .mxl
-        const name=s.convertJob.name.replace(/\.pdf$/i,'')+(st.engine==='vector'?' (converted).musicxml':' (converted).mxl');
+        const name=s.convertJob.name.replace(/\.pdf$/i,'')+' (converted).mxl';
         s.convertJob=null;
         await importInto(s,{sheet:{name,arrayBuffer:async()=>buf},tracks:[]},()=>{});
         stop();CONV.state[id]=null;
@@ -1185,18 +1353,44 @@ function afterImportCheck(s){
   if(!(s.xml&&scoreIssues(s,['bad','warn']).length))return false;
   setTimeout(()=>issuesSheet(s,true),250);return true;
 }
+/* places where the page and the part's own track disagree */
+function spotTrack(s){const r=refTrack(s);return r&&r.align&&r.align.ok&&r.spots&&r.spots.length&&s.xml&&String(r.align.key).startsWith(s.xml.fileId+'|')?r:null;}
+function spotsBlock(s){
+  const sc=s.xml&&s.xml.score,r=sc&&spotTrack(s);if(!r)return '';
+  const scan=sc.read==='scan',n=r.spots.length,open=r.spots.filter(x=>!x.mine).length;
+  if(!scan&&!open)return `<button class="linkish" type="button" id="sgSpots">${n} note${n>1?'s':''} where the page and your track differ</button>`;
+  return `<button class="sg-warnbtn" type="button" id="sgSpots"><b>${scan?`${n} note${n>1?'s':''} fixed from your track`:`${open} note${open>1?'s':''} to check`}</b><span>${scan?'The scan read them differently from what your track sings.':'The page says one thing and your track sings another.'} Tap to choose.</span></button>`;
+}
+function spotsSheet(s){
+  const r=spotTrack(s);if(!r)return;const list=r.spots.slice(0,40);
+  const draw=()=>openSheet(`<h2>${s.xml.score.read==='scan'?'Notes fixed from your track':'Page or track?'}</h2><p>Here your predominant track clearly sings a different note from the sheet music. Pick the one to practise.</p>
+    <ul class="sg-spots sg-diffs">${list.map((x,i)=>`<li class="sg-spot"><div style="min-width:0"><b>Bar ${sgEsc(x.num)}${x.ly?` · “${sgEsc(x.ly.replace(/-$/,''))}”`:''}</b></div>
+      <button class="icon-btn" type="button" data-hear="${i}" aria-label="Hear bar ${sgEsc(x.num)} on the track">${ico('play')}</button>
+      <div class="seg-ctl"><button type="button" data-pick="${i},page" aria-pressed="${x.pick==='page'}">Page: ${x.add||x.page==null?'no change':noteFull({m:x.page,nm:x.nm})}</button><button type="button" data-pick="${i},track" aria-pressed="${x.pick==='track'}">Track: ${noteFull({m:x.sung})}</button></div></li>`).join('')}</ul>
+    <button class="btn btn-primary btn-block" type="button" data-close>Done</button>`,b=>{
+    $$('[data-pick]',b).forEach(k=>k.onclick=async()=>{const [i,v]=k.dataset.pick.split(','),x=list[+i];x.pick=v;x.mine=true;(s.picks=s.picks||{})[x.at]=v;
+      $$(`[data-pick^="${i},"]`,b).forEach(y=>y.setAttribute('aria-pressed',y===k));await songPut(s);if(SG.cur===s&&TAB==='songs')renderSongPage(s);});
+    $$('[data-hear]',b).forEach(k=>k.onclick=()=>hearSpot(s,r,list[+k.dataset.hear]));
+  });
+  songPreviewStop();draw();
+}
+async function hearSpot(s,t,x){
+  songPreviewStop();const a=new Audio(),pv=SG.preview={id:'spot',a,url:null};
+  try{const f=await fileGet(t.fileId);if(SG.preview!==pv)return;pv.url=URL.createObjectURL(new Blob([f.data],{type:f.type}));a.src=pv.url;
+    a.ontimeupdate=()=>{if(a.currentTime>x.t1+1&&SG.preview===pv)songPreviewStop();};a.onloadedmetadata=()=>{a.currentTime=Math.max(0,x.t0-1.5);};await a.play();}catch(e){if(SG.preview===pv)songPreviewStop();}
+}
 function issuesSheet(s,fresh){
-  const iss=scoreIssues(s),bad=iss.some(x=>x.lv==='bad'),hasOther=s.pdf||s.tracks.some(t=>t.kind==='pred');
-  openSheet(`<h2>${bad?'This MusicXML has problems':fresh?'A few things about this MusicXML':'About this MusicXML'}</h2>
+  const iss=scoreIssues(s),bad=iss.some(x=>x.lv==='bad'),hasOther=s.pdf||s.tracks.some(t=>t.kind==='pred'),page=s.xml.score.read==='page',w=page?'chart':'MusicXML';
+  openSheet(`<h2>${bad?`This ${w} has problems`:fresh?`A few things about this ${w}`:`About this ${w}`}</h2>
     ${bad?'<p>It looks like the conversion went wrong somewhere, so bar-by-bar feedback won’t be reliable with this file.</p>':''}
     <ul class="sg-issues">${iss.map(x=>`<li class="${x.lv}">${sgEsc(x.text)}</li>`).join('')}</ul>
     ${bad&&hasOther?'<p class="sg-note">Without it, you can still sing with your PDF and learning tracks: your notes come from your predominant track, phrase by phrase.</p>':''}
-    <button class="btn ${bad?'btn-primary':'btn-ghost'} btn-block" type="button" id="isRemove">${ico('trash')}Remove the MusicXML</button>
-    <button class="btn ${bad?'btn-ghost':'btn-primary'} btn-block" type="button" data-close>Keep it</button>`,b=>{$('#isRemove',b).onclick=()=>removeSheet(s,'xml',true);});
+    ${page&&!bad?'':`<button class="btn ${bad?'btn-primary':'btn-ghost'} btn-block" type="button" id="isRemove">${ico('trash')}Remove ${page?'these notes':'the MusicXML'}</button>`}
+    <button class="btn ${bad?'btn-ghost':'btn-primary'} btn-block" type="button" data-close>${page&&!bad?'Got it':'Keep it'}</button>`,b=>{const r=$('#isRemove',b);if(r)r.onclick=()=>removeSheet(s,'xml',true);});
 }
 function removeSheet(s,kind,now){
   const go=async()=>{
-    if(kind==='xml'&&s.xml){await fileDel(s.xml.fileId).catch(()=>{});s.xml=null;s.line=null;s.tracks.forEach(t=>t.align=null);if(s.prefs&&s.prefs.src==='synth')s.prefs.src=null;}
+    if(s.xml&&(kind==='xml'||(s.xml.score&&s.xml.score.read==='page'))){await fileDel(s.xml.fileId).catch(()=>{});s.xml=null;s.line=null;s.picks=null;s.tracks.forEach(t=>{t.align=null;t.spots=null;});if(s.prefs&&s.prefs.src==='synth')s.prefs.src=null;}
     if(kind==='pdf'&&s.pdf){await fileDel(s.pdf.fileId).catch(()=>{});s.pdf=null;}
     await songPut(s);closeSheet();renderSongs();
   };
@@ -1280,15 +1474,45 @@ async function songPreview(s,id){
 function songPreviewStop(){const p=SG.preview;if(!p)return;SG.preview=null;try{p.a.pause();p.a.removeAttribute('src');p.a.load();}catch(e){}if(p.url)URL.revokeObjectURL(p.url);}
 
 /* ---------- PDF sheet music (pdf.js, loaded on demand) ---------- */
-const PDFJS_V='4.4.168';
+const PDFJS_V='6.5.438';
 function pdfLib(){
   if(!SG.pdfP){
-    if(!Promise.withResolvers)Promise.withResolvers=function(){let resolve,reject;const promise=new this((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
-    const base=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_V}/`;
+    const base=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_V}/legacy/build/`;
     SG.pdfP=import(base+'pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';return m;});
     SG.pdfP.catch(()=>{SG.pdfP=null;});
   }
   return SG.pdfP;
+}
+const pdfOpts=()=>{const b=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_V}/`;return {isEvalSupported:false,cMapUrl:b+'cmaps/',cMapPacked:true,standardFontDataUrl:b+'standard_fonts/',wasmUrl:b+'wasm/'};};
+async function openPdf(fileId){
+  const f=await fileGet(fileId);if(!f)throw sgErr('The PDF is missing from this song. Add it again.');
+  const lib=await pdfLib();return lib.getDocument(Object.assign({data:new Uint8Array(f.data.slice(0))},pdfOpts())).promise;
+}
+/* A PDF exported from notation software holds every note, stem and rest as a drawing instruction, so its music can be read
+   exactly, right here on the device (public/reader). A scan holds only a picture: that returns {kind:'scan'}. */
+const READER_V=1;
+async function readPdfNotes(buf){
+  const [lib,rd]=await Promise.all([pdfLib(),import('./reader/index.js')]);
+  let r;try{r=await rd.readVectorPdf(lib,new Uint8Array(buf.slice(0)),{options:pdfOpts()});}catch(e){console.error(e);return {kind:'unread'};}
+  if(!r.ok)return {kind:r.reason==='no-vector-music'?'scan':'unread'};
+  let score;try{score=parseMusicXML(r.xml);}catch(e){console.error(e);return {kind:'unread'};}
+  // too many bars that don't add up means this chart's fonts or layout beat the reader
+  if(new Set(r.doubts.map(d=>d[0])).size>r.bars*.3)return {kind:'unread'};
+  return {kind:'notes',xml:r.xml,score};
+}
+/* put the notes read from the song's PDF in place of whatever a converter made of it; a MusicXML file the singer added stays */
+async function useOwnPdf(song,buf,force){
+  if(!song.pdf)return false;
+  const r=await readPdfNotes(buf);song.pdf.kind=r.kind;song.pdf.rv=READER_V;
+  const cur=song.xml&&song.xml.score;if(r.kind!=='notes'||(!force&&cur&&cur.read==='file'))return false;
+  await setScore(song,{name:song.pdf.name.replace(/\.pdf$/i,'')+' (read from the PDF).musicxml',data:new TextEncoder().encode(r.xml).buffer,score:r.score});
+  return true;
+}
+async function setScore(song,{name,data,score}){
+  const old=song.xml&&song.xml.fileId,id=sgUid();
+  await filePut({id,name,type:'application/vnd.recordare.musicxml',data});
+  song.xml={fileId:id,name,score,suggest:null};song.line=null;song.picks=null;song.tracks.forEach(t=>{t.align=null;t.spots=null;});
+  await fileDel(old);
 }
 async function renderPdf(host,fileId,zoom=1){
   const tok=host.dataset.tok=String((+host.dataset.tok||0)+1);
@@ -1296,9 +1520,7 @@ async function renderPdf(host,fileId,zoom=1){
   let f;
   try{
     f=await fileGet(fileId);
-    const lib=await pdfLib();
-    const base=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_V}/`;
-    const doc=await lib.getDocument({data:new Uint8Array(f.data.slice(0)),isEvalSupported:false,cMapUrl:base+'cmaps/',cMapPacked:true,standardFontDataUrl:base+'standard_fonts/'}).promise;
+    const doc=await openPdf(fileId);
     if(host.dataset.tok!==tok)return;
     host.innerHTML='';
     const W=Math.max(260,host.clientWidth||340),dpr=Math.min(2.5,window.devicePixelRatio||1);
@@ -1401,8 +1623,8 @@ async function startSongRun(id,opt={}){
   let T,dur;
   if(plan.mode==='synth'){T=scoreOnSynth(sc,li);dur=sc.dur+.6;T.snapped=true;}
   else if(plan.target==='score'){
-    const tm=plan.timing,own=featuredLine(song,tm),key=`${song.xml.fileId}|${SONG_PARSE_V}|${li}|${own}|${tm.ct.chan}`;
-    if(!tm.align||tm.align.key!==key){status('Lining up the sheet music with the track',1);await new Promise(r=>setTimeout(r,40));if(sp.dead)return;tm.align=Object.assign(alignScoreTrack(sc,li,tm.ct,own),{key});await songPut(song);}
+    const tm=plan.timing,own=featuredLine(song,tm);
+    await ensureAlign(song,tm,status);if(sp.dead)return;
     if(!tm.align.ok&&!opt.force){
       const ref=refTrack(song),btns=[];
       btns.push(['synth','Sing with the synth instead','btn-primary']);
@@ -1412,7 +1634,7 @@ async function startSongRun(id,opt={}){
       if(v==='back')return closeStage();
       if(v==='synth'){song.prefs=song.prefs||{};song.prefs.src='synth';await songPut(song);return startSongRun(id,{loop:opt.loop});}
     }
-    T=scoreOnTrack(sc,li,tm.align,tm.ct,own);dur=plan.tr.dur;
+    T=scoreOnTrack(sc,li,tm.align,tm.ct,own,song.picks||{});dur=plan.tr.dur;
   }else{
     const notes=contourNotes(plan.ref.ct);T={notes,secs:phrasesOf(notes),others:null,ref:plan.ref.ct,snapped:true};dur=plan.tr.dur;
   }
@@ -1444,7 +1666,9 @@ function buildRunUI(sp){
   const cur=Math.round(sp.rate*100);
   body.scrollTop=0;
   body.innerHTML=`<div class="sp">
-    <div class="sp-roll"><canvas id="spRoll" role="img" aria-label="Your part as a line of notes, with your voice traced on top"></canvas><div class="sp-count" id="spCount" hidden></div><div class="sp-pill" id="spPill" hidden></div></div>
+    <div class="sp-stage"><div class="sp-lane" id="spLane"><b class="sp-letter" id="spLetter" hidden></b></div>
+    ${pageReady(sp)?'<div class="sp-page" id="spPage"><canvas id="spPageCv" role="img" aria-label="Your sheet music, moving with the song"></canvas></div>':''}
+    <div class="sp-roll"><canvas id="spRoll" role="img" aria-label="Your part as a line of notes, with your voice traced on top"></canvas><div class="sp-count" id="spCount" hidden></div><div class="sp-pill" id="spPill" hidden></div></div></div>
     <div class="sp-now"><span class="sp-where" id="spWhere"></span><span class="sp-pitch" id="spPitch" aria-live="off">—</span></div>
     <div class="miclevel" title="Microphone level">${ico('mic')}<div class="miclevel-bar"><i id="micLvl"></i></div></div>
     <div class="sp-ctl">
@@ -1461,7 +1685,8 @@ function buildRunUI(sp){
     ${sp.song.pdf?`<details class="sp-sheet" id="spSheet"><summary>${ico('note')}Sheet music</summary><div class="pdf-host" id="spPdf"></div></details>`:''}
   </div>`;
   sp.roll=makeRoll(sp);
-  sp.onResize=()=>sp.roll.resize();window.addEventListener('resize',sp.onResize);
+  sp.page=pageReady(sp)?makePage(sp):null;
+  sp.onResize=()=>{sp.roll.resize();sp.page&&sp.page.resize();};window.addEventListener('resize',sp.onResize);
   $('#spPlay').onclick=()=>{if(sp.playing||sp.starting)spPause(sp);else spStart(sp);};
   $('#spRestart').onclick=()=>{const was=sp.playing||sp.starting;spPause(sp);sp.pos=sp.loop?sp.loop.pre:0;sp.trace=[];if(was)spStart(sp);else spHint(sp);};
   $('#spLoop').onclick=()=>{
@@ -1481,7 +1706,7 @@ function buildRunUI(sp){
 function spHint(sp){
   const h=$('#spHint');if(!h)return;
   const hp='Headphones on, so the mic hears you and not the track.';
-  if(sp.playing)h.textContent=sp.loop?`Looping ${loopName(sp)}. Each pass gets a score.`:'Sing your part. Green dots are in tune, gold is close, red is off.';
+  if(sp.playing)h.textContent=sp.loop?`Looping ${loopName(sp)}. Each pass gets a score.`:'Sing your part. The letter is the note you’re singing: green is dead on, yellow is close, red is off.';
   else if(sp.loop)h.textContent=`Loop is set to ${loopName(sp)}. Tap play to start. ${hp}`;
   else h.textContent=sp.frames.length?'Paused. Tap play to carry on, or Loop to repeat the spot you’re on.':`Tap play and sing your ${partWord(sp.song).toLowerCase()} part. ${hp}`;
 }
@@ -1542,6 +1767,7 @@ function spTick(sp){
       if(f.m!=null){const k=noteIdxAt(sp.T.notes,t-sp.lag),n=sp.T.notes[k];if(n&&n.t0<=t-sp.lag){let st=sp.ns.get(k);if(!st)sp.ns.set(k,st=[]);st.push(foldCents((f.m-n.m)*100));}}
       if(!sp.fin&&sp.frames.length>40){sp.fin=true;const b=$('#spFinish');if(b)b.disabled=false;}
     }
+    spHear(sp,p,t,now);
     if(now-(sp.liveT||0)>140){sp.liveT=now;spLive(sp,p,t);}
   }
   if(sp.playing){
@@ -1549,7 +1775,7 @@ function spTick(sp){
     else if(!sp.loop&&t>=sp.dur-.05)spEnd(sp);
   }
   if(sp.ended||sp.dead)return;
-  sp.roll.draw(t);
+  sp.roll.draw(t);if(sp.page)sp.page.draw(t);spLetter(sp,now);
   const pr=$('#prog');if(pr)pr.style.width=(clamp01(t/sp.dur)*100)+'%';
   const si=secAt(sp,Math.max(0,t-(sp.playing?sp.lag:0)));
   if(si!==sp.lastSec){sp.lastSec=si;const w=$('#spWhere');if(w)w.textContent=secName(sp,si);}
@@ -1559,8 +1785,8 @@ function spLive(sp,p,t){
   if(!p||!p.voiced){el2.textContent=sp.playing?'…':'Sing to check your pitch';el2.className='sp-pitch';return;}
   const ns=sp.T.notes,tt=sp.playing?t-sp.lag:t,k=noteIdxAt(ns,tt),n=ns[k]&&(ns[k].t0<=tt+(sp.playing?0:60))?ns[k]:null;
   if(!n){el2.textContent=noteName(p.midi);el2.className='sp-pitch';return;}
-  const e=foldCents((p.midi-n.m)*100),a=Math.abs(e);
-  el2.textContent=a<=30?`${noteName(n.m)} · in tune`:a<=100?`${noteName(n.m)} · ${Math.round(a)}¢ ${e<0?'flat':'sharp'}`:`Aim for ${noteName(n.m)}`;
+  const e=foldCents((p.midi-n.m)*100),a=Math.abs(e),nn=noteFull(n);
+  el2.textContent=a<=30?`${nn} · in tune`:a<=100?`${nn} · ${Math.round(a)}¢ ${e<0?'flat':'sharp'}`:`Aim for ${nn}`;
   el2.className='sp-pitch '+(a<=30?'good':a<=70?'ok':'bad');
 }
 function spPassEnd(sp){
@@ -1580,6 +1806,116 @@ function spEnd(sp){
   if(sp.ended||sp.dead)return;
   spPause(sp);sp.ended=true;cancelAnimationFrame(sp.raf);
   spResults(sp);
+}
+
+/* ---------- the note you're singing, above the staff ---------- */
+/* bright green when you're on it, through yellow, to red a semitone away */
+function tuneColor(cents){
+  const a=Math.abs(cents),h=a<=12?128:a<=45?128-(a-12)/33*72:a<=100?56-(a-45)/55*56:0;
+  return {bg:`hsl(${Math.round(h)} ${h<30?88:92}% ${h<30?60:h<80?54:50}%)`,fg:'#101a30'};
+}
+const LETTERS={f:['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],s:['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B']};
+/* spelled like the page: the target note as it's written there, anything else by the key */
+function letterOf(midi,n,fif){const r=Math.round(midi);return n&&n.nm&&mod(r-n.m,12)===0?n.nm:LETTERS[fif>0?'s':'f'][mod(r,12)];}
+function noteFull(n){if(!n.nm)return noteName(n.m);const o=Math.floor(n.m/12)-1+(n.nm==='C♭'?1:n.nm==='B♯'?-1:0);return n.nm+o;}
+function targetAt(sp,t){ // the note you should be on; just before an entrance, the one that's coming
+  const ns=sp.T.notes,tt=sp.playing?t-sp.lag:t,k=noteIdxAt(ns,tt),n=ns[k];
+  return n&&n.t0<=tt+(sp.playing?.15:60)?n:null;
+}
+function spHear(sp,p,t,now){
+  const H=sp.hear||(sp.hear=[]);
+  if(!p||!p.voiced){if(H.length&&now-H[H.length-1].now>180)H.length=0;return;}
+  const l=H[H.length-1];if(l&&Math.abs(foldCents((p.midi-l.m)*100))>150)H.length=0;
+  H.push({m:p.midi,now});while(H.length>3)H.shift();
+  const m=median(H.map(x=>x.m)),n=targetAt(sp,t),sc=sp.song.xml&&sp.song.xml.score,u=n&&sc&&sc.meas[n.sec];
+  sp.let={txt:letterOf(m,n,u?u.fif:0),col:n?tuneColor(foldCents((m-n.m)*100)):null,now};
+}
+function spLetter(sp,now){
+  const b=$('#spLetter'),lane=$('#spLane');if(!b||!lane)return;
+  const L=sp.let,on=L&&now-L.now<220;
+  if(!on){if(!b.hidden)b.hidden=true;return;}
+  if(b.hidden)b.hidden=false;
+  if(b.textContent!==L.txt)b.textContent=L.txt;
+  const bg=L.col?L.col.bg:'';if(b.dataset.bg!==bg){b.dataset.bg=bg;b.style.background=bg;b.style.color=L.col?L.col.fg:'';}
+  const w=lane.clientWidth,x=Math.max(30,Math.min(w-30,sp.page&&sp.page.ok?sp.page.x:w*.3));
+  b.style.transform=`translateX(${x.toFixed(1)}px) translateX(-50%)`;
+}
+
+/* ---------- your own sheet music, moving with the song ---------- */
+/* The reader saves where every bar and note sits on the PDF's pages. The staves are cut out of the page line by line and laid
+   end to end in the order they're sung (repeats included), so there are no page turns and no jumps. */
+function pageReady(sp){const sc=sp.song.xml&&sp.song.xml.score;return !!(sp.song.pdf&&sc&&sc.layout&&sp.plan.target==='score'&&sp.T.timeAt);}
+function makePage(sp){
+  const wrap=$('#spPage'),cv=$('#spPageCv'),ctx=cv.getContext('2d'),sc=sp.song.xml.score,L=sc.layout,M=sc.meas,T=sp.T;
+  const sp0=median(L.systems.map(x=>x.sp)),up=10*sp0,down=7*sp0,tall=Math.max(...L.systems.map(x=>x.st[x.st.length-1][1]-x.st[0][0])),H=up+tall+down;
+  const part=PART_LABELS.indexOf(sc.lines[sp.line].label);
+  // stretches of consecutive bars on one line of the page, end to end
+  const segs=[],segOf=[];let X=0,cur=null;
+  M.forEach((m,u)=>{
+    const b=L.bars[m.k];if(!b){segOf.push(null);return;}
+    const S_=L.systems[b.s],first=u===0||!cur||M[u-1].k!==m.k-1||cur.s!==b.s;
+    if(first){if(cur)X+=cur.x1-cur.x0+3*sp0;const start=!L.bars[m.k-1]||L.bars[m.k-1].s!==b.s;cur={s:b.s,X,x0:start?S_.x0-2*sp0:b.x[0]-sp0*.4,x1:b.x[1]+sp0*.4,u0:u};segs.push(cur);}
+    cur.x1=b.x[1]+sp0*.4;segOf.push(cur);
+  });
+  const total=cur?cur.X+cur.x1-cur.x0:0;
+  // where the singing is on the strip at any moment, and every notehead of your part
+  const K=[],heads=[],byAt=new Map();T.notes.forEach((n,i)=>{if(n.q!=null)byAt.set(n.sec+'|'+Math.round(n.q*12),i);});
+  let lastIx=-1;
+  M.forEach((m,u)=>{
+    const b=L.bars[m.k],g=segOf[u];if(!b||!g)return;
+    const len=m.q1-m.q0;
+    (b.a.length?b.a:[[0,(b.x[0]+b.x[1])/2]]).forEach(([q,x])=>{if(q>len)return;const t=T.timeAt(u,q),l=K[K.length-1];if(!l||t>l[0]+.001)K.push([t,g.X+x-g.x0]);});
+    ((part>=0&&b.n[part])||[]).forEach(([q,x,y])=>{const i=byAt.get(u+'|'+Math.round(q*12));if(i!=null)lastIx=i;heads.push({g,i:lastIx,X:g.X+x-g.x0,x,y});});
+  });
+  const doubt=new Set((sc.doubts||[]).filter(d=>part<0||d[1]===part).map(d=>d[0]));
+  const at=t=>interpK(K,Math.max(K[0][0],Math.min(K[K.length-1][0],t)),0,1);
+  const view=t=>{let a=0;for(let i=-8;i<=8;i++)a+=at(t+i*.14);return a/17;}; // glide instead of jerking from note to note
+  let R=null,z=1,docP=null,dead=false;const cache=new Map(),pages=new Map(),me={ok:false,x:0};
+  const size=()=>{
+    const w=wrap.clientWidth,d=Math.min(2.5,window.devicePixelRatio||1),room=Math.max(170,Math.min(360,window.innerHeight*.3));
+    const nz=Math.min(room/H,Math.max(1.05,w/330));if(nz!==z)cache.clear();z=nz;
+    cv.style.height=Math.round(H*z)+'px';cv.width=Math.max(1,Math.round(w*d));cv.height=Math.max(1,Math.round(H*z*d));R={w,h:H*z,d};
+  };
+  const getPage=p=>{if(!pages.has(p))pages.set(p,(docP=docP||openPdf(sp.song.pdf.fileId)).then(doc=>doc.getPage(p+1)));return pages.get(p);};
+  const pic=si=>{ // one line of the page as a picture
+    let c=cache.get(si);if(c){cache.delete(si);cache.set(si,c);return c;}
+    const S_=L.systems[si],x0=S_.x0-3*sp0,w=S_.x1-x0+3*sp0,y0=S_.st[0][0]-up,k=z*R.d;
+    c={cv:document.createElement('canvas'),x0,w,done:false};cache.set(si,c);
+    c.cv.width=Math.ceil(w*k);c.cv.height=Math.ceil(H*k);
+    getPage(S_.p).then(pg=>{const vp=pg.getViewport({scale:k,offsetX:-x0*k,offsetY:-y0*k});return pg.render({canvas:c.cv,canvasContext:c.cv.getContext('2d'),viewport:vp}).promise;})
+      .then(()=>{c.done=true;me.ok=true;}).catch(e=>{if(dead)return;console.error(e);dead=true;me.ok=false;wrap.hidden=true;sp.roll.resize();});
+    if(cache.size>5)cache.delete(cache.keys().next().value);
+    return c;
+  };
+  const headColor=i=>{const n=T.notes[i],st=sp.ns.get(i);return n&&st&&st.length>=3?tuneColor(median(st)).bg:null;};
+  return Object.assign(me,{
+    resize(){R=null;},
+    draw(t){
+      if(dead||!K.length||!wrap.clientWidth)return;if(!R||R.w!==wrap.clientWidth)size();
+      const {w,h,d}=R,tt=sp.playing?t-sp.lag:t,c=at(t),lead=Math.min(w*.38,260);
+      const off=Math.max(-8/z,Math.min(Math.max(0,total-w/z+8/z),view(t)-lead/z));me.x=(c-off)*z;
+      ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+      const X_=x=>(x-off)*z,oy=g=>L.systems[g.s].st[0][0]-up;let next=null;
+      for(const g of segs){
+        const a=X_(g.X),b=X_(g.X+g.x1-g.x0);if(b<0)continue;if(a>w){if(!next)next=g;continue;}
+        const p=pic(g.s);if(!p.done)continue;const k=z*d;
+        ctx.drawImage(p.cv,(g.x0-p.x0)*k,0,(g.x1-g.x0)*k,H*k,a,0,b-a,h);
+      }
+      if(next)pic(next.s);
+      ctx.globalCompositeOperation='multiply';
+      if(sp.loop){const a=X_(at(sp.loop.t0)),b=X_(at(sp.loop.t1-.01));ctx.fillStyle='#fbeec4';ctx.fillRect(a-8,0,b-a+16,h);}
+      if(doubt.size)M.forEach((m,u)=>{const g=segOf[u],b=L.bars[m.k];if(!g||!doubt.has(m.k))return;const a=X_(g.X+b.x[0]-g.x0),e=X_(g.X+b.x[1]-g.x0);if(e<0||a>w)return;ctx.fillStyle='#ffe3b0';ctx.fillRect(a,0,e-a,h);});
+      const r=sp0*z;
+      for(const o of heads){
+        const x=X_(o.X);if(x<-20||x>w+20)continue;const n=T.notes[o.i];if(!n)continue;
+        const y=(o.y-oy(o.g))*z,live=n.t0<=tt&&n.t1>tt,col=n.t0<=tt?headColor(o.i):null;
+        ctx.beginPath();ctx.ellipse(x,y,r*1.15,r*.95,0,0,6.2832);ctx.fillStyle=col||(live?'#9db8ff':'#dfe8ff');ctx.fill();
+        if(live){ctx.lineWidth=2;ctx.strokeStyle=col||'#3560e0';ctx.stroke();}
+      }
+      ctx.globalCompositeOperation='source-over';
+      ctx.strokeStyle='#d8334a';ctx.globalAlpha=.75;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(me.x,0);ctx.lineTo(me.x,h);ctx.stroke();ctx.globalAlpha=1;
+    }
+  });
 }
 
 /* ---------- the scrolling line of notes ---------- */

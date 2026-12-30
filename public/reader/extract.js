@@ -1,12 +1,10 @@
-/* Vector PDF → drawing primitives, using pdf.js (via unpdf, which also runs in Cloudflare Workers).
+/* Vector PDF → drawing primitives, using pdf.js (passed in: the app loads it from a CDN, the tests from npm).
    Every page becomes { w, h, glyphs, segs, curves, words } in points, y pointing down:
    - glyphs: music-font characters with their outline box, origin and a few shape measurements
    - segs:   straight strokes and thin filled boxes, as centre lines with a thickness (staff lines, stems, beams…)
    - curves: paths with curves that aren't thin boxes (ties, slurs, brackets)
    - words:  text from ordinary fonts (lyrics, title, credits)
    No rendering and no image recognition: the PDF already says where every symbol is. */
-import { getDocumentProxy, getResolvedPDFJS } from 'unpdf';
-
 // Fonts that hold music symbols. Subset fonts often lose their Unicode map, so a font is also
 // treated as music when its glyphs map to nothing or to the private-use area (where SMuFL lives).
 // handwritten-style *letter* fonts that come with some music fonts (lyrics, tuplet numbers). They often have no
@@ -20,9 +18,10 @@ const m6 = a => [a[0], a[1], a[2], a[3], a[4], a[5]];
 
 // maxPages: read no further. A first page with no music symbols means a scan: stop there rather than walk
 // (and decode the images of) every page.
-export async function extractPdf(bytes, { maxPages = 40 } = {}) {
-	const { OPS } = await getResolvedPDFJS();
-	const pdf = await getDocumentProxy(bytes, { disableFontFace: true, fontExtraProperties: true, isEvalSupported: false });
+export async function extractPdf(pdfjs, bytes, { maxPages = 40, options = {} } = {}) {
+	const { OPS } = pdfjs;
+	const task = pdfjs.getDocument({ ...options, data: bytes, disableFontFace: true, fontExtraProperties: true, isEvalSupported: false });
+	const pdf = await task.promise;
 	const pages = [];
 	try {
 		for (let n = 1; n <= Math.min(pdf.numPages, maxPages); n++) {
@@ -32,7 +31,7 @@ export async function extractPdf(bytes, { maxPages = 40 } = {}) {
 			if (n === 1 && pages[0].glyphs.length < 10) break;
 		}
 	} finally {
-		await (pdf.loadingTask ? pdf.loadingTask.destroy() : pdf.cleanup?.());
+		await task.destroy();
 	}
 	return pages;
 }

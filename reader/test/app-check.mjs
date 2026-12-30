@@ -3,13 +3,14 @@
    start, end and pitch per part, and the lyrics where the source has them.
    node test/app-check.mjs            (all test PDFs)
    node test/app-check.mjs out.musicxml truth.musicxml ...   (pairs of files) */
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-const src = (await readFile(new URL('../../../public/songs.js', import.meta.url), 'utf8')).split('\n').slice(0, 310).join('\n');
+const src = (await readFile(new URL('../../public/songs.js', import.meta.url), 'utf8')).split('async function inflateRaw')[0];
 const ctx = vm.createContext({ console });
 vm.runInContext(src + '\nthis.parseMusicXML = parseMusicXML;', ctx);
 import { readdir } from 'node:fs/promises';
-import { readVectorPdf } from '../index.js';
+import { readVectorPdf } from '../../public/reader/index.js';
 let args = process.argv.slice(2);
 if (!args.length) {
   const dir = new URL('./', import.meta.url), files = await readdir(dir);
@@ -17,7 +18,7 @@ if (!args.length) {
   const { writeFile, mkdir } = await import('node:fs/promises');
   await mkdir(new URL('./out/', dir), { recursive: true });
   for (const f of files.filter(f => f.endsWith('.pdf') && truthOf(f))) {
-    const r = await readVectorPdf(new Uint8Array(await readFile(new URL(f, dir))));
+    const r = await readVectorPdf(pdfjs, new Uint8Array(await readFile(new URL(f, dir))));
     const out = new URL('./out/' + f.replace(/\.pdf$/, '.musicxml'), dir);
     await writeFile(out, r.xml || '');
     args.push(out.pathname, new URL(truthOf(f), dir).pathname);

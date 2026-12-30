@@ -2,10 +2,11 @@
    With no arguments, runs every test/*.pdf that has a matching .musicxml next to it.
    Notes are matched by bar and position in the bar, so one mistake doesn't shift everything after it.
    Truth files may hold the four singers as four parts, or as two parts with two voices each (tenor/lead, bari/bass). */
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readVectorPdf } from '../index.js';
+import { readVectorPdf } from '../../public/reader/index.js';
 import { lines } from './lines.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -46,7 +47,7 @@ let failed = false;
 for (let i = 0; i < pairs.length; i += 2) {
 	const [pdf, truthFile] = [pairs[i], pairs[i + 1]];
 	const t0 = performance.now();
-	const res = await readVectorPdf(new Uint8Array(await readFile(pdf)));
+	const res = await readVectorPdf(pdfjs, new Uint8Array(await readFile(pdf)));
 	const ms = Math.round(performance.now() - t0);
 	if (!res.ok) { console.log(`${basename(pdf)}: not read (${res.reason})`); failed = true; continue; }
 	await writeFile(join(here, 'out', basename(pdf, '.pdf') + '.musicxml'), res.xml);

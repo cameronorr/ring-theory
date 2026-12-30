@@ -12,7 +12,9 @@ export function toMusicXML(score) {
 	x.push('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">');
 	x.push('<score-partwise version="4.0">');
 	if (title) x.push(`<work><work-title>${esc(title)}</work-title></work>`);
-	x.push('<identification>' + (arranger ? `<creator type="arranger">${esc(arranger)}</creator>` : '') + '<encoding><software>Ring Theory vector reader</software></encoding></identification>');
+	// where every bar and note sits on the PDF's pages, so the app can follow along on the sheet music itself
+	const misc = `<miscellaneous><miscellaneous-field name="ring-theory-layout">${esc(JSON.stringify(score.layout || null))}</miscellaneous-field><miscellaneous-field name="ring-theory-doubts">${esc(JSON.stringify(score.doubts || []))}</miscellaneous-field></miscellaneous>`;
+	x.push('<identification>' + (arranger ? `<creator type="arranger">${esc(arranger)}</creator>` : '') + '<encoding><software>Ring Theory sheet music reader</software></encoding>' + misc + '</identification>');
 	x.push('<part-list>' + parts.map((p, i) => `<score-part id="P${i + 1}"><part-name>${p.name}</part-name></score-part>`).join('') + '</part-list>');
 	parts.forEach((p, pi) => {
 		x.push(`<part id="P${pi + 1}">`);
@@ -25,6 +27,15 @@ export function toMusicXML(score) {
 			if (mi === 0) {
 				const clef = clefs[pi] === 'clefF' ? '<clef><sign>F</sign><line>4</line></clef>' : '<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>';
 				x.push(`<attributes><divisions>${DIV}</divisions><key><fifths>${fifths}</fifths></key><time><beats>${time[0]}</beats><beat-type>${time[1]}</beat-type></time>${clef}</attributes>`);
+			}
+			const rd = (score.road && score.road[mi]) || {};
+			if (mi > 0 && score.keys && score.keys[mi] !== score.keys[mi - 1]) x.push(`<attributes><key><fifths>${score.keys[mi]}</fifths></key></attributes>`);
+			if (rd.fwd || rd.endStart) x.push('<barline location="left">' + (rd.endStart ? `<ending number="${rd.ending.join(',')}" type="start"/>` : '') + (rd.fwd ? '<repeat direction="forward"/>' : '') + '</barline>');
+			if (pi === 0) {
+				if (mi === 0 && score.swing) x.push('<direction placement="above"><direction-type><words>Swing</words></direction-type><sound><swing><first>2</first><second>1</second><swing-type>eighth</swing-type></swing></sound></direction>');
+				if (rd.tempo) x.push(`<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${rd.tempo}</per-minute></metronome></direction-type><sound tempo="${rd.tempo}"/></direction>`);
+				if (rd.segno) x.push('<direction placement="above"><direction-type><segno/></direction-type><sound segno="segno"/></direction>');
+				if (rd.coda) x.push('<direction placement="above"><direction-type><coda/></direction-type><sound coda="coda"/></direction>');
 			}
 			for (const e of m) {
 				const dur = Math.round(e.dur * DIV);
@@ -59,6 +70,13 @@ export function toMusicXML(score) {
 				n.push('</note>');
 				x.push(n.join(''));
 			}
+			if (pi === 0) {
+				if (rd.tocoda) x.push('<direction placement="above"><direction-type><words>To Coda</words></direction-type><sound tocoda="coda"/></direction>');
+				if (rd.fine) x.push('<direction placement="above"><direction-type><words>Fine</words></direction-type><sound fine="yes"/></direction>');
+				if (rd.ds) x.push('<direction placement="above"><direction-type><words>D.S.</words></direction-type><sound dalsegno="segno"/></direction>');
+				if (rd.dc) x.push('<direction placement="above"><direction-type><words>D.C.</words></direction-type><sound dacapo="yes"/></direction>');
+			}
+			if (rd.bwd || rd.endStop) x.push('<barline location="right">' + (rd.endStop ? `<ending number="${rd.ending.join(',')}" type="${rd.endStop}"/>` : '') + (rd.bwd ? '<repeat direction="backward"/>' : '') + '</barline>');
 			x.push('</measure>');
 		});
 		x.push('</part>');

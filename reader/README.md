@@ -1,24 +1,27 @@
-# Vector PDF reader
+# Sheet music reader
 
-Reads barbershop charts from **born-digital PDFs** (exported from a notation program) straight into MusicXML,
-in plain JavaScript that runs inside a Cloudflare Worker. No container, no Java, no image recognition: in such a
-PDF every notehead, stem, beam and lyric is already a drawing instruction with exact coordinates, so the reader
-only has to interpret them. Scans have no such symbols; the reader says so (`ok: false`), so they can still go to
-Audiveris.
+Reads barbershop charts from **PDFs exported from notation software** straight into MusicXML, in plain JavaScript that
+runs in the browser, on the singer's own device. No server, no sign-in, no image recognition: in such a PDF every
+notehead, stem, beam, rest and lyric is already a drawing instruction with exact coordinates, so the reader only has to
+interpret them. Scans have no such symbols; the reader says so (`ok: false`), and the app offers the Audiveris converter
+(`../converter`) for those.
+
+The reader itself is `../public/reader/` (the app imports it from there). This folder holds its command line and tests.
 
 ```js
-import { readVectorPdf } from './index.js';
-const r = await readVectorPdf(pdfBytes);   // Uint8Array
-// { ok: true, xml, issues, title, bars, notes }   or   { ok: false, reason: 'no-vector-music', issues }
+import { readVectorPdf } from './public/reader/index.js';
+const r = await readVectorPdf(pdfjs, pdfBytes);   // pdf.js 6.5.438 (legacy build), Uint8Array
+// { ok: true, xml, issues, title, bars, notes, doubts, layout }   or   { ok: false, reason: 'no-vector-music', issues }
 ```
 
-`node cli.mjs chart.pdf out.musicxml` converts one file locally. The converter Worker (`../src/index.js`) tries
-it first on every upload and falls back to Audiveris when it says no or isn't sure.
+`layout` says where every bar and note sits on the PDF's pages (the sing-along scrolls the page with it); `doubts` lists
+bars whose rhythm the reader had to guess. Both travel inside the MusicXML as `ring-theory-…` fields.
+
+`npm install`, then `node cli.mjs chart.pdf out.musicxml` converts one file locally.
 
 ## How it works
 
-1. **`extract.js`**: walks the PDF's drawing operators with pdf.js (through `unpdf`, a build made for serverless
-   and Workers) and keeps track of the transforms itself. Out come music-font glyphs with their outlines'
+1. **`extract.js`**: walks the PDF's drawing operators with pdf.js and keeps track of the transforms itself. Out come music-font glyphs with their outlines'
    boxes, straight lines with a thickness (staff lines, stems, barlines, beams, hyphens), curves (ties), and
    words of text.
 2. **`recognize.js`**: everything is measured in staff spaces, so engraving size doesn't matter.
@@ -36,8 +39,11 @@ it first on every upload and falls back to Audiveris when it says no or isn't su
      counts for both. Treble clefs sound an octave lower.
    - *Ties* join heads of the same pitch, also across system and page breaks. *Lyrics* go to the notes they
      sit under, including syllables printed without a hyphen when space is tight.
-   - The time signature isn't read; it's inferred from the most common bar length. Every bar is checked to add
-     up, and the mismatches go into `issues`.
+   - *Every bar has to add up* in every part. When one doesn't, `solveBar` looks for the smallest change to who sings
+     which head, which dots are shared and what's a triplet that makes it add up, and marks the bar when it had to guess.
+     Symbols that could be a rest or an accidental are settled by how the same outline is used elsewhere in the chart.
+   - The time signature isn't read; it's inferred from the most common bar length.
+   - *The road map*: repeats, 1st and 2nd endings, D.S., D.C., To Coda, Coda, Fine, key changes, tempo and swing.
 3. **`musicxml.js`**: four parts (Tenor, Lead, Baritone, Bass), sounding pitches, tenor and lead on treble-8vb.
 
 ## Tested on
@@ -62,10 +68,16 @@ out, ties at system breaks and others) were fixed afterwards, so the 100% is no 
 Speed: 50–300 ms for a 1–2 page chart in Node; 120–180 ms per chart in `wrangler dev` (workerd). The bundle
 is ~600 KB gzipped.
 
-`npm test` re-checks the fixtures in `test/`: the note-level score (`test/score.mjs`), then the app-level
+The speed and the tables in this section are from the reader's first version (December 3). `npm test` re-checks the fixtures in `test/`: the note-level score (`test/score.mjs`), then the app-level
 comparison (`test/app-check.mjs`).
 
-### Real charts (barbershoptags.com)
+### Two full chorus charts with learning tracks (December 30)
+
+Not committed (they're the arrangers' work). 57 and 69 bars, exported from Finale. Every bar of all four parts adds up,
+every page was checked by eye against the reading, and the lead learning tracks agree with every note but one (where the
+printed chart leaves out a natural).
+
+### Real charts (barbershoptags.com, December 3 version)
 
 525 tag PDFs from barbershoptags.com, run locally (not committed: they're the arrangers' work).
 
@@ -92,7 +104,7 @@ printed, the meter of the next stretch is worked out from its bars and written i
 
 - No Finale chart on the site has MusicXML to score against, so Finale's figures are bar sums, not note accuracy.
 - A treble clef without the small 8 is still read an octave down (women's and mixed charts are written that way too).
-- Repeats, voltas, D.S./coda, key changes mid-piece, grace notes, 16th rests, cue notes,
-  C clefs, a third voice on one staff, text-only parts ("Bari: hum").
+- Grace notes, 16th rests, cue notes, C clefs, a third voice on one staff, text-only parts ("Bari: hum").
+- The tag charts above haven't been re-run with the December 30 version.
 - Time signatures are inferred, not read (e.g. 2/2 comes out as 4/4, which plays the same); a change is noticed where one is printed.
-- Tempo marks and dynamics are ignored.
+- Dynamics are ignored.
