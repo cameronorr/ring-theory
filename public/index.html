@@ -1533,6 +1533,29 @@ function checkAch(ctx={}){
   return got;
 }
 
+/* ================= the owner's feedback button ================= */
+// Only the owner ever loads feedback.js. The feedback function decides who that is, and gives this browser a key.
+const FEEDBACK={asking:false};
+function loadFeedback(){
+  if(window.feedbackButton){window.feedbackButton.show();return;}
+  if(window.caches)caches.keys().then(k=>{window.feedbackVersion=k.find(n=>n.startsWith('rt-shell'))||'';}).catch(()=>{});
+  const s=document.createElement('script');s.src='feedback.js';document.head.append(s);
+}
+async function unlockFeedback(session){
+  try{
+    const has=k=>localStorage.getItem('feedback-'+k);
+    if(FEEDBACK.asking||has('key')||has('off')||has('no')===session.user.id)return;
+    FEEDBACK.asking=true;
+    const r=await fetch(CFG.supabaseUrl+'/functions/v1/feedback/unlock',{method:'POST',headers:{Authorization:'Bearer '+session.access_token}});
+    if(r.ok){localStorage.setItem('feedback-key',(await r.json()).key);loadFeedback();}
+    else if(r.status===403)localStorage.setItem('feedback-no',session.user.id); // someone else's account: don't ask again
+  }catch(e){}finally{FEEDBACK.asking=false;}
+}
+function dropFeedback(){
+  try{localStorage.removeItem('feedback-off');if(window.feedbackButton)window.feedbackButton.hide();else localStorage.removeItem('feedback-key');}catch(e){}
+}
+try{if(localStorage.getItem('feedback-key')||location.hash.startsWith('#feedback='))loadFeedback();}catch(e){}
+
 /* ================= accounts & sync (Supabase) ================= */
 const SUPABASE_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/+esm';
 const CFG=window.RT_CONFIG||{};
@@ -1555,6 +1578,7 @@ async function initCloud(){
   CLOUD.client.auth.onAuthStateChange((event,session)=>{
     const u=session?session.user:null, prev=CLOUD.user;
     CLOUD.user=u;
+    if(event==='SIGNED_OUT')dropFeedback();else if(session)setTimeout(()=>unlockFeedback(session),0);
     if(event==='SIGNED_OUT'){setTimeout(onSignedOut,0);return;}
     if(u&&(!prev||prev.id!==u.id))setTimeout(pullAndMerge,0);
     else if(!u){setSync('local');setTimeout(rerender,0);}

@@ -18,6 +18,8 @@ XP, levels, streaks, combos, stars and achievements are shared across all of it.
 | `public/index.html` | The whole app: lessons and intros, question generators, vocal exercises and pitch detection, audio synth, game layer, sign-in and sync |
 | `public/songs.js` | The Songs tab: MusicXML parsing, learning-track analysis, score-to-track alignment, sing-along screen and scoring |
 | `public/reader/` | Reads the notes out of exported PDFs, on the device (tests and details in [`reader/`](reader/README.md)) |
+| `public/feedback.js` | The owner's feedback button, shared by all their sites. Visitors never load it |
+| `supabase/functions/feedback/` | Checks who's sending and stores the notes (deployed with JWT checking off: it does its own) |
 | `converter/` | PDF → MusicXML converter: a separate Worker running Audiveris in Cloudflare Containers |
 | `public/config.js` | Supabase project URL and publishable key (safe to ship) |
 | `public/manifest.webmanifest`, `public/icons/` | Home-screen install: name, colors, icons |
@@ -49,6 +51,28 @@ Songs and their files are stored on the device in IndexedDB (`ring-theory-songs`
 - **Your line:** the part you sing and the line in the chart are separate choices. When the chart doesn't say which line is which, the app lines each candidate up against your predominant track and suggests the best match; you can always pick another and hear each one first.
 - **Alignment:** sheet music is lined up with a track by subsequence DTW on pitch plus chroma, then each onset snaps to where the part's predominant track actually arrives on the pitch. A part-missing or full-mix track borrows the timing of the predominant track when the lengths match. Charts that don't match the track (different repeats, tags or arrangement, or a chart that only covers part of the singing) are flagged before singing.
 - **Scoring:** the singer's usual delay (audio output, mic and reaction) is estimated from each run and removed. Each note is graded in tune (within 30 cents), flat or sharp, a different note (over 70 cents), late (over 0.25 s) or missed, octave-folded so any octave counts. Bars or phrases roll up into a map, and runs of weak bars become loopable trouble spots.
+
+## Feedback button
+
+A small tab on the right edge that sends a note, the page's address and an optional picture to a private inbox. It only
+shows in browsers the owner has turned it on in.
+
+- **Turning it on here:** sign in with an account listed in `feedback.owners`.
+- **On another site:** open the button's panel, then **Other sites and devices**, and make a link. It works once, for 15 minutes.
+- **Adding a site:** add a row to `feedback.sites` with its addresses, and load the script when the browser has a key or is opening a link:
+
+  ```js
+  try {
+    if (localStorage.getItem('feedback-key') || location.hash.startsWith('#feedback=')) {
+      const s = document.createElement('script');
+      s.src = 'https://ring-theory.orrca14.workers.dev/feedback.js';
+      document.head.append(s);
+    }
+  } catch {}
+  ```
+
+- **Reading the inbox:** `select * from feedback.inbox`, then `update feedback.notes set shown_at = now() where id in (...)`.
+- **Switching a lost device off:** delete its row in `feedback.devices`.
 
 ## One-time setup in the Supabase dashboard
 

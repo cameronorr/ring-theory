@@ -39,7 +39,7 @@ self.addEventListener('fetch', event => {
   if (url.hostname.endsWith('.supabase.co')) return;
 
   const sameOrigin = url.origin === self.location.origin;
-  const isPage = req.mode === 'navigate' || (sameOrigin && /(\/|\.html|config\.js|songs\.js|reader\/\w+\.js)$/.test(url.pathname));
+  const isPage = req.mode === 'navigate' || (sameOrigin && /(\/|\.html|config\.js|songs\.js|feedback\.js|reader\/\w+\.js)$/.test(url.pathname));
 
   // The app page, its config and the songs module with its sheet music reader: network first so updates land right away, cache when offline.
   if (isPage) {
