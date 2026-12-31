@@ -397,7 +397,7 @@ function trackGuess(name){
 }
 
 /* ---- pitch line from a learning track ---- */
-const CT_HOP=0.025,TRACK_V=2,ALIGN_V=2;
+const CT_HOP=0.025,TRACK_V=2,ALIGN_V=3;
 function partFreqs(part){return part==='bass'?[55,520]:part==='bari'?[70,700]:part==='lead'?[75,820]:part==='tenor'?[95,1000]:[55,1000];}
 function decimate(x,sr){
   const D=Math.max(1,Math.round(sr/12000));if(D===1)return {y:x,fs:sr};
@@ -676,6 +676,8 @@ function refineLine(score,ownIx,ct,al){
   }
   const nU=U.length,cN=ct.chroma?ct.chroma.length/12:0;
   let tune=0;if(own){const d=[];own.forEach(n=>{for(let i=Math.round(warpTime(al,n.s0)/hop)+3;i<Math.min(nF,warpTime(al,n.s1)/hop-3);i++)if(ct.c[i]){let e=(ct.c[i]/100-n.m)%12;if(e>6)e-=12;if(e<-6)e+=12;if(Math.abs(e)<.7)d.push(e);}});if(d.length>50)tune=Math.max(-.4,Math.min(.4,median(d)));}
+  // well below the usual loudness: breaths and the gaps between phrases
+  const lv=Array.from(ct.l).filter(x=>x>0).sort((a,b)=>a-b),hush=lv.length?lv[Math.floor(lv.length*.7)]-20:0;
   const em=(u,i)=>{
     const c=ct.c[i];let e=0;
     if(own){if(u.m==null)e=c?.7:0;else if(!c)e=.3;else{const d=foldSemi(c/100-tune-u.m);e=d<=.45?0:d<=1?(d-.45)*1.4:1;}}
@@ -693,12 +695,13 @@ function refineLine(score,ownIx,ct,al){
     const F=E.map((_,k)=>new Float32Array(Math.max(1,hi[k]-lo[k]+1)).fill(Infinity)),B=F.map(f=>new Int32Array(f.length).fill(-1));
     const pri=(k,i)=>{const d=(i-E[k])*hop;return (pass===0?1.2:2.5)*d*d;};
     const at=(fl,i)=>fl?Math.max(fl[i]||0,fl[i-1]||0,fl[i+1]||0)/255:0;
-    const start=(k,i)=>{const u=U[k];if(!u)return 0;let r=0;if(own&&u.own)r-=(u.same?4.5:1.5)*at(ct.flux,i);if(u.oth)r-=(own?1:2.5)*at(ct.fluxA||ct.flux,i);return r;};
-    for(let i=lo[0];i<=hi[0];i++)F[0][i-lo[0]]=pri(0,i)+start(0,i);
+    const start=(k,i)=>{const u=U[k];if(!u)return 0;let r=0;if(!own&&u.any){let q=0;const w=Math.min(12,Math.max(3,Math.round(D[k]*.6)));for(let z=2;z<=w+1;z++)if(ct.l[i+z]<hush)q++;r=8*q/w;} // no note starts just before a silence
+      if(own&&u.own)r-=(u.same?4.5:1.5)*at(ct.flux,i);if(u.oth)r-=(own?1:2.5)*at(ct.fluxA||ct.flux,i);return r;};
+    let pre=0;for(let i=lo[0];i<=hi[0];i++){F[0][i-lo[0]]=pri(0,i)+start(0,i)+pre;pre+=.5*em({m:null,any:false,ch:U[0].ch},i);} // singing left out before the first note counts against a late start
     for(let k=0;k<nU;k++){
       const u=U[k],a=lo[k],z=Math.min(nF,hi[k+1]),cum=new Float32Array(Math.max(1,z-a+2));
       for(let i=a;i<z;i++)cum[i-a+1]=cum[i-a]+em(u,i);
-      const lam=u.any?3.2:1.2,lg=[],mxd=z-a;for(let d=1;d<=mxd;d++){const r=Math.log(d/D[k]);lg[d]=lam*r*r;}
+      const lam=u.any?8:1.2,lg=[],mxd=z-a;for(let d=1;d<=mxd;d++){const r=Math.log(d/D[k]);lg[d]=lam*r*r;}
       for(let j=lo[k+1];j<=hi[k+1]&&j<=z;j++){
         let bv=Infinity,bi=-1;const top=Math.min(hi[k],j-1);
         for(let i=a;i<=top;i++){const v=F[k][i-a]+cum[j-a]-cum[i-a]+lg[j-i];if(v<bv){bv=v;bi=i;}}
@@ -740,17 +743,16 @@ function harmEnv(y,fs,m,t0,n,hop){
 function fineKnots(score,lineIx,K,y,fs,{own=1,others=0}={}){
   if(!K||K.length<3)return K;
   const hop=.005,half=26,B=6,pad=B+2,N=2*half+1,on=new Map(),mv=[];
-  score.lines.forEach((l,li)=>{const w=li===lineIx?own:others;if(!w)return;l.notes.forEach((x,i)=>{const p=l.notes[i-1],k=Math.round(x.s0*1000);if(!on.has(k))on.set(k,[]);on.get(k).push({m:x.m,w,pm:p&&x.s0-p.s1<.12&&Math.abs(p.m-x.m)>.5?p.m:null,cold:li===lineIx&&(!p||x.s0-p.s1>.45)});});});
+  score.lines.forEach((l,li)=>{const w=li===lineIx?own:others;if(!w)return;l.notes.forEach((x,i)=>{const p=l.notes[i-1],k=Math.round(x.s0*1000);if(!on.has(k))on.set(k,[]);on.get(k).push({m:x.m,w,pm:p&&x.s0-p.s1<.12&&Math.abs(p.m-x.m)>.5?p.m:null});});});
   if(!on.size)return K;
-  const rise=(m,t,half)=>{const N=2*half+1,n=2*(half+pad)+1,e=harmEnv(y,fs,m,t-(half+pad)*hop,n,hop),c=new Float32Array(n+1),aft=new Float32Array(N),r=new Float32Array(N);for(let i=0;i<n;i++)c[i+1]=c[i]+e[i];let top=-99;
+  const rise=(m,t,half,below)=>{const N=2*half+1,n=2*(half+pad)+1,e=harmEnv(y,fs,m,t-(half+pad)*hop,n,hop);for(const d of below||[]){const g=harmEnv(y,fs,m-d,t-(half+pad)*hop,n,hop);for(let i=0;i<n;i++)if(g[i]-.25>e[i])e[i]=g[i]-.25;} // a scoop from just below is already the note
+    const c=new Float32Array(n+1),aft=new Float32Array(N),r=new Float32Array(N);for(let i=0;i<n;i++)c[i+1]=c[i]+e[i];let top=-99;
     for(let i=0;i<N;i++){const o=i+pad;aft[i]=(c[o+B+1]-c[o+1])/B;r[i]=aft[i]-(c[o]-c[o-B])/B;if(aft[i]>top)top=aft[i];}
     return {aft,r,top};};
   const keys=[...on.keys()].sort((a,b)=>a-b);
   for(let ix=0;ix<keys.length;ix++){
-    const k=keys[ix],ns=on.get(k),s=k/1000,D=new Float32Array(N),cold=ns.find(x=>x.cold);let t=interpK(K,s,0,1);
-    // an entrance after silence has no note before it to lean on (a count-in or a breath can pull it off): look wider first
-    if(cold){const H=100,a=rise(cold.m,t,H);let bv=-1e9,bi=H;for(let i=0;i<=2*H;i++){const v=5*(Math.min(3,a.r[i])+1.2*(a.aft[i]-a.top))-.5*Math.pow((i-H)*hop/.22,2);if(v>bv){bv=v;bi=i;}}const nt=t+(bi-H)*hop;const nx=keys[ix+1];if((!mv.length||nt>mv[mv.length-1].t+.05)&&(nx==null||nt<interpK(K,nx/1000,0,1)-.06))t=nt;}
-    for(const x of ns){const a=rise(x.m,t,half),b=x.pm!=null?rise(x.pm,t,half):null;for(let i=0;i<N;i++)D[i]+=x.w*(a.r[i]+.8*(a.aft[i]-a.top)-(b?.5*b.r[i]:0));}
+    const k=keys[ix],ns=on.get(k),s=k/1000,D=new Float32Array(N),t=interpK(K,s,0,1);
+    for(const x of ns){const a=rise(x.m,t,half,own&&!others?[.7,1.4].filter(d=>x.pm==null||x.pm>x.m||x.pm<x.m-3.5):null),b=x.pm!=null?rise(x.pm,t,half):null;for(let i=0;i<N;i++)D[i]+=x.w*(a.r[i]+.8*(a.aft[i]-a.top)-(b?.5*b.r[i]:0));}
     mv.push({s,t,D});
   }
   // all the moves are chosen together, so that close notes keep their order and their share of the time
@@ -758,12 +760,12 @@ function fineKnots(score,lineIx,K,y,fs,{own=1,others=0}={}){
   mv.forEach((x,k)=>{
     const f=new Float32Array(N),b=new Int16Array(N),val=j=>5*Math.max(-1.5,Math.min(3,x.D[j]))-.5*Math.pow((j-half)*hop/.055,2);
     if(!k)for(let j=0;j<N;j++)f[j]=val(j);
-    else{const p=mv[k-1],gap=x.t-p.t,tie=200/(1+gap*6);
+    else{const p=mv[k-1],gap=x.t-p.t,tie=500/(1+gap*6);
       for(let j=0;j<N;j++){let bv=-1e9,bi=j;for(let i=0;i<N;i++){const dd=(j-i)*hop;if(gap+dd<.035)continue;const v=F[i]-tie*dd*dd;if(v>bv){bv=v;bi=i;}}f[j]=bv+val(j);b[j]=bi;}}
     BK.push(b);F=f;
   });
   let j=0;for(let i=1;i<N;i++)if(F[i]>F[j])j=i;
-  const mvd=new Array(mv.length);for(let k=mv.length-1;k>=0;k--){mvd[k]=[mv[k].s,mv[k].t+(j-half)*hop-FINE_OFF-interpK(K,mv[k].s,0,1)];j=BK[k][j];}
+  const mvd=new Array(mv.length);for(let k=mv.length-1;k>=0;k--){mvd[k]=[mv[k].s,(j-half)*hop-FINE_OFF];j=BK[k][j];}
   const out=[],z=mvd.length-1;
   for(const [s,t] of K){const d=s<=mvd[0][0]?mvd[0][1]:s>=mvd[z][0]?mvd[z][1]:interpK(mvd,s,0,1),l=out[out.length-1];out.push([s,l?Math.max(l[1]+.001,t+d):Math.max(0,t+d)]);}
   return out;
@@ -876,9 +878,10 @@ function estimateLag(notes,frames,{lo=-.14,hi=.3,step=.02,def=0}={}){
   const voiced=frames.reduce((a,f)=>a+(f.m!=null?1:0),0);
   return bc<12||bc<.4*voiced?def:best;
 }
-function analyzeRun(T,frames,{lag=null,range=null,lateTol=.25}={}){
+/* ranges: the stretches of the song that were sung, [[from,to],...]; nothing outside them counts */
+function analyzeRun(T,frames,{lag=null,ranges=null,lateTol=.25}={}){
   const notesAll=T.notes;
-  const inRange=n=>!range||(n.t0>=range[0]-.01&&n.t1<=range[1]+.05);
+  const inRange=n=>!ranges||ranges.some(r=>n.t0>=r[0]-.01&&n.t1<=r[1]+.05);
   const notes=notesAll.filter(n=>n.t1-n.t0>=.09&&inRange(n));
   const fr=frames.slice().sort((a,b)=>a.t-b.t);
   const L=lag!=null?lag:estimateLag(notes,fr);
@@ -939,6 +942,8 @@ function analyzeRun(T,frames,{lag=null,range=null,lateTol=.25}={}){
 /*SONG-UI-START*/
 Object.assign(ICON,{
   pause:'<rect x="6.5" y="5" width="4" height="14" rx="1.3" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.3" fill="currentColor"/>',
+  back10:'<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/>',
+  fwd10:'<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 6l6 6-6 6M5 6l6 6-6 6"/>',
   loop:'<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.5a7 7 0 0 1 12.3-5.2l1.7 1.9M19.5 11.5a7 7 0 0 1-12.3 5.2l-1.7-1.9M18.6 4.6v4.7h-4.7M5.4 19.4v-4.7h4.7"/>',
   rewind:'<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4.8 12a7.2 7.2 0 1 0 2.1-5.1M4.6 4.4v4.8h4.8"/>',
   plus:'<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M12 5v14M5 12h14"/>',
@@ -1853,7 +1858,7 @@ async function startSongRun(id,opt={}){
   if(!MIC.on){const ok=await micPermission({title:'Song practice'});if(!ok||sp.dead)return;}
   const pref=song.prefs||{};
   Object.assign(sp,{T,dur,plan,line:li,rate:speedOf(pref)/100,mine:pref.mine||'loud',tempo:tempoOf(song,plan),lateTol:T.snapped?.25:.35,
-    playing:false,starting:false,pos:0,frames:[],passFrames:[],trace:[],ns:new Map(),loop:null,passes:[],firstT:null,maxT:0,lastDetect:0,t0:Date.now(),ended:false,phr:plan.target==='ref'});
+    playing:false,starting:false,pos:0,frames:[],passFrames:[],trace:[],ns:new Map(),loop:null,passes:[],takes:[],scrub:null,lastDetect:0,t0:Date.now(),ended:false,phr:plan.target==='ref'});
   if(plan.mode==='synth')sp.player=synthPlayer(sc,li,sp);
   else{
     const f=await fileGet(plan.tr.fileId);if(sp.dead)return;
@@ -1882,11 +1887,13 @@ function buildRunUI(sp){
     <div class="sp-stage"><div class="sp-lane" id="spLane"><b class="sp-letter" id="spLetter" hidden></b></div>
     ${pageReady(sp)?'<div class="sp-page" id="spPage"><canvas id="spPageCv" role="img" aria-label="Your sheet music, moving with the song"></canvas></div>':''}
     <div class="sp-roll"><canvas id="spRoll" role="img" aria-label="Your part as a line of notes, with your voice traced on top"></canvas><div class="sp-count" id="spCount" hidden></div><div class="sp-pill" id="spPill" hidden></div></div></div>
-    <div class="sp-now"><span class="sp-where" id="spWhere"></span><span class="sp-pitch" id="spPitch" aria-live="off">—</span></div>
-    <div class="miclevel" title="Microphone level">${ico('mic')}<div class="miclevel-bar"><i id="micLvl"></i></div></div>
+    <div class="sp-now"><span class="sp-where" id="spWhere"></span><input class="sg-range sp-seek" id="spSeek" type="range" min="0" max="${sp.dur.toFixed(2)}" step="0.05" value="${sp.pos}" aria-label="Where you are in the song"></div>
+    <div class="miclevel" title="Microphone level">${ico('mic')}<div class="miclevel-bar"><i id="micLvl"></i></div><span class="sp-pitch" id="spPitch" aria-live="off">—</span></div>
     <div class="sp-ctl">
       <button class="sp-btn" type="button" id="spRestart">${ico('rewind')}<span>Start</span></button>
+      <button class="sp-btn" type="button" id="spBack" aria-label="Back 10 seconds">${ico('back10')}<span class="as-is">−10 s</span></button>
       <button class="play-big sp-play" type="button" id="spPlay" aria-label="Play">${ico('play')}</button>
+      <button class="sp-btn" type="button" id="spFwd" aria-label="Forward 10 seconds">${ico('fwd10')}<span class="as-is">+10 s</span></button>
       <button class="sp-btn" type="button" id="spLoop" aria-pressed="${!!sp.loop}">${ico('loop')}<span>Loop</span></button>
     </div>
     <p class="vx-hint" id="spHint"></p>
@@ -1904,6 +1911,8 @@ function buildRunUI(sp){
   sp.onResize=()=>{sp.roll.resize();sp.page&&sp.page.resize();};window.addEventListener('resize',sp.onResize);
   $('#spPlay').onclick=()=>{if(sp.playing||sp.starting)spPause(sp);else spStart(sp);};
   $('#spRestart').onclick=()=>{const was=sp.playing||sp.starting;spPause(sp);sp.pos=sp.loop?sp.loop.pre:0;sp.trace=[];if(was)spStart(sp);else spHint(sp);};
+  $('#spBack').onclick=()=>spJump(sp,-10);$('#spFwd').onclick=()=>spJump(sp,10);
+  bindScrub(sp);
   $('#spLoop').onclick=()=>{
     if(sp.loop){sp.loop=null;$('#spLoop').setAttribute('aria-pressed','false');spHint(sp);return;}
     const i=secAt(sp,Math.max(0,sp.playing?sp.player.heard():sp.pos));
@@ -1925,19 +1934,17 @@ function spHint(sp){
   const hp='Headphones on, so the mic hears you and not the track.';
   if(sp.playing)h.textContent=sp.loop?`Looping ${loopName(sp)}. Each pass gets a score.`:'Sing your part. The letter is the note you’re singing: green is dead on, yellow is close, red is off.';
   else if(sp.loop)h.textContent=`Loop is set to ${loopName(sp)}. Tap play to start. ${hp}`;
-  else h.textContent=sp.frames.length?'Paused. Tap play to carry on, or Loop to repeat the spot you’re on.':`Tap play and sing your ${partWord(sp.song).toLowerCase()} part. ${hp}`;
+  else h.textContent=sp.takes.length?'Paused. Tap play to carry on, or drag the music to another spot.':`Tap play and sing your ${partWord(sp.song).toLowerCase()} part. ${hp}`;
 }
 function setPlayIcon(sp){const b=$('#spPlay');if(!b)return;const on=sp.playing||sp.starting;b.innerHTML=ico(on?'pause':'play');b.setAttribute('aria-label',on?'Pause':'Play');b.classList.toggle('is-playing',on);}
 function spPill(sp,txt,good){const p=$('#spPill');if(!p)return;p.textContent=txt;p.className='sp-pill'+(good?' good':'');p.hidden=false;clearTimeout(sp.pillT);sp.pillT=setTimeout(()=>{const q=$('#spPill');if(q)q.hidden=true;},2600);}
 function spStart(sp,from,{count=true}={}){
   if(sp.dead||sp.ended||sp.playing||sp.starting)return;
-  let start=from!=null?from:sp.pos;
+  sp.gap=false;let start=from!=null?from:sp.pos;
   if(sp.loop&&(start<sp.loop.pre-.01||start>=sp.loop.t1))start=sp.loop.pre;
   if(start>=sp.dur-.3)start=0;
   sp.pos=start;sp.starting=true;setPlayIcon(sp);
-  sp.frames=sp.frames.filter(f=>f.t<start);sp.trace=[];sp.passFrames=[];
-  for(const k of [...sp.ns.keys()])if(sp.T.notes[k].t0>=start-.05)sp.ns.delete(k);
-  if(sp.firstT==null||start<sp.firstT)sp.firstT=start;
+  sp.trace=[];sp.passFrames=[];sp.takes.push({a:start,b:start,f:[]});
   const tok=++sp.tok;
   const go=atCtx=>{
     if(tok!==sp.tok||sp.dead)return;
@@ -1965,7 +1972,7 @@ function synthCountIn(sp,start,tok,go){
   if(cnt){cnt.hidden=false;cnt.textContent=noteName(at.find(x=>x.i===li)?at.find(x=>x.i===li).m:at[0].m);}
 }
 function spPause(sp){
-  sp.tok++;
+  sp.tok++;sp.gap=false;
   if(sp.playing){sp.pos=sp.player.heard();}
   sp.player.pause();sp.playing=false;sp.starting=false;
   const e=$('#spCount');if(e)e.hidden=true;
@@ -1979,23 +1986,23 @@ function spTick(sp){
   if(MIC.on&&now-sp.lastDetect>=25){
     sp.lastDetect=now;const p=micFrame(false);
     if(sp.playing){
-      const tv=t-voiceDelay()*sp.rate,f={t:tv,m:p.voiced?p.midi:null};sp.frames.push(f);sp.passFrames.push(f);sp.trace.push(f);if(sp.trace.length>900)sp.trace.splice(0,300);
-      sp.maxT=Math.max(sp.maxT,t);
-      if(f.m!=null){const k=noteIdxAt(sp.T.notes,tv),n=sp.T.notes[k];if(n&&n.t0<=tv){let st=sp.ns.get(k);if(!st)sp.ns.set(k,st=[]);st.push(foldCents((f.m-n.m)*100));}}
-      if(!sp.fin&&sp.frames.length>40){sp.fin=true;const b=$('#spFinish');if(b)b.disabled=false;}
+      const tv=t-voiceDelay()*sp.rate,f={t:tv,m:p.voiced?p.midi:null};const tk=sp.takes[sp.takes.length-1];tk.f.push(f);tk.b=Math.max(tk.b,tv);sp.passFrames.push(f);sp.trace.push(f);if(sp.trace.length>900)sp.trace.splice(0,300);
+      if(f.m!=null){const k=noteIdxAt(sp.T.notes,tv),n=sp.T.notes[k];if(n&&n.t0<=tv){let st=sp.ns.get(k);if(!st||st.tk!==tk){sp.ns.set(k,st=[]);st.tk=tk;}st.push(foldCents((f.m-n.m)*100));}}
+      if(!sp.fin&&tk.f.length>40){sp.fin=true;const b=$('#spFinish');if(b)b.disabled=false;}
     }
     spHear(sp,p,t,now);
     if(now-(sp.liveT||0)>140){sp.liveT=now;spLive(sp,p,t);}
   }
   if(sp.playing){
     if(sp.loop&&t>=sp.loop.t1+.35)spPassEnd(sp);
-    else if(!sp.loop&&t>=sp.dur-.05)spEnd(sp);
+    else if(!sp.loop&&t>=sp.dur-.05){const k=sp.takes[sp.takes.length-1];if(k.f.length)k.b=sp.dur;spEnd(sp);}
   }
   if(sp.ended||sp.dead)return;
   sp.roll.draw(t);if(sp.page)sp.page.draw(t);spLetter(sp,now);
+  const sk=$('#spSeek');if(sk&&!sp.scrub)sk.value=t;
   const pr=$('#prog');if(pr)pr.style.width=(clamp01(t/sp.dur)*100)+'%';
   const si=secAt(sp,Math.max(0,t));
-  if(si!==sp.lastSec){sp.lastSec=si;const w=$('#spWhere');if(w)w.textContent=secName(sp,si);}
+  if(si!==sp.lastSec){sp.lastSec=si;const w=$('#spWhere');if(w)w.textContent=secName(sp,si);if(sk)sk.setAttribute('aria-valuetext',secName(sp,si));}
 }
 function spLive(sp,p,t){
   const el2=$('#spPitch');if(!el2)return;
@@ -2009,8 +2016,8 @@ function spLive(sp,p,t){
 function spPassEnd(sp){
   const lp=sp.loop;if(!lp)return;
   const tok=++sp.tok;
-  sp.player.pause();sp.playing=false;
-  const r=analyzeRun(sp.T,sp.passFrames,{range:[lp.t0,lp.t1],lag:0,lateTol:sp.lateTol});
+  sp.player.pause();sp.playing=false;sp.gap=true; // a short breather, then round again
+  const r=analyzeRun(sp.T,sp.passFrames,{ranges:[[Math.max(lp.t0,sp.takes[sp.takes.length-1].a),lp.t1]],lag:0,lateTol:sp.lateTol});
   if(r.n){sp.passes.push({score:r.overall,good:r.counts.good,n:r.n,res:r});
     const k=sp.passes.length,best=r.overall>=.85;
     spPill(sp,`Pass ${k}: ${r.counts.good} of ${r.n} notes in tune`,best);
@@ -2023,6 +2030,58 @@ function spEnd(sp){
   if(sp.ended||sp.dead)return;
   spPause(sp);sp.ended=true;cancelAnimationFrame(sp.raf);
   spResults(sp);
+}
+
+/* ---------- moving around in the song ---------- */
+/* Every stretch you sing is kept as a take. Sing a spot again and the new take replaces the old one there; what you skip
+   doesn't count. Returns what the results are made from. */
+function sungParts(sp){
+  let ranges=[],frames=[];
+  for(const k of sp.takes){
+    if(k.b-k.a<.05)continue;
+    frames=frames.filter(f=>f.t<k.a||f.t>k.b).concat(k.f.filter(f=>f.t>=k.a));
+    ranges=ranges.flatMap(([a,b])=>b<=k.a||a>=k.b?[[a,b]]:[[a,k.a],[k.b,b]].filter(r=>r[1]-r[0]>.02));ranges.push([k.a,k.b]);
+  }
+  ranges.sort((x,y)=>x[0]-y[0]);
+  const out=[];for(const r of ranges){const l=out[out.length-1];if(l&&r[0]-l[1]<.5)l[1]=Math.max(l[1],r[1]);else out.push(r.slice());}
+  return {ranges:out,frames:frames.sort((x,y)=>x.t-y.t)};
+}
+/* go to a moment: carries on from there if the song was playing */
+function spGo(sp,t,go){
+  if(sp.dead||sp.ended)return;
+  t=Math.max(0,Math.min(sp.dur-.5,t));
+  if(sp.loop&&(t<sp.loop.pre-.01||t>=sp.loop.t1)){sp.loop=null;const b=$('#spLoop');if(b)b.setAttribute('aria-pressed','false');}
+  spPause(sp);sp.pos=t;sp.trace=[];
+  if(go)spStart(sp,t,{count:false});else spHint(sp);
+}
+/* about 10 seconds of what you hear, landing on the start of a bar */
+function spJump(sp,sec){
+  const was=sp.playing||sp.starting||sp.gap,t=sp.playing?sp.player.heard():sp.pos,to=t+sec*sp.rate,lp=sp.loop,st=sp.T.secs.map(s=>s.t0).filter(x=>sec<0?x<t-(Math.abs(sec)<2?.3:1):x>t+(Math.abs(sec)<2?.05:1));
+  let b=sec<0?0:null;for(const x of st)if(b==null||Math.abs(x-to)<Math.abs(b-to))b=x;
+  if(b==null)return;
+  if(lp&&(b<lp.pre||b>=lp.t1))b=lp.pre; // inside a loop, stay in it
+  spGo(sp,b,was);
+}
+/* drag the music sideways, or the slider under it. The sound stops while you look and carries on where you let go. */
+function bindScrub(sp){
+  const begin=()=>{if(sp.scrub)return;sp.scrub={was:sp.playing||sp.starting||sp.gap,t0:sp.playing?sp.player.heard():sp.pos};const t=sp.scrub.t0;spPause(sp);sp.pos=t;};
+  const to=t=>{sp.pos=Math.max(0,Math.min(sp.dur-.5,t));};
+  const end=()=>{const s=sp.scrub;if(!s)return;sp.scrub=null;let t=sp.pos;const near=sp.T.secs.reduce((a,x)=>Math.abs(x.t0-t)<Math.abs(a-t)?x.t0:a,0);if(Math.abs(near-t)<.45)t=near;spGo(sp,t,s.was);};
+  const r=$('#spSeek');
+  r.addEventListener('input',()=>{const v=+r.value;begin();to(v);});for(const e of ['change','pointerup','touchend','blur'])r.addEventListener(e,end);
+  r.addEventListener('keydown',e=>{const k=e.key,d=k==='ArrowRight'||k==='ArrowUp'?1:k==='ArrowLeft'||k==='ArrowDown'?-1:0;if(!d&&k!=='PageUp'&&k!=='PageDown')return;e.preventDefault();spJump(sp,d||(k==='PageUp'?10:-10));});
+  for(const box of [$('#spPage'),$('.sp-roll')]){
+    if(!box)continue;let d=null;
+    box.addEventListener('pointerdown',e=>{if(e.button>0||d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};});
+    box.addEventListener('pointermove',e=>{
+      if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x;
+      if(!d.on){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(e.clientY-d.y))return;d.on=true;d.x=e.clientX;try{box.setPointerCapture(d.id);}catch(x){}begin();return;}
+      const pg=box.id==='spPage'&&sp.page&&sp.page.ok;
+      to(pg?sp.page.moved(sp.scrub.t0,-dx):sp.scrub.t0-dx*sp.roll.perPx());r.value=sp.pos;
+    });
+    const up=e=>{if(!d||e.pointerId!==d.id)return;const on=d.on;d=null;if(on)end();};
+    box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+  }
 }
 
 /* ---------- the note you're singing, above the staff ---------- */
@@ -2107,6 +2166,7 @@ function makePage(sp){
   const headColor=i=>{const n=T.notes[i],st=sp.ns.get(i);return n&&st&&st.length>=3?tuneColor(median(st)).bg:null;};
   return Object.assign(me,{
     resize(){R=null;},
+    moved(t,px){return interpK(K,at(t)+px/z,1,0);}, // the moment that many pixels along the page
     draw(t){
       if(dead||!K.length||!wrap.clientWidth)return;if(!R||R.w!==wrap.clientWidth)size();
       const {w,h,d}=R,tt=t,c=at(t),lead=Math.min(w*.38,260);
@@ -2145,6 +2205,7 @@ function makeRoll(sp){
   const rr=(x,y,w,h,r)=>{r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();};
   return {
     resize(){R=null;},
+    perPx(){return span/Math.max(1,cv.clientWidth);},
     draw(t){
       if(!R||R.width<2){R=cv.getBoundingClientRect();const d=window.devicePixelRatio||1;cv.width=Math.max(1,Math.round(R.width*d));cv.height=Math.max(1,Math.round(R.height*d));ctx.setTransform(d,0,0,d,0,0);}
       const w=R.width,h=R.height,top=26,bot=h-24,ph=Math.round(w*.3),x=tt=>ph+(tt-t)/span*w,y=m=>top+(hi-m)/(hi-lo)*(bot-top),rowH=(bot-top)/(hi-lo);
@@ -2200,17 +2261,18 @@ function clsLabel(r){
   return 'Missed';
 }
 function spResults(sp){
-  const song=sp.song,loopMode=sp.passes.length>0,secs=Math.round((Date.now()-sp.t0)/1000);
-  let an,range;
-  if(loopMode){an=sp.passes[sp.passes.length-1].res;range=[sp.loop?sp.loop.t0:0,sp.loop?sp.loop.t1:sp.maxT];}
-  else{range=[sp.firstT||0,Math.min(sp.dur,sp.maxT+.05)];an=analyzeRun(sp.T,sp.frames,{range,lateTol:sp.lateTol});}
+  const song=sp.song,loopMode=sp.passes.length>0&&!!sp.loop,secs=Math.round((Date.now()-sp.t0)/1000);
+  let an,ranges;
+  if(loopMode){an=sp.passes[sp.passes.length-1].res;ranges=[sp.loop?[sp.loop.t0,sp.loop.t1]:[0,sp.dur]];}
+  else{const u=sungParts(sp);ranges=u.ranges;an=analyzeRun(sp.T,u.frames,{ranges,lateTol:sp.lateTol});}
+  const inRange=s=>ranges.some(r=>s.t1>r[0]+.05&&s.t0<r[1]-.05);
   const body=$('#qbody');
   const back=()=>{closeStage();};
   if(an.n<3){
     body.innerHTML=`<div class="results"><svg class="res-hat fail" viewBox="0 0 24 24" aria-hidden="true">${ICON.hat}</svg><h2 class="res-title">Not enough to score</h2><p class="res-sub">Sing at least a few notes of your part and I’ll show you how it went.</p><div class="res-actions"><button class="btn btn-primary btn-block" type="button" id="resAgain">Sing again</button><button class="btn btn-ghost btn-block" type="button" id="resDone">Done</button></div></div>`;
     $('#resAgain').onclick=()=>startSongRun(song.id,{loop:sp.loop?[sp.loop.a,sp.loop.b]:null});$('#resDone').onclick=back;return;
   }
-  const covered=(range[1]-range[0])/Math.max(1,sp.dur),full=!loopMode&&covered>=.8&&(sp.firstT||0)<=sp.T.notes[0].t0+1;
+  const covered=ranges.reduce((a,r)=>a+r[1]-r[0],0)/Math.max(1,sp.dur),full=!loopMode&&covered>=.8;
   const score=an.overall,stars=starsFrom(score);
   const lvBefore=levelOf(S.xp).L,goalBefore=dayXP()>=S.goal;
   const xp=loopMode?Math.min(40,6*sp.passes.length):Math.round((10+30*score)*clamp01(covered/.8));
@@ -2224,12 +2286,11 @@ function spResults(sp){
   // save to the song
   if(!loopMode&&an.n>=6){
     const run={ts:Date.now(),full,tgt:sp.plan.target,line:sp.line,score:+score.toFixed(3),
-      secs:an.secs.map(s=>s.score==null?-1:Math.round(s.score*100)),st:an.secs.map(s=>s.score==null?(s.t1<range[0]||s.t0>range[1]?'none':'rest'):s.st),
+      secs:an.secs.map(s=>s.score==null?-1:Math.round(s.score*100)),st:an.secs.map(s=>s.score==null?(inRange(s)?'rest':'none'):s.st),
       spots:an.spots.map(p=>({a:p.a,b:p.b,main:p.main,err:p.err==null?null:Math.round(p.err),score:+p.score.toFixed(2)}))};
     songPatch(song.id,x=>{x.runs=(x.runs||[]).concat([run]).slice(-30);if(full)x.best=Math.max(x.best||0,score);}).catch(()=>{});
   }
   const labels=sp.T.secs.map(s=>s.num!=null?s.num:''),phr=sp.phr;
-  const inRange=s=>s.t1>range[0]-.01&&s.t0<range[1]+.01;
   const items=an.secs.map((s,i)=>({label:phr?'P'+(i+1):labels[i],st:s.score==null?(inRange(s)?'rest':'none'):s.st,aria:`${s.label}: ${s.score==null?'no notes':Math.round(s.score*100)+'%'}`}));
   const c=an.counts,bias=an.bias!=null&&Math.abs(an.bias)>=12?` Overall you sat about ${Math.round(Math.abs(an.bias))}¢ ${an.bias<0?'flat':'sharp'}.`:'';
   const worst=an.spots[0];
